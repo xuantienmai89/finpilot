@@ -636,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.12.1';
+const APP_VERSION = '1.12.2';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -8259,6 +8259,10 @@ Pages.tradeForm = function (pre = {}) {
   const cashOf = id => Ledger.current(App.state).balances.get(id) || 0;
   const heldOf = (id, sym) => (App.state.holdings || []).find(x => x.id === Holdings.id(id, sym)) || null;
   const priceOf = sym => { const g = LayerData.build(App.state).sym.get(sym); return g && g.price ? g.price : null; };
+  /** v1.12.2 — lớp gợi ý: lớp đã gán cho mã này ở tài khoản này, nếu chưa thì ở tài khoản khác; không có = mặc định. */
+  const layerOf = (id, sym) => { const own = heldOf(id, sym); if (own && Layers.valid(own.layer)) return own.layer; const other = (App.state.holdings || []).find(x => x.symbol === sym && Layers.valid(x.layer)); return other ? other.layer : ''; };
+  const layerOpts = [{ value: '', label: `Mặc định — ${Layers.LABELS[Layers.defaultFor('holding', {})]}` }].concat(Layers.KEYS.filter(k => k !== 'use').map(k => ({ value: k, label: Layers.LABELS[k] })));
+  let layerTouched = false;
   const form = h('form', { novalidate: true, id: 'trade-form' }); const fe = F.formError();
   const dl = h('datalist', { id: 'trade-syms' });
   const cashInfo = h('div', { class: 'small' }); const sumBox = h('div', { class: 'dec-panel', 'aria-live': 'polite' });
@@ -8273,6 +8277,7 @@ Pages.tradeForm = function (pre = {}) {
     F.field('Giá khớp', F.input('price', p0 ? Money.num(p0) : '', { inputmode: 'decimal', placeholder: 'VD: 24 hoặc 24.000' }), { name: 'price', required: true, hint: 'Gõ 24 hoặc 24,5 = nghìn đồng; 24500 = đồng.' }),
     F.field('Phí môi giới (% giá trị)', F.input('feePct', feePct0 === '' ? '' : String(feePct0).replace('.', ','), { inputmode: 'decimal', placeholder: 'Theo biểu phí CTCK, VD: 0,15' }), { name: 'feePct', hint: 'Máy này nhớ mức bạn nhập cho lần sau. Để trống = 0.' }),
     F.field('Ngày khớp', F.date('date', DateUtil.today()), { name: 'date', required: true }),
+    F.field('Lớp tài sản', F.select('layer', layerOpts, pre.symbol ? layerOf(accId0, pre.symbol) : ''), { name: 'layer', hint: 'Mã đã có lớp thì điền sẵn. Đổi ở đây = đổi lớp của mã trong tài khoản này (giống trang Quỹ & lớp tài sản).' }),
     h('div', { class: 'field full' }, F.check('cash', true, 'Ghi tiền vào/ra tài khoản này'), h('div', { class: 'field-hint', text: 'Giữ chọn để tiền mặt và cổ phiếu không bị tính hai lần. Không phải chi tiêu hay thu nhập.' })),
     F.field('Lý do (tùy chọn) — lưu vào Nhật ký quyết định', F.textarea('thesis', '', { maxlength: 600, rows: 2, placeholder: 'VD: Giá dưới vùng mua tôi định giá; tỷ trọng ngân hàng còn thấp.' }), { name: 'thesis', full: true }),
     h('div', { class: 'field full' }, h('div', { class: 'section-label', text: 'Tóm tắt lệnh' }), sumBox)), fe);
@@ -8289,6 +8294,8 @@ Pages.tradeForm = function (pre = {}) {
   };
   const refresh = () => {
     const v = val(); const syms = (App.state.holdings || []).filter(x => x.accountId === v.acc && (v.side === 'buy' || x.qty > 0)).map(x => x.symbol);
+    form.elements.layer.closest('.field').style.display = v.side === 'buy' ? '' : 'none';
+    if (!layerTouched && v.sym) form.elements.layer.value = layerOf(v.acc, v.sym);
     dl.replaceChildren(...syms.map(s => h('option', { value: s })));
     cashInfo.replaceChildren(h('span', { class: 'muted' }, 'Tiền mặt theo sổ: '), C.money(v.cash, { tone: v.cash < 0 ? 'neg' : '' }),
       v.sym && v.held ? h('span', { class: 'muted', text: ` · đang có ${Money.num(v.held.qty)} ${v.sym}${v.held.avgCost ? ' @ ' + Money.num(v.held.avgCost) : ''}` }) : '');
@@ -8317,6 +8324,7 @@ Pages.tradeForm = function (pre = {}) {
   };
   const deb = Util.debounce(refresh, 120);
   form.addEventListener('input', deb);
+  form.elements.layer.addEventListener('change', () => { layerTouched = true; });
   form.addEventListener('change', e => { if (e.target.name === 'symbol' && !F.val(form, 'price').trim()) { const p = priceOf(F.val(form, 'symbol').trim().toUpperCase()); if (p) form.elements.price.value = Money.num(p); } deb(); });
   setTimeout(refresh);
   let m;
@@ -8333,11 +8341,13 @@ Pages.tradeForm = function (pre = {}) {
     if (v.feeRaw !== '' && Number.isFinite(v.feePct)) App.setPref('tradeFeePct', v.feePct);
     const now = Util.nowISO(); const checks = DecisionData.check(App.state, { kind: v.side, symbol: v.sym, amount: r.value, price: v.price, fromRef: 'acc:' + v.acc });
     const desc = `${v.side === 'buy' ? 'Mua' : 'Bán'} ${v.sym} × ${Money.num(v.qty)} @ ${Money.num(v.price)}`;
+    const buyLayer = Layers.valid(F.val(form, 'layer')) ? F.val(form, 'layer') : '';
+    const layerNote = v.side === 'buy' ? ` · lớp ${buyLayer ? Layers.LABELS[buyLayer] : Layers.LABELS[Layers.defaultFor('holding', {})] + ' (mặc định)'}` : '';
     try {
       await App.commit('Ghi lệnh ' + (v.side === 'buy' ? 'mua' : 'bán'), d => {
         const id = Holdings.id(v.acc, v.sym); const i = d.holdings.findIndex(x => x.id === id);
         const base = i >= 0 ? d.holdings[i] : { id, accountId: v.acc, symbol: v.sym, createdAt: now };
-        const rec = Model.holding({ ...base, qty: r.newQty, avgCost: r.newAvg, updatedAt: now });
+        const rec = Model.holding({ ...base, qty: r.newQty, avgCost: r.newAvg, ...(v.side === 'buy' ? { layer: buyLayer } : {}), updatedAt: now });
         const he = Validation.holding(rec, d); if (Object.keys(he).length) throw new AppError(`${v.sym}: ${Validation.first(he)}`);
         if (i >= 0) d.holdings[i] = rec; else d.holdings.push(rec);
         if (withCash) {
@@ -8351,7 +8361,7 @@ Pages.tradeForm = function (pre = {}) {
         }
       });
       m.close();
-      Toast.show(`${desc} — ${v.side === 'buy' ? 'giá vốn bình quân ' + Money.num(r.newAvg) + ' đ' : (r.realized !== null ? 'lãi/lỗ đã thực hiện ' + Money.format(r.realized, { sign: true }) : 'đã ghi')}${thesis ? ' · đã lưu lý do vào Nhật ký' : ''}`, { type: 'success', timeout: 6000 });
+      Toast.show(`${desc} — ${v.side === 'buy' ? 'giá vốn bình quân ' + Money.num(r.newAvg) + ' đ' : (r.realized !== null ? 'lãi/lỗ đã thực hiện ' + Money.format(r.realized, { sign: true }) : 'đã ghi')}${layerNote}${thesis ? ' · đã lưu lý do vào Nhật ký' : ''}`, { type: 'success', timeout: 6000 });
       if (PriceService.enabled && PriceService.enabled()) Pages.refreshPrices(false);
     } catch (er) { fe.textContent = er.message; }
   });
