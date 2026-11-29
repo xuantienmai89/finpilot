@@ -87,6 +87,13 @@ p{margin:0 0 .5em}
 /* ===== Controls ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;font-size:13.5px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .05s;text-decoration:none}
 .btn:hover{background:var(--surface-3)}
+.calc-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.calc-tool{display:flex;align-items:flex-start;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--text);cursor:pointer;font:inherit}
+.calc-tool:hover{border-color:var(--primary);background:var(--primary-50)}
+.calc-tool .ct-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--primary-100);color:var(--primary)}
+.calc-tool .cell-main,.calc-tool .cell-sub{display:block}
+.calc-out{margin-top:14px}
+.calc-out .card{padding:12px 14px}
 .btn:active{transform:translateY(1px)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .btn-primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
@@ -629,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -5949,7 +5956,7 @@ Pages.savings = function (view) {
   view.append(C.pageHead('Sổ tiết kiệm', 'Mỗi sổ là một tài khoản "Tiền gửi tiết kiệm": gốc = số dư tài khoản, lãi ước tính = gốc × lãi suất năm × số ngày gửi / 365. Lãi chỉ được ghi vào sổ giao dịch khi bạn bấm "Tất toán / tái tục".', [
     S.live.some(r => r.mat && r.mat >= today) ? C.btn('Tải lịch nhắc (.ics)', () => Pages.savingsIcs(), { icon: 'calendar', title: 'Thêm ngày đáo hạn vào lịch điện thoại / Google Calendar — nhắc trước 3 ngày và 9 giờ sáng ngày đáo hạn' }) : null,
     C.btn('Thêm sổ', () => Forms.openSavings(), { icon: 'plus', cls: 'btn-primary' })]));
-  if (!S.rows.length) { view.append(C.card(null, C.empty('piggy', 'Chưa có sổ tiết kiệm', 'Thêm từng sổ ở các ngân hàng: số tiền gửi, kỳ hạn, lãi suất, ngày gửi. App tính ngày đáo hạn, lãi dự kiến, nhắc sổ sắp đến hạn và lập lịch dòng tiền lãi.', [C.btn('Thêm sổ', () => Forms.openSavings(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
+  if (!S.rows.length) { view.append(C.card(null, C.empty('piggy', 'Chưa có sổ tiết kiệm', 'Thêm từng sổ ở các ngân hàng: số tiền gửi, kỳ hạn, lãi suất, ngày gửi. App tính ngày đáo hạn, lãi dự kiến, nhắc sổ sắp đến hạn và lập lịch dòng tiền lãi.', [C.btn('Thêm sổ', () => Forms.openSavings(), { cls: 'btn-primary', icon: 'plus' })])), h('div', { style: { height: '16px' } }), SavCalc.card()); return; }
   const name = r => r.acc.name + (r.bank ? ` (${r.bank})` : '');
   if (S.due.length) view.append(h('div', { class: 'mb-12' }, C.callout('alert', h('div', {}, h('b', {}, `${S.due.length} sổ đã đến hạn: `), S.due.map(r => `${name(r)} — ${DateUtil.toVN(r.mat)}`).join('; ') + '. ', 'Ghi nhận lãi và chọn tất toán hoặc tái tục để số liệu khớp với ngân hàng.', h('div', { class: 'btn-group', style: { marginTop: '8px' } }, S.due.map(r => C.btn('Xử lý ' + r.acc.name, () => Pages.settleSavings(r.acc), { cls: 'btn-sm btn-primary' })))), 'warn')));
   if (S.week.length) view.append(h('div', { class: 'mb-12' }, C.callout('clock', `${S.week.length} sổ đáo hạn trong 7 ngày tới: ${S.week.map(r => `${name(r)} — ${DateUtil.toVN(r.mat)} (còn ${r.daysLeft} ngày)`).join('; ')}.`)));
@@ -5971,6 +5978,7 @@ Pages.savings = function (view) {
       h('td', { class: 'actions' },
         r.mat || r.rate ? C.btn(r.status === 'due' ? 'Tất toán / tái tục' : 'Tất toán', () => Pages.settleSavings(a), { cls: 'btn-sm ' + (r.status === 'due' ? 'btn-primary' : 'btn-ghost') }) : null,
         C.iconBtn('list', 'Xem giao dịch', () => { Object.assign(App.ui.txnFilter, { q: '', from: '', to: '', type: '', categoryId: '', accountId: a.id, page: 1 }); App.navigate('transactions'); }),
+        C.iconBtn('swap', 'So sánh: giữ sổ hay rút ra gửi lại', () => SavCalc.open('redeposit', a)),
         C.iconBtn('edit', 'Sửa sổ', () => Forms.openSavings(a))));
     })),
     h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num', dataset: { label: 'Tiền gửi' } }, C.money(S.total)), h('td', { class: 'num', dataset: { label: 'Bình quân' } }, S.wRate === null ? '—' : Util.fmtPct(S.wRate, 2)), h('td', {}), h('td', {}), h('td', { class: 'num', dataset: { label: 'Lãi dự kiến' } }, C.money(Util.sum(live, r => r.termInterest || 0))), h('td', {}))));
@@ -5990,6 +5998,7 @@ Pages.savings = function (view) {
   if (closed.length) view.append(h('details', { class: 'card', style: { marginTop: '16px' } }, h('summary', { class: 'cell-main' }, `Sổ đã tất toán / ngừng (${closed.length})`),
     h('div', { class: 'table-wrap', style: { marginTop: '10px' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Sổ'), h('th', {}, 'Đáo hạn'), h('th', { class: 'num' }, 'Số dư'), h('th', {}, ''))),
       h('tbody', {}, closed.map(r => h('tr', {}, h('td', { class: 'td-main' }, h('div', { class: 'cell-main', text: r.acc.name }), h('div', { class: 'cell-sub', text: r.bank || '—' })), h('td', { dataset: { label: 'Đáo hạn' } }, r.mat ? DateUtil.toVN(r.mat) : '—'), h('td', { class: 'num', dataset: { label: 'Số dư' } }, C.money(r.bal)), h('td', { class: 'actions' }, C.iconBtn('list', 'Xem giao dịch', () => { Object.assign(App.ui.txnFilter, { q: '', from: '', to: '', type: '', categoryId: '', accountId: r.acc.id, page: 1 }); App.navigate('transactions'); }), C.iconBtn('eye', 'Kích hoạt lại', () => Pages.toggleAccount(r.acc))))))))));
+  view.append(h('div', { style: { marginTop: '16px' } }, SavCalc.card()));
   view.append(note('Ước tính dùng số ngày thực gửi / 365, đúng cách phần lớn ngân hàng Việt Nam công bố; số thực nhận có thể lệch vài đồng do cách làm tròn. Rút trước hạn thường chỉ được hưởng lãi không kỳ hạn.'));
 };
 Pages.savingsIcs = function () {
@@ -5997,6 +6006,118 @@ Pages.savingsIcs = function () {
   if (!r.count) return Toast.show('Không có sổ nào còn ngày đáo hạn phía trước.', { type: 'info' });
   Util.download(r.text, `FinPilot_DaoHan_${DateUtil.today()}.ics`, 'text/calendar;charset=utf-8');
   Toast.show(`Đã tạo lịch cho ${r.count} sổ — mở file để thêm vào Lịch (iPhone/Android/Google Calendar). Tải lại khi bạn thêm hoặc tái tục sổ.`, { type: 'success', timeout: 7000 });
+};
+
+/* ---------------- Công cụ tính sổ tiết kiệm (v1.12.1) — chỉ tính, không ghi dữ liệu ---------------- */
+const SavCalc = {
+  TOOLS: {
+    interest: { title: 'Tính lãi tiết kiệm', icon: 'coins', sub: 'Tiền lãi và tổng nhận khi đáo hạn' },
+    redeposit: { title: 'Giữ sổ hay rút ra gửi lại?', icon: 'swap', sub: 'Khi lãi suất mới cao hơn sổ đang gửi' },
+    pledge: { title: 'Cầm cố sổ hay rút trước hạn?', icon: 'lock', sub: 'Khi cần tiền trước ngày đáo hạn' }
+  },
+  rate(form, name) { const raw = (F.val(form, name) || '').trim(); if (!raw) return null; const v = Number(raw.replace(',', '.')); return Number.isFinite(v) && v >= 0 && v <= 100 ? v : NaN; },
+  money(form, name) { const r = Money.parse(F.val(form, name), { allowZero: true, allowEmpty: true }); return r.ok ? r.value : NaN; },
+  int(form, name) { const raw = (F.val(form, name) || '').trim(); return /^\d+$/.test(raw) ? Number(raw) : null; },
+  /** Lãi = gốc × lãi suất năm × số ngày / 365 (theo số ngày, không làm tròn kỳ hạn). */
+  i(p, r, days) { return days > 0 && p > 0 && r > 0 ? Math.round(p * r / 100 * days / 365) : 0; },
+  pct(r) { return String(Math.round(r * 100) / 100).replace('.', ','); },
+  row(label, value, cls = '') { return h('div', { class: 'flex between', style: { gap: '12px', padding: '4px 0' } }, h('span', { class: 'muted', text: label }), h('b', { class: 'money ' + cls }, value)); },
+  /** Chọn sổ để điền sẵn số liệu. */
+  bookPicker(onPick) {
+    const rows = Savings.books(App.state).filter(r => r.acc.active && r.bal > 0);
+    if (!rows.length) return null;
+    const sel = F.select('book', [{ value: '', label: '— Tự nhập —' }].concat(rows.map(r => ({ value: r.acc.id, label: `${r.acc.name} · ${Money.compact(r.bal)}${r.rate ? ' · ' + this.pct(r.rate) + '%' : ''}` }))), '');
+    sel.addEventListener('change', () => { const r = rows.find(x => x.acc.id === sel.value); if (r) onPick(r); });
+    return F.field('Lấy số liệu từ sổ', sel, { full: true, name: 'book' });
+  },
+  open(kind, acc = null) {
+    const T = this.TOOLS[kind]; if (!T) return;
+    const form = h('form', { novalidate: true, id: 'calc-form' }); const grid = h('div', { class: 'form-grid' }); const out = h('div', { class: 'calc-out', 'aria-live': 'polite' });
+    const today = DateUtil.today();
+    const set = (name, v) => { const el = form.elements[name]; if (el) el.value = v === null || v === undefined ? '' : v; };
+    const fill = r => {
+      set('amount', Money.num(r.bal)); set('start', DateUtil.toVN(r.start)); set('term', r.term || ''); set('rate', r.rate ? this.pct(r.rate) : '');
+      form.dispatchEvent(new Event('input'));
+    };
+    const picker = this.bookPicker(fill);
+    const base = [
+      F.field('Số tiền gửi', F.money('amount', null, { placeholder: 'VD: 100tr' }), { name: 'amount', required: true }),
+      F.field('Ngày gửi', F.date('start', today), { name: 'start', required: true }),
+      F.field('Kỳ hạn (tháng)', F.input('term', '', { inputmode: 'numeric', list: 'calc-terms', placeholder: 'VD: 6' }), { name: 'term', required: true }),
+      h('datalist', { id: 'calc-terms' }, [1, 3, 6, 9, 12, 13, 18, 24, 36].map(n => h('option', { value: n }))),
+      F.field('Lãi suất kỳ hạn (%/năm)', F.input('rate', '', { inputmode: 'decimal', placeholder: 'VD: 5,2' }), { name: 'rate', required: true })
+    ];
+    grid.append(picker || '', ...base);
+    if (kind === 'redeposit') grid.append(
+      F.field('Lãi suất không kỳ hạn (%/năm)', F.input('demand', '0,1', { inputmode: 'decimal' }), { name: 'demand', hint: 'Lãi trả khi rút trước hạn.' }),
+      F.field('Lãi suất mới (%/năm)', F.input('newRate', '', { inputmode: 'decimal', placeholder: 'VD: 6' }), { name: 'newRate', required: true }),
+      F.field('Ngày rút ra gửi lại', F.date('d', today), { name: 'd', hint: 'So sánh hai phương án tại cùng một mốc: ngày đáo hạn của sổ cũ.' }));
+    if (kind === 'pledge') grid.append(
+      F.field('Số tiền cần', F.money('need', null, { placeholder: 'VD: 50tr' }), { name: 'need', required: true, hint: 'Ngân hàng thường cho vay 70–100% giá trị sổ.' }),
+      F.field('Ngày cần tiền', F.date('d', today), { name: 'd' }),
+      F.field('Lãi suất không kỳ hạn (%/năm)', F.input('demand', '0,1', { inputmode: 'decimal' }), { name: 'demand' }),
+      F.field('Lãi suất vay cầm cố (%/năm)', F.input('loanRate', '', { inputmode: 'decimal', placeholder: 'VD: lãi sổ + 2' }), { name: 'loanRate', required: true }),
+      F.field('Ngày trả nợ', F.date('repay', ''), { name: 'repay', hint: 'Để trống = ngày đáo hạn sổ.' }));
+    form.append(grid, out);
+    const calc = () => {
+      const A = this.money(form, 'amount'), start = F.dateVal(form, 'start'), term = this.int(form, 'term'), r = this.rate(form, 'rate');
+      const miss = [];
+      if (!(A > 0)) miss.push('số tiền gửi'); if (!start) miss.push('ngày gửi'); if (!(term >= 1 && term <= 600)) miss.push('kỳ hạn'); if (!(r > 0)) miss.push('lãi suất');
+      if (miss.length) return out.replaceChildren(C.callout('info', 'Nhập ' + miss.join(', ') + ' để xem kết quả.'));
+      const mat = Income.addMonths(start, term); const days = DateUtil.diffDays(start, mat); const I = this.i(A, r, days);
+      if (kind === 'interest') {
+        return out.replaceChildren(C.card(null, h('div', {},
+          this.row('Ngày đáo hạn', `${DateUtil.toVN(mat)} (${days} ngày)`), this.row('Tiền lãi', Money.format(I), 'pos'), this.row('Tổng nhận khi đáo hạn', Money.format(A + I)),
+          this.row('Lãi bình quân mỗi tháng', Money.format(Math.round(I / term))),
+          h('p', { class: 'tiny muted', style: { marginTop: '8px' }, text: `Công thức: ${Money.num(A)} × ${this.pct(r)}% × ${days} / 365. Số ngày gửi phụ thuộc tháng dài/ngắn và năm nhuận, nên cùng kỳ hạn có thể lệch vài ngày.` }))));
+      }
+      const d = F.dateVal(form, 'd') || today; const dem = this.rate(form, 'demand') || 0;
+      if (d <= start || d >= mat) return out.replaceChildren(C.callout('alert', `Ngày ${kind === 'pledge' ? 'cần tiền' : 'rút'} phải sau ngày gửi (${DateUtil.toVN(start)}) và trước ngày đáo hạn (${DateUtil.toVN(mat)}).`, 'warn'));
+      const held = DateUtil.diffDays(start, d), left = DateUtil.diffDays(d, mat);
+      if (kind === 'redeposit') {
+        const nr = this.rate(form, 'newRate'); if (!(nr > 0)) return out.replaceChildren(C.callout('info', 'Nhập lãi suất mới để so sánh.'));
+        const keep = A + I;
+        const early = this.i(A, dem, held); const A2 = A + early; const I2 = this.i(A2, nr, left); const sw = A2 + I2;
+        const diff = sw - keep; const be = A2 > 0 && left > 0 ? (keep - A2) / A2 * 365 / left * 100 : null;
+        const better = diff > 0;
+        return out.replaceChildren(h('div', { style: { display: 'grid', gap: '12px' } },
+          C.callout(better ? 'trendUp' : 'shield', h('div', {}, h('b', {}, better ? `Nên rút ra gửi lại — lợi hơn ${Money.format(diff)}` : diff === 0 ? 'Hai phương án như nhau' : `Nên giữ sổ hiện tại — lợi hơn ${Money.format(-diff)}`), h('div', { class: 'small' }, be !== null ? `Lãi suất mới phải trên ${this.pct(be)}%/năm thì rút ra gửi lại mới có lợi.` : '')), better ? 'good' : ''),
+          C.card('Phương án 1 · Giữ đến đáo hạn', h('div', {}, this.row('Lãi kỳ hạn', `${Money.format(A)} × ${this.pct(r)}% × ${days}/365 = ${Money.format(I)}`), this.row(`Nhận ngày ${DateUtil.toVN(mat)}`, Money.format(keep)))),
+          C.card('Phương án 2 · Rút trước hạn rồi gửi lại', h('div', {},
+            this.row(`Bước 1: rút ngày ${DateUtil.toVN(d)} (${held} ngày, lãi không kỳ hạn)`, `+${Money.format(early)}`), this.row('Số tiền rút được', Money.format(A2)),
+            this.row(`Bước 2: gửi lại ${left} ngày × ${this.pct(nr)}%`, `+${Money.format(I2)}`), this.row(`Nhận ngày ${DateUtil.toVN(mat)}`, Money.format(sw)))),
+          h('p', { class: 'tiny muted', text: 'Giả định gửi lại đến đúng ngày đáo hạn của sổ cũ để so sánh cùng mốc. Thực tế kỳ hạn mới thường dài hơn — khi đó bạn còn được hưởng lãi suất mới sau mốc này, đổi lại tiền bị khóa lâu hơn.' })));
+      }
+      // pledge
+      const need = this.money(form, 'need'), lr = this.rate(form, 'loanRate');
+      if (!(need > 0) || !(lr > 0)) return out.replaceChildren(C.callout('info', 'Nhập số tiền cần và lãi suất vay cầm cố để so sánh.'));
+      if (need > A) return out.replaceChildren(C.callout('alert', `Số tiền cần (${Money.format(need)}) lớn hơn giá trị sổ (${Money.format(A)}).`, 'warn'));
+      const repay = F.dateVal(form, 'repay') || mat;
+      if (repay <= d) return out.replaceChildren(C.callout('alert', 'Ngày trả nợ phải sau ngày cần tiền.', 'warn'));
+      const loanDays = DateUtil.diffDays(d, repay);
+      const lostTerm = I, demI = this.i(A, dem, held); const lossW = lostTerm - demI;
+      const loanCost = this.i(need, lr, loanDays);
+      const diff = lossW - loanCost; const pledgeBetter = diff > 0;
+      const beRate = need > 0 && loanDays > 0 ? lossW / need * 365 / loanDays * 100 : null;
+      return out.replaceChildren(h('div', { style: { display: 'grid', gap: '12px' } },
+        C.callout(pledgeBetter ? 'shield' : 'swap', h('div', {}, h('b', {}, diff === 0 ? 'Hai phương án tốn như nhau' : pledgeBetter ? `Nên vay cầm cố — đỡ tốn ${Money.format(diff)}` : `Nên rút trước hạn — đỡ tốn ${Money.format(-diff)}`), h('div', { class: 'small' }, beRate !== null ? `Vay cầm cố có lợi khi lãi suất vay dưới ${this.pct(beRate)}%/năm (với ${loanDays} ngày vay).` : '')), pledgeBetter ? 'good' : ''),
+        C.card('Rút trước hạn · thiệt hại', h('div', {},
+          this.row(`Lãi kỳ hạn nếu giữ đến ${DateUtil.toVN(mat)}`, Money.format(lostTerm)), this.row(`Lãi không kỳ hạn nhận được (${held} ngày × ${this.pct(dem)}%)`, Money.format(demI)), this.row('Thiệt hại', Money.format(lossW), 'neg'))),
+        C.card('Vay cầm cố · chi phí', h('div', {},
+          this.row(`Lãi vay ${Money.format(need)} × ${this.pct(lr)}% × ${loanDays}/365`, Money.format(loanCost), 'neg'), this.row('Sổ vẫn giữ nguyên lãi kỳ hạn', Money.format(I), 'pos'))),
+        h('p', { class: 'tiny muted', text: 'Thiệt hại rút trước hạn = lãi kỳ hạn bị mất − lãi không kỳ hạn được trả. Phần tiền rút ra nhưng chưa dùng đến (nếu có) có thể gửi lại để giảm thiệt hại; công cụ chưa tính phần này. Hỏi ngân hàng phí và tỷ lệ cho vay cầm cố trước khi quyết định.' })));
+    };
+    form.addEventListener('input', calc); form.addEventListener('change', calc); form.addEventListener('submit', e => { e.preventDefault(); calc(); });
+    const pre = acc && Savings.books(App.state).find(r => r.acc.id === acc.id);
+    setTimeout(() => { if (pre) { if (form.elements.book) form.elements.book.value = pre.acc.id; fill(pre); } else calc(); });
+    const m = Modal.open({ title: T.title, body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng')] });
+  },
+  /** Thẻ công cụ trên trang Sổ tiết kiệm. */
+  card() {
+    return C.card('Công cụ tính', h('div', { class: 'calc-tools' }, Object.entries(this.TOOLS).map(([k, t]) =>
+      h('button', { type: 'button', class: 'calc-tool', onclick: () => this.open(k) }, h('span', { class: 'ct-ico' }, Icon(t.icon, 18)), h('span', {}, h('span', { class: 'cell-main', text: t.title }), h('span', { class: 'cell-sub', text: t.sub }))))),
+      { sub: 'Chỉ tính toán, không ghi vào sổ giao dịch' });
+  }
 };
 
 /* ---------------- Thêm / sửa sổ tiết kiệm ---------------- */
@@ -8951,7 +9072,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings }
+  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc }
 });
 
 installTouchIcon();
