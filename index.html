@@ -636,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.12.1';
+const APP_VERSION = '1.13.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1430,8 +1430,16 @@ const Model = {
     return { id: this.s(r.id, 120), accountId: this.s(r.accountId, 80), symbol: this.s(r.symbol, 10).toUpperCase(), qty: r.qty, avgCost: opt(r.avgCost), targetPct: tp, manualPrice: opt(r.manualPrice), manualPriceAt: this.ts(r.manualPriceAt), note: this.s(r.note, 200),
       fairValue: opt(r.fairValue), buyBelow: opt(r.buyBelow), valMethod: Portfolio.VAL_METHODS[r.valMethod] ? r.valMethod : '', valDate: DateUtil.isISO(r.valDate) ? r.valDate : '',
       layer: Layers.valid(r.layer) ? r.layer : '', valLink: typeof r.valLink === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(r.valLink.trim()) ? r.valLink.trim().slice(0, 300) : '', valNote: this.s(r.valNote, 300), sector: this.s(r.sector, 60),
-      eps: Number.isSafeInteger(r.eps) && Math.abs(r.eps) <= 1e7 && r.eps !== 0 ? r.eps : null, ...this.income(r),
+      eps: Number.isSafeInteger(r.eps) && Math.abs(r.eps) <= 1e7 && r.eps !== 0 ? r.eps : null, ...this.income(r), ...this.tradeLog(r.trades),
       createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt) };
+  },
+  /** v1.13 — nhật ký lệnh có ngày của một mã: {id(ms), d, k:'b'|'s', q, p, f: phí+thuế, bq/bc: khối lượng & giá vốn trước lệnh}. Chỉ có khi đã ghi lệnh. */
+  tradeLog(v) {
+    if (!Array.isArray(v)) return {};
+    const int = (x, min) => Number.isSafeInteger(x) && x >= min;
+    const t = v.filter(x => Util.isObj(x) && DateUtil.isISO(x.d) && (x.k === 'b' || x.k === 's') && int(x.q, 1) && int(x.p, 1)).slice(-1000)
+      .map(x => ({ id: int(x.id, 1) ? x.id : 1, d: x.d, k: x.k, q: x.q, p: x.p, f: int(x.f, 0) ? x.f : 0, bq: int(x.bq, 0) ? x.bq : 0, bc: int(x.bc, 1) ? x.bc : null }));
+    return t.length ? { trades: t } : {};
   },
   layerPlan(p) {
     const out = Defaults.layerPlan(); if (!Util.isObj(p)) return out;
@@ -4335,6 +4343,45 @@ const Health = {
    - Mỗi thiết bị giữ bản đầy đủ cục bộ; Drive là trạm trung chuyển.
    - Hợp nhất theo từng bản ghi (MergeService): sửa sau cùng thắng, thao tác xóa được đồng bộ.
    ========================================================================== */
+/* ==========================================================================
+   ĐỒNG BỘ SANG ARTIFACT "CỔ PHIẾU CỔ TỨC" (v1.13)
+   Mỗi mã (gộp mọi tài khoản): vị thế đầu kỳ (q, c) + nhật ký lệnh có ngày
+   tx[{id,d,k:'b'|'s',q,p}] — đúng định dạng artifact dùng để tính cổ tức theo
+   ngày giao dịch không hưởng quyền. Giá trong tx đã gồm phí (mua) / trừ phí, thuế (bán),
+   khớp cách FinPilot tính giá vốn. Không chứa tên tài khoản, số dư hay dữ liệu khác.
+   ========================================================================== */
+const DivSync = {
+  FILE: 'FinPilot-danh-muc-co-phieu.json',
+  FORMAT: 'finpilot-cotuc',
+  sortTx(tr) { return tr.slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.id - b.id)); },
+  build(st) {
+    const by = new Map(); let fixed = 0;
+    for (const hd of st.holdings || []) {
+      if (!hd.symbol) continue;
+      const tr = this.sortTx(hd.trades || []);
+      const net = tr.reduce((s, t) => s + (t.k === 'b' ? t.q : -t.q), 0);
+      let q0 = (hd.qty || 0) - net; if (q0 < 0) { q0 = 0; fixed++; }
+      const c0 = tr.length ? tr[0].bc : hd.avgCost;
+      const g = by.get(hd.symbol) || { q: 0, cw: 0, cq: 0, qty: 0, vw: 0, vq: 0, tx: [] };
+      g.q += q0; if (q0 > 0 && c0) { g.cw += q0 * c0; g.cq += q0; }
+      g.qty += hd.qty || 0; if (hd.qty > 0 && hd.avgCost) { g.vw += hd.qty * hd.avgCost; g.vq += hd.qty; }
+      for (const t of tr) g.tx.push({ id: t.id, d: t.d, k: t.k, q: t.q, p: Math.max(1, Math.round(t.k === 'b' ? (t.q * t.p + (t.f || 0)) / t.q : (t.q * t.p - (t.f || 0)) / t.q)) });
+      by.set(hd.symbol, g);
+    }
+    const pos = {};
+    for (const [m, g] of Array.from(by.entries()).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      if (!g.qty && !g.tx.length) continue;
+      const seen = new Set(); const tx = this.sortTx(g.tx).map(t => { let id = t.id || 1; while (seen.has(id)) id++; seen.add(id); return { ...t, id }; });
+      pos[m] = { q: g.q, c: g.cq ? Math.round(g.cw / g.cq) : null, tx, qty: g.qty, avg: g.vq ? Math.round(g.vw / g.vq) : null };
+    }
+    return { format: this.FORMAT, v: 1, app: APP_NAME, appVersion: APP_VERSION, asOf: DateUtil.today(), pos, fixed };
+  },
+  /** Chuỗi JSON để ghi file / chép. `at` = lúc tạo. */
+  text(st) { const b = this.build(st); delete b.fixed; return JSON.stringify({ ...b, at: Util.nowISO() }); },
+  /** Dấu vân tay nội dung (bỏ thời điểm) — để không ghi lại file khi danh mục không đổi. */
+  hash(st) { const b = this.build(st); delete b.fixed; delete b.asOf; const s = JSON.stringify(b); let x = 5381; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; return x.toString(36) + ':' + s.length; }
+};
+
 const SyncService = (() => {
   const cfgKey = (id = Profiles.activeId()) => 'finpilot.sync.v1' + Profiles.suffix(id);
   const LS_KEY = cfgKey(), LS_OAUTH = 'finpilot.sync.oauthState', SS_SILENT = 'finpilot.sync.silentTried' + Profiles.suffix();
@@ -4365,12 +4412,16 @@ const SyncService = (() => {
   function err(code, message) { const e = new Error(message); e.code = code; return e; }
   const normEmail = e => String(e || '').trim().toLowerCase();
   function boundEmail() { return normEmail(Profiles.active().email || cfg.boundEmail || cfg.email || ''); }
+  /** v1.13 — quyền drive.file (chỉ file do FinPilot tạo, nhìn thấy trong My Drive) xin thêm khi bật ghi file danh mục cho artifact. */
+  const FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  function scopes() { return SCOPE + (cfg.divShare ? ' ' + FILE_SCOPE : ''); }
+  function hasFileScope() { return /drive\.file/.test(cfg.scopes || ''); }
 
   /* ---------- Đăng nhập: chuyển trang (tự gia hạn khi mở app) ---------- */
   function startRedirectAuth({ silent = false } = {}) {
     const state = Util.uid('st');
     try { localStorage.setItem(LS_OAUTH, JSON.stringify({ state, profile: Profiles.activeId(), route: location.hash && !/access_token|error=/.test(location.hash) ? location.hash : '#/data', silent, at: Date.now() })); } catch (e) {}
-    const p = new URLSearchParams({ client_id: cfg.clientId, redirect_uri: redirectUri(), response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state });
+    const p = new URLSearchParams({ client_id: cfg.clientId, redirect_uri: redirectUri(), response_type: 'token', scope: scopes(), include_granted_scopes: 'true', state });
     if (silent) p.set('prompt', 'none');
     const hint = boundEmail() || cfg.email; if (hint) p.set('login_hint', hint);
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p.toString());
@@ -4392,12 +4443,12 @@ const SyncService = (() => {
     if (prof !== Profiles.activeId()) {
       // Đăng nhập được khởi tạo từ hồ sơ khác → ghi token vào đúng hồ sơ đó rồi mở lại hồ sơ đó
       const key = cfgKey(prof); const c = readCfg(key);
-      c.token = p.get('access_token'); c.expiresAt = Date.now() + (Number(p.get('expires_in')) || 3600) * 1000; c.enabled = true;
+      c.token = p.get('access_token'); c.expiresAt = Date.now() + (Number(p.get('expires_in')) || 3600) * 1000; c.enabled = true; if (scope) c.scopes = scope;
       try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) {}
       Profiles.select(prof);
       return { ok: true, silent: !!saved.silent, reload: true };
     }
-    cfg.token = p.get('access_token'); cfg.expiresAt = Date.now() + (Number(p.get('expires_in')) || 3600) * 1000; cfg.enabled = true; writeCfg();
+    cfg.token = p.get('access_token'); cfg.expiresAt = Date.now() + (Number(p.get('expires_in')) || 3600) * 1000; cfg.enabled = true; if (scope) cfg.scopes = scope; writeCfg();
     return { ok: true, silent: !!saved.silent };
   }
 
@@ -4419,10 +4470,10 @@ const SyncService = (() => {
     return new Promise((resolve, reject) => {
       if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) { reject(new Error('Thư viện đăng nhập Google chưa sẵn sàng, vui lòng bấm lại sau vài giây.')); return; }
       const client = window.google.accounts.oauth2.initTokenClient({
-        client_id: cfg.clientId, scope: SCOPE, prompt: (boundEmail() || cfg.email) ? '' : 'consent', login_hint: boundEmail() || cfg.email || undefined,
+        client_id: cfg.clientId, scope: scopes(), prompt: (boundEmail() || cfg.email) ? '' : 'consent', login_hint: boundEmail() || cfg.email || undefined,
         callback: resp => {
           if (resp.error) { reject(new Error(resp.error_description || resp.error)); return; }
-          cfg.token = resp.access_token; cfg.expiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000; cfg.enabled = true; writeCfg(); resolve();
+          cfg.token = resp.access_token; cfg.expiresAt = Date.now() + (Number(resp.expires_in) || 3600) * 1000; cfg.enabled = true; if (resp.scope) cfg.scopes = resp.scope; writeCfg(); resolve();
         },
         error_callback: e => reject(new Error(e && e.type === 'popup_closed' ? 'Cửa sổ đăng nhập đã bị đóng.' : e && e.type === 'popup_failed_to_open' ? 'Trình duyệt đã chặn cửa sổ đăng nhập.' : 'Đăng nhập Google thất bại.'))
       });
@@ -4499,6 +4550,38 @@ const SyncService = (() => {
     return Model.dataset(obj.data);
   }
 
+  /* ---------- v1.13: file danh mục cổ phiếu cho artifact (My Drive, quyền drive.file) ---------- */
+  async function divApi(url, opts = {}) {
+    if (!tokenValid()) throw err('AUTH', 'Phiên đăng nhập Google đã hết hạn.');
+    let res; try { res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + cfg.token } }); } catch (e) { throw err('NETWORK', 'Không kết nối được Google Drive.'); }
+    if (res.ok) return res;
+    let msg = ''; try { const j = await res.json(); msg = j && j.error && j.error.message || ''; } catch (e) {}
+    if (res.status === 403 && /scope|insufficient|permission/i.test(msg)) { cfg.scopes = String(cfg.scopes || '').replace(/\S*drive\.file\S*/g, '').trim(); throw err('SCOPE', 'Chưa cấp quyền ghi file danh mục lên Google Drive — hãy đăng nhập lại.'); }
+    throw err(res.status === 404 ? 'NOTFOUND' : res.status === 401 ? 'AUTH' : 'HTTP', `Google Drive báo lỗi ${res.status}${msg ? ': ' + msg : ''}`);
+  }
+  async function exportDiv(force = false) {
+    if (!cfg.divShare) return null;
+    if (!hasFileScope()) { cfg.divError = 'Cần đăng nhập lại Google để cấp quyền ghi file danh mục.'; writeCfg(); return null; }
+    const hash = DivSync.hash(App.state);
+    if (!force && cfg.divHash === hash && cfg.divFileId) return null;
+    const content = DivSync.text(App.state); let r = null;
+    const patch = async id => (await divApi(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media&fields=id,modifiedTime`, { method: 'PATCH', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: content })).json();
+    if (cfg.divFileId) { try { r = await patch(cfg.divFileId); } catch (e) { if (e.code !== 'NOTFOUND') throw e; cfg.divFileId = null; } }
+    if (!r) {
+      const q = encodeURIComponent(`name='${DivSync.FILE}' and trashed=false`);
+      const l = await (await divApi(`${API}/files?q=${q}&fields=files(id)&orderBy=modifiedTime desc&pageSize=5`)).json();
+      if (l.files && l.files.length) r = await patch(l.files[0].id);
+      else {
+        const b = 'fpdiv' + Math.random().toString(36).slice(2);
+        const meta = { name: DivSync.FILE, mimeType: 'text/plain', description: 'FinPilot ghi tự động: danh mục cổ phiếu + nhật ký lệnh cho artifact Cổ phiếu cổ tức. Không chứa số dư tài khoản.' };
+        const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${content}\r\n--${b}--`;
+        r = await (await divApi(`${UPLOAD}/files?uploadType=multipart&fields=id,modifiedTime`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body })).json();
+      }
+    }
+    cfg.divFileId = r.id || cfg.divFileId; cfg.divHash = hash; cfg.divAt = Util.nowISO(); cfg.divError = null; writeCfg();
+    return r;
+  }
+
   /* ---------- Quy trình đồng bộ ---------- */
   async function run(reason) {
     await ensureIdentity();
@@ -4542,6 +4625,7 @@ const SyncService = (() => {
     cfg.syncedRevision = syncedRev;
     cfg.lastSyncAt = Util.nowISO(); cfg.lastError = null;
     writeCfg();
+    try { const w = await exportDiv(); if (w && App.route === 'portfolio') App.render(); } catch (e) { cfg.divError = e.message; writeCfg(); if (App.route === 'portfolio') App.render(); }
     return { uploaded, merged, reason };
   }
 
@@ -4629,6 +4713,20 @@ const SyncService = (() => {
       else { setStatus('error', 'Đăng nhập thất bại'); Toast.show('Đăng nhập Google thất bại: ' + res.error, { type: 'error', timeout: 8000 }); }
     },
     syncNow, schedule, boundEmail,
+    /** v1.13 — trạng thái ghi file danh mục cho artifact. */
+    divStatus() { return { share: !!cfg.divShare, scope: hasFileScope(), at: cfg.divAt || null, error: cfg.divError || null, fileId: cfg.divFileId || null }; },
+    async setDivShare(on) {
+      cfg.divShare = !!on; if (!on) { cfg.divError = null; } writeCfg();
+      if (on && !hasFileScope()) { await this.connect(); return 'auth'; }
+      if (on) await this.exportDivNow();
+      return 'ok';
+    },
+    async exportDivNow() {
+      if (!navigator.onLine) throw new AppError('Thiết bị đang ngoại tuyến.');
+      if (!tokenValid()) throw new AppError('Cần đăng nhập lại Google (Sao lưu & dữ liệu → Đồng bộ).');
+      await ensureIdentity();
+      try { return await exportDiv(true); } catch (e) { cfg.divError = e.message; writeCfg(); throw new AppError(e.message); }
+    },
     disconnect({ keepConfig = true } = {}) {
       const id = cfg.clientId, mode = cfg.authMode, dev = cfg.deviceId, be = cfg.boundEmail;
       cfg = keepConfig ? { clientId: id, authMode: mode, deviceId: dev, boundEmail: be } : { deviceId: dev, boundEmail: be };
@@ -7496,6 +7594,7 @@ Pages.portfolio = function (view) {
         anyVal ? h('td', { class: 'num', dataset: { label: 'Định giá của bạn' } }, Pages.valCell(r)) : null,
         h('td', { class: 'actions' }, Pages.holdAct('plus', 'Ghi lệnh mua', 'Mua', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'buy' })), r.holding.qty > 0 ? Pages.holdAct('trendDown', 'Ghi lệnh bán', 'Bán', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'sell' })) : null, Pages.holdAct('book', 'Ghi quyết định cho mã này', 'Lý do', () => Pages.decisionForm({ symbol: r.holding.symbol })), Pages.holdAct('edit', 'Sửa', 'Sửa', () => Pages.holdingEdit(r.holding)), Pages.holdAct('trash', 'Xóa', 'Xóa', () => Pages.holdingDelete(r.holding), 'danger')));
     })))), { sub: 'Giá chỉ mang tính tham khảo, từ nguồn công khai không chính thức (có thể trễ/sai). Không phải khuyến nghị đầu tư.' + (anyVal ? ' Cột "Định giá của bạn" là số do chính bạn nhập — FinPilot không tự định giá và không khuyến nghị mua/bán.' : '') }));
+  view.append(h('div', { class: 'mt-16' }, Pages.divSyncCard(st)));
   view.append(h('div', { class: 'mt-16' }, Pages.sectorCard(st)));
   view.append(h('div', { class: 'mt-16' }, Pages.analysisCard(st)));
   if (anyTarget) {
@@ -7503,6 +7602,38 @@ Pages.portfolio = function (view) {
     view.append(C.card('Tỷ trọng', h('div', { class: 'small' }, !allFresh ? 'Có giá cũ — chưa đánh giá độ lệch. Hãy cập nhật giá.' : flagged.length ? `${flagged.length} mã đang lệch so với tỷ trọng bạn đặt (ngưỡng 5/25: 5 điểm % hoặc 25% của tỷ trọng mục tiêu). Cân nhắc dồn các kỳ đầu tư định kỳ tới vào phần đang thiếu tỷ trọng thay vì bán.` : 'Tỷ trọng đang nằm trong dải cho phép so với mục tiêu bạn đặt.'), { sub: 'Đây là so sánh với chính tỷ trọng bạn tự đặt — không phải lời khuyên mua/bán.' }));
   }
   if (on && rows.some(r => r.fresh === 'stale' || r.fresh === 'none')) lateRender(() => Pages.refreshPrices(false));
+};
+
+/* ---------- v1.13: đồng bộ sang artifact "Cổ phiếu cổ tức" ---------- */
+Pages.divSyncCard = function (st) {
+  const b = DivSync.build(st); const syms = Object.keys(b.pos); const nTx = Util.sum(syms, m => b.pos[m].tx.length);
+  const S = SyncService.divStatus(); const drive = SyncService.isEnabled();
+  const copy = async () => {
+    const text = DivSync.text(App.state);
+    try { await navigator.clipboard.writeText(text); Toast.show(`Đã chép ${syms.length} mã, ${nTx} lệnh. Mở artifact → Tiền cổ tức → "Dán từ FinPilot".`, { type: 'success', timeout: 6000 }); }
+    catch (e) {
+      const ta = h('textarea', { rows: 8, readonly: true, 'aria-label': 'Dữ liệu danh mục cho artifact', style: { width: '100%', fontFamily: 'monospace', fontSize: '12px' } }); ta.value = text;
+      const m = Modal.open({ title: 'Chép dữ liệu danh mục', body: h('div', {}, h('p', { class: 'small', text: 'Trình duyệt chặn chép tự động. Bôi đen toàn bộ ô dưới, chép (Ctrl/⌘+C) rồi dán vào artifact.' }), ta), footer: [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => m.close() }, 'Xong')] });
+      setTimeout(() => { ta.focus(); ta.select(); }, 50);
+    }
+  };
+  const act = async (fn, okMsg) => { try { const r = await fn(); if (r !== 'auth' && okMsg) Toast.show(okMsg, { type: 'success' }); } catch (e) { Toast.show(e.message, { type: 'error', timeout: 7000 }); } App.render(); };
+  let driveLine;
+  if (!drive) driveLine = h('span', {}, 'Chưa bật đồng bộ Google Drive nên chưa tự ghi được — dùng nút chép/dán, hoặc bật đồng bộ ở ', h('a', { href: '#/data' }, 'Sao lưu & dữ liệu'), '.');
+  else if (!S.share) driveLine = h('span', {}, 'Tắt. Bật để FinPilot ghi file ', h('b', { text: DivSync.FILE }), ' vào My Drive mỗi lần đồng bộ; artifact đọc file đó qua kết nối Google Drive. Cần đăng nhập Google lại một lần để cấp quyền ghi file do FinPilot tạo.');
+  else if (!S.scope) driveLine = h('span', { class: 'warn-text' }, 'Đã bật nhưng chưa có quyền ghi file — bấm "Cấp quyền Google".');
+  else if (S.error) driveLine = h('span', { class: 'warn-text', text: 'Lỗi lần ghi gần nhất: ' + S.error });
+  else driveLine = h('span', {}, S.at ? `Đang bật · ghi lần cuối ${DateUtil.dateTimeVN(S.at)}` : 'Đang bật · chưa ghi lần nào', ' · file ', h('b', { text: DivSync.FILE }), ' trong My Drive.');
+  return C.card('Đồng bộ sang artifact "Cổ phiếu cổ tức"', h('div', { class: 'stack-16' },
+    h('div', { class: 'small' }, `${syms.length} mã · ${nTx} lệnh có ngày trong nhật ký. Artifact tính cổ tức theo số cổ phiếu bạn nắm trước ngày giao dịch không hưởng quyền; lệnh ghi trước bản 1.13 được tính như đã nắm từ đầu.`, b.fixed ? h('div', { class: 'warn-text', text: `${b.fixed} mã có khối lượng sửa tay nhỏ hơn tổng lệnh đã ghi — đã coi số đầu kỳ là 0.` }) : null),
+    h('div', { class: 'small' }, h('b', {}, 'Google Drive: '), driveLine),
+    h('div', { class: 'btn-group' },
+      C.btn('Chép cho artifact', copy, { icon: 'copy', cls: 'btn-primary' }),
+      drive && !S.share ? C.btn('Bật ghi file lên Drive', () => act(() => SyncService.setDivShare(true), 'Đã ghi file danh mục lên Google Drive'), { icon: 'cloud' }) : null,
+      drive && S.share && !S.scope ? C.btn('Cấp quyền Google', () => act(() => SyncService.connect()), { icon: 'cloud' }) : null,
+      drive && S.share && S.scope ? C.btn('Ghi ngay', () => act(() => SyncService.exportDivNow(), 'Đã ghi file danh mục lên Google Drive'), { icon: 'sync' }) : null,
+      drive && S.share ? C.btn('Tắt', () => act(() => SyncService.setDivShare(false)), { cls: 'btn-ghost' }) : null)),
+    { sub: 'Chỉ gửi mã, khối lượng, giá vốn và các lệnh mua/bán — không gửi tên tài khoản, số dư hay dữ liệu khác.' });
 };
 /** Ô "Định giá của bạn": giá trị hợp lý · biên an toàn · vùng · độ mới. Chỉ mô tả, không khuyến nghị. */
 Pages.eyLine = function (r) {
@@ -8259,6 +8390,10 @@ Pages.tradeForm = function (pre = {}) {
   const cashOf = id => Ledger.current(App.state).balances.get(id) || 0;
   const heldOf = (id, sym) => (App.state.holdings || []).find(x => x.id === Holdings.id(id, sym)) || null;
   const priceOf = sym => { const g = LayerData.build(App.state).sym.get(sym); return g && g.price ? g.price : null; };
+  /** v1.12.2 — lớp gợi ý: lớp đã gán cho mã này ở tài khoản này, nếu chưa thì ở tài khoản khác; không có = mặc định. */
+  const layerOf = (id, sym) => { const own = heldOf(id, sym); if (own && Layers.valid(own.layer)) return own.layer; const other = (App.state.holdings || []).find(x => x.symbol === sym && Layers.valid(x.layer)); return other ? other.layer : ''; };
+  const layerOpts = [{ value: '', label: `Mặc định — ${Layers.LABELS[Layers.defaultFor('holding', {})]}` }].concat(Layers.KEYS.filter(k => k !== 'use').map(k => ({ value: k, label: Layers.LABELS[k] })));
+  let layerTouched = false;
   const form = h('form', { novalidate: true, id: 'trade-form' }); const fe = F.formError();
   const dl = h('datalist', { id: 'trade-syms' });
   const cashInfo = h('div', { class: 'small' }); const sumBox = h('div', { class: 'dec-panel', 'aria-live': 'polite' });
@@ -8273,6 +8408,7 @@ Pages.tradeForm = function (pre = {}) {
     F.field('Giá khớp', F.input('price', p0 ? Money.num(p0) : '', { inputmode: 'decimal', placeholder: 'VD: 24 hoặc 24.000' }), { name: 'price', required: true, hint: 'Gõ 24 hoặc 24,5 = nghìn đồng; 24500 = đồng.' }),
     F.field('Phí môi giới (% giá trị)', F.input('feePct', feePct0 === '' ? '' : String(feePct0).replace('.', ','), { inputmode: 'decimal', placeholder: 'Theo biểu phí CTCK, VD: 0,15' }), { name: 'feePct', hint: 'Máy này nhớ mức bạn nhập cho lần sau. Để trống = 0.' }),
     F.field('Ngày khớp', F.date('date', DateUtil.today()), { name: 'date', required: true }),
+    F.field('Lớp tài sản', F.select('layer', layerOpts, pre.symbol ? layerOf(accId0, pre.symbol) : ''), { name: 'layer', hint: 'Mã đã có lớp thì điền sẵn. Đổi ở đây = đổi lớp của mã trong tài khoản này (giống trang Quỹ & lớp tài sản).' }),
     h('div', { class: 'field full' }, F.check('cash', true, 'Ghi tiền vào/ra tài khoản này'), h('div', { class: 'field-hint', text: 'Giữ chọn để tiền mặt và cổ phiếu không bị tính hai lần. Không phải chi tiêu hay thu nhập.' })),
     F.field('Lý do (tùy chọn) — lưu vào Nhật ký quyết định', F.textarea('thesis', '', { maxlength: 600, rows: 2, placeholder: 'VD: Giá dưới vùng mua tôi định giá; tỷ trọng ngân hàng còn thấp.' }), { name: 'thesis', full: true }),
     h('div', { class: 'field full' }, h('div', { class: 'section-label', text: 'Tóm tắt lệnh' }), sumBox)), fe);
@@ -8289,6 +8425,8 @@ Pages.tradeForm = function (pre = {}) {
   };
   const refresh = () => {
     const v = val(); const syms = (App.state.holdings || []).filter(x => x.accountId === v.acc && (v.side === 'buy' || x.qty > 0)).map(x => x.symbol);
+    form.elements.layer.closest('.field').style.display = v.side === 'buy' ? '' : 'none';
+    if (!layerTouched && v.sym) form.elements.layer.value = layerOf(v.acc, v.sym);
     dl.replaceChildren(...syms.map(s => h('option', { value: s })));
     cashInfo.replaceChildren(h('span', { class: 'muted' }, 'Tiền mặt theo sổ: '), C.money(v.cash, { tone: v.cash < 0 ? 'neg' : '' }),
       v.sym && v.held ? h('span', { class: 'muted', text: ` · đang có ${Money.num(v.held.qty)} ${v.sym}${v.held.avgCost ? ' @ ' + Money.num(v.held.avgCost) : ''}` }) : '');
@@ -8317,6 +8455,7 @@ Pages.tradeForm = function (pre = {}) {
   };
   const deb = Util.debounce(refresh, 120);
   form.addEventListener('input', deb);
+  form.elements.layer.addEventListener('change', () => { layerTouched = true; });
   form.addEventListener('change', e => { if (e.target.name === 'symbol' && !F.val(form, 'price').trim()) { const p = priceOf(F.val(form, 'symbol').trim().toUpperCase()); if (p) form.elements.price.value = Money.num(p); } deb(); });
   setTimeout(refresh);
   let m;
@@ -8333,11 +8472,15 @@ Pages.tradeForm = function (pre = {}) {
     if (v.feeRaw !== '' && Number.isFinite(v.feePct)) App.setPref('tradeFeePct', v.feePct);
     const now = Util.nowISO(); const checks = DecisionData.check(App.state, { kind: v.side, symbol: v.sym, amount: r.value, price: v.price, fromRef: 'acc:' + v.acc });
     const desc = `${v.side === 'buy' ? 'Mua' : 'Bán'} ${v.sym} × ${Money.num(v.qty)} @ ${Money.num(v.price)}`;
+    const buyLayer = Layers.valid(F.val(form, 'layer')) ? F.val(form, 'layer') : '';
+    const layerNote = v.side === 'buy' ? ` · lớp ${buyLayer ? Layers.LABELS[buyLayer] : Layers.LABELS[Layers.defaultFor('holding', {})] + ' (mặc định)'}` : '';
     try {
       await App.commit('Ghi lệnh ' + (v.side === 'buy' ? 'mua' : 'bán'), d => {
         const id = Holdings.id(v.acc, v.sym); const i = d.holdings.findIndex(x => x.id === id);
         const base = i >= 0 ? d.holdings[i] : { id, accountId: v.acc, symbol: v.sym, createdAt: now };
-        const rec = Model.holding({ ...base, qty: r.newQty, avgCost: r.newAvg, updatedAt: now });
+        const prevT = base.trades || []; const tid = Math.max(Date.now(), ...prevT.map(t => t.id + 1));
+        const tr = { id: tid, d: date, k: v.side === 'buy' ? 'b' : 's', q: v.qty, p: v.price, f: (v.fee || 0) + (v.tax || 0), bq: i >= 0 ? (base.qty || 0) : 0, bc: i >= 0 ? (base.avgCost || null) : null };
+        const rec = Model.holding({ ...base, qty: r.newQty, avgCost: r.newAvg, ...(v.side === 'buy' ? { layer: buyLayer } : {}), trades: prevT.concat([tr]), updatedAt: now });
         const he = Validation.holding(rec, d); if (Object.keys(he).length) throw new AppError(`${v.sym}: ${Validation.first(he)}`);
         if (i >= 0) d.holdings[i] = rec; else d.holdings.push(rec);
         if (withCash) {
@@ -8351,7 +8494,7 @@ Pages.tradeForm = function (pre = {}) {
         }
       });
       m.close();
-      Toast.show(`${desc} — ${v.side === 'buy' ? 'giá vốn bình quân ' + Money.num(r.newAvg) + ' đ' : (r.realized !== null ? 'lãi/lỗ đã thực hiện ' + Money.format(r.realized, { sign: true }) : 'đã ghi')}${thesis ? ' · đã lưu lý do vào Nhật ký' : ''}`, { type: 'success', timeout: 6000 });
+      Toast.show(`${desc} — ${v.side === 'buy' ? 'giá vốn bình quân ' + Money.num(r.newAvg) + ' đ' : (r.realized !== null ? 'lãi/lỗ đã thực hiện ' + Money.format(r.realized, { sign: true }) : 'đã ghi')}${layerNote}${thesis ? ' · đã lưu lý do vào Nhật ký' : ''}`, { type: 'success', timeout: 6000 });
       if (PriceService.enabled && PriceService.enabled()) Pages.refreshPrices(false);
     } catch (er) { fe.textContent = er.message; }
   });
@@ -9072,7 +9215,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc }
+  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync }
 });
 
 installTouchIcon();
