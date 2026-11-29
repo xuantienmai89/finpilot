@@ -636,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -2950,6 +2950,11 @@ const Income = {
   schedule(items, from, to) {
     const events = [], missing = []; let runRate = 0;
     for (const it of items || []) {
+      if (Array.isArray(it.events)) { // v1.14: lịch theo từng đợt (cổ tức tự động, đúng số cp tại mỗi ngày chốt)
+        runRate += it.runRate || 0;
+        for (const e of it.events) if (e.date >= from && e.date <= to && e.amount > 0) events.push({ key: it.key, name: it.name + (e.note ? ` (${e.note})` : ''), date: e.date, amount: e.amount, type: 'income' });
+        continue;
+      }
       if (!(it.rate > 0) || !(it.value > 0)) continue;
       runRate += it.value * it.rate / 100;
       const mat = DateUtil.isISO(it.maturity) ? it.maturity : '';
@@ -2984,7 +2989,7 @@ const Income = {
       expectedYear: Util.sum(inYear, e => e.amount), expectedToDate: Util.sum(inYear.filter(e => e.date <= today), e => e.amount),
       receivedYTD, upcoming: inc.filter(e => e.date > today && e.date <= soonTo),
       maturities: sc.events.filter(e => e.type === 'principal' && e.date > today && e.date <= horizon),
-      items: (items || []).filter(it => it.rate > 0 && it.value > 0).length
+      items: (items || []).filter(it => (it.rate > 0 && it.value > 0) || (Array.isArray(it.events) && it.events.length)).length
     };
   }
 };
@@ -4040,6 +4045,102 @@ const Holdings = {
 };
 
 /* --------------------------- Lớp tài sản: dựng danh sách khoản từ dữ liệu thật --------------------------- */
+/* ==========================================================================
+   CỔ TỨC TỰ ĐỘNG (v1.14) — FinPilot tự tải data/co-tuc.json (cùng nơi đặt app,
+   không cần đăng nhập, không gửi dữ liệu nào đi). Với mã đang nắm mà bạn CHƯA tự
+   nhập "Cổ tức tiền định kỳ", app suy ra tỷ suất = cổ tức dự phóng/cp ÷ giá thị
+   trường, kỳ trả và ngày nhận kế tiếp (ngày GDKHQ + 3 tuần) → vào lịch dòng tiền,
+   dự phóng 5 năm, khám sức khỏe. Không ghi gì vào dữ liệu của bạn.
+   ========================================================================== */
+const DivData = (() => {
+  const URL = 'data/co-tuc.json', LS = 'finpilot.divdata.v1';
+  let data = null, version = 0, loading = null, lastError = null, fetchedAt = null;
+  const valid = o => Util.isObj(o) && o.format === 'finpilot-cotuc-data' && Util.isObj(o.t);
+  try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && valid(c.data)) { data = c.data; fetchedAt = c.at || null; version = 1; } } catch (e) {}
+  function clean(o) {
+    const t = {};
+    for (const [k, x] of Object.entries(o.t)) {
+      const sym = String(k).toUpperCase(); if (!Portfolio.SYM_RE.test(sym) || !Util.isObj(x)) continue;
+      const dv = (Array.isArray(x.dv) ? x.dv : []).filter(v => Array.isArray(v) && DateUtil.isISO(v[0]) && Number.isFinite(v[2]) && v[2] > 0).map(v => [v[0], v[1], Math.round(v[2])]).slice(0, 60);
+      t[sym] = { n: typeof x.n === 'string' ? x.n.slice(0, 80) : '', dps: Number.isFinite(x.dps) && x.dps > 0 ? Math.round(x.dps) : 0, eps: Number.isFinite(x.eps) ? Math.round(x.eps) : null, dv };
+    }
+    return { asof: typeof o.asof === 'string' ? o.asof.slice(0, 80) : '', generatedAt: typeof o.generatedAt === 'string' ? o.generatedAt : '', source: typeof o.source === 'string' ? o.source.slice(0, 120) : '', t };
+  }
+  async function load() {
+    if (loading) return loading;
+    if (!/^https?:$/.test(location.protocol)) return false;
+    loading = (async () => {
+      try {
+        const r = await fetch(URL, { cache: 'no-cache', credentials: 'omit' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const o = await r.json(); if (!valid(o)) throw new Error('Tệp dữ liệu cổ tức không đúng định dạng.');
+        const next = clean(o); const changed = JSON.stringify(next) !== JSON.stringify(data);
+        data = next; fetchedAt = Util.nowISO(); lastError = null;
+        try { localStorage.setItem(LS, JSON.stringify({ data, at: fetchedAt })); } catch (e) {}
+        if (changed) version++;
+        return changed;
+      } catch (e) { lastError = e.message; return false; } finally { loading = null; }
+    })();
+    return loading;
+  }
+  /** Lịch cổ tức suy ra cho một mã: { dps, freq, start, n } hoặc null. */
+  function forSym(sym, today = DateUtil.today()) {
+    const x = data && data.t[sym]; if (!x || !(x.dps > 0)) return null;
+    let n = 0; const pays = [];
+    for (const [ex] of x.dv) {
+      const pay = DateUtil.addDays(ex, 21); const age = DateUtil.diffDays(ex, today);
+      if (ex > today) pays.push(pay);
+      else if (age <= 365) { n++; pays.push(pay >= today ? pay : Income.addMonths(pay, 12)); }
+    }
+    if (!pays.length && x.dv.length) { let p = DateUtil.addDays(x.dv[0][0], 21); for (let g = 0; p < today && g < 20; g++) p = Income.addMonths(p, 12); pays.push(p); }
+    const freq = n >= 4 ? 'quarterly' : n >= 2 ? 'semiannual' : 'annual';
+    const start = pays.filter(p => p >= today).sort()[0] || '';
+    return start ? { dps: x.dps, eps: x.eps, freq, start, n } : null;
+  }
+  /**
+   * v1.14 — lịch cổ tức THEO TỪNG ĐỢT cho một dòng danh mục, đúng số cổ phiếu tại mỗi ngày GDKHQ:
+   * số cp được hưởng = khối lượng hiện tại − lệnh mua từ ngày GDKHQ trở đi + lệnh bán từ ngày đó trở đi (nhật ký lệnh có ngày).
+   * · Đợt đã chốt quyền, tiền chưa về: theo số cp nắm trước GDKHQ (kể cả khi đã bán sau đó).
+   * · Đợt đã công bố, chưa tới GDKHQ: theo số cp đang nắm.
+   * · Đợt ước theo năm trước: số cp đang nắm, co lại để cổ tức 12 tháng/cp = cổ tức dự phóng.
+   * · Các năm sau: lặp lại lịch 12 tháng, tổng/cp = cổ tức dự phóng.
+   */
+  function events(sym, hd, today = DateUtil.today(), years = 5) {
+    const x = data && data.t[sym]; if (!x || !(x.dps > 0) || !x.dv.length) return null;
+    const tr = hd.trades || []; const cur = Math.max(0, hd.qty || 0);
+    const qtyAt = ex => { let q = cur; for (const t of tr) if (t.d >= ex) q += t.k === 'b' ? -t.q : t.q; return Math.max(0, q); };
+    const due = [], ann = [], est = [];
+    for (const [ex, , ps] of x.dv) {
+      const pay = DateUtil.addDays(ex, 21); const age = DateUtil.diffDays(ex, today);
+      if (ex > today) ann.push({ ex, pay, ps });
+      else if (age <= 365) { if (pay >= today) due.push({ ex, pay, ps, q: qtyAt(ex) }); else est.push({ pay: Income.addMonths(pay, 12), ps }); }
+    }
+    // 12 tháng tới (như artifact): đợt đã chốt chờ về + đã công bố + ước tính = cổ tức dự phóng/cp.
+    const annPS = Util.sum(ann, a => a.ps), duePS = Util.sum(due, d => d.ps), estPS = Util.sum(est, e => e.ps);
+    const k = estPS > 0 ? Math.max(0, x.dps - annPS - duePS) / estPS : 0;
+    let pattern = ann.map(a => ({ pay: a.pay, ps: a.ps, tag: 'đã công bố' })).concat(est.map(e => ({ pay: e.pay, ps: e.ps * k, raw: e.ps, tag: 'ước' }))).filter(p => p.ps > 0 || p.raw > 0);
+    if (!pattern.length) { let p = DateUtil.addDays(x.dv[0][0], 21); for (let g = 0; p < today && g < 30; g++) p = Income.addMonths(p, 12); pattern = [{ pay: p, ps: x.dps, tag: 'ước' }]; }
+    pattern.sort((a, b) => (a.pay < b.pay ? -1 : 1));
+    const later = pattern.map(p => p.tag === 'ước' && !(p.ps > 0) ? p.raw : p.ps); const yearPS = Util.sum(later, v => v); const kk = yearPS > 0 ? x.dps / yearPS : 0;
+    const end = Income.addMonths(today, years * 12);
+    const out = due.filter(d => d.q > 0).map(d => ({ date: d.pay, amount: Math.round(d.ps * d.q), note: `đã chốt ${DateUtil.toVN(d.ex)}, ${Money.num(d.q)} cp` }));
+    if (cur > 0) for (let y = 0; y <= years; y++) for (const p of pattern) {
+      const date = Income.addMonths(p.pay, 12 * y); if (date < today || date > end) continue;
+      const ps = y === 0 ? p.ps : (p.tag === 'ước' && !(p.ps > 0) ? p.raw : p.ps) * kk; if (!(ps > 0)) continue;
+      out.push({ date, amount: Math.round(ps * cur), note: y === 0 && p.tag === 'đã công bố' ? 'đã công bố' : 'ước tính' });
+    }
+    out.sort((a, b) => (a.date < b.date ? -1 : 1));
+    const n = pattern.length;
+    return { events: out, runRate: Math.round(x.dps * cur), dps: x.dps, freq: n >= 4 ? 'quarterly' : n >= 2 ? 'semiannual' : 'annual', start: (out.find(e => e.date >= today) || {}).date || '' };
+  }
+  return {
+    load, forSym, events,
+    get version() { return version; },
+    status() { return { ok: !!data, asof: data ? data.asof : '', generatedAt: data ? data.generatedAt : '', source: data ? data.source : '', count: data ? Object.keys(data.t).length : 0, fetchedAt, error: lastError, online: /^https?:$/.test(location.protocol) }; },
+    has(sym) { return !!(data && data.t[sym]); }
+  };
+})();
+
 const LayerData = {
   reserveAccounts(st) {
     return new Set((st.goals || []).filter(g => g.type === 'emergency' && g.mode === 'account' && g.accountId && g.status !== 'done').map(g => g.accountId));
@@ -4061,16 +4162,21 @@ const LayerData = {
       out.push({ key: 'ast:' + as.id, kind: 'asset', ref: as.id, name: as.name, sub: ASSET_GROUPS[as.group] || '', ...r, value: v, stale, staleNote: stale ? (last ? `giá trị cập nhật ${age} ngày trước` : 'chưa có giá trị') : '', valuedAt: last, fxGold: as.group === 'gold' || as.group === 'foreign', ...this.inc(as) });
     }
     for (const row of Holdings.rows(st)) {
-      const x = row.holding; if (!x.qty && !row.value) continue;
+      const x = row.holding; if (!x.qty && !row.value && !(DivData.has(x.symbol) && (x.trades || []).length)) continue;
       let stale = false, note = '', at = '';
       if (row.priceSource === 'cost' || row.priceSource === 'none') { stale = true; note = 'chưa có giá thị trường (đang tính theo giá vốn)'; }
       else if (row.priceSource === 'manual') { at = x.manualPriceAt ? DateUtil.isoDateVN(x.manualPriceAt) : ''; const age = at ? DateUtil.diffDays(at, today) : null; stale = !at || age > 7; note = stale ? (at ? `giá nhập tay ${age} ngày trước` : 'giá nhập tay chưa có ngày') : ''; }
       else { at = row.quote && row.quote.fetchedAt ? DateUtil.isoDateVN(row.quote.fetchedAt) : ''; stale = row.fresh === 'stale'; note = stale ? 'giá chưa cập nhật phiên gần nhất' : ''; }
       const r = Layers.resolve('holding', x, ctx);
-      out.push({ key: 'hld:' + x.id, kind: 'holding', ref: x.id, name: x.symbol, sub: `${Money.num(x.qty)} cp${row.account ? ' · ' + row.account.name : ''}`, ...r, value: row.value, stale, staleNote: note, valuedAt: at, fxGold: false, ...this.inc(x) });
+      const auto = !(x.incomeRate > 0) ? DivData.events(x.symbol, x, today) : null;
+      const inc = auto && auto.events.length ? { cashflow: true, rate: row.value > 0 && x.qty > 0 ? auto.dps / (row.value / x.qty) * 100 : null, freq: auto.freq, start: auto.start, maturity: '', autoDiv: true, events: auto.events, runRate: auto.runRate } : this.inc(x);
+      const multi = inc.autoDiv && row.account && (st.holdings || []).filter(y => y.symbol === x.symbol).length > 1;
+      out.push({ key: 'hld:' + x.id, kind: 'holding', ref: x.id, name: multi ? `${x.symbol} · ${row.account.name}` : x.symbol, sub: `${Money.num(x.qty)} cp${row.account ? ' · ' + row.account.name : ''}${inc.autoDiv ? ` · cổ tức tự động ${Money.num(auto.dps)} đ/cp/năm, theo số cp tại từng ngày chốt` : ''}`, ...r, value: row.value, stale, staleNote: note, valuedAt: at, fxGold: false, ...inc });
     }
     return out;
   },
+  /** Khoản → đầu vào lịch dòng tiền (kèm lịch từng đợt nếu có). */
+  incItem(i) { return { key: i.key, name: i.name, kind: i.kind, value: i.value, rate: i.rate, freq: i.freq, start: i.start, maturity: i.maturity, ...(i.events ? { events: i.events, runRate: i.runRate } : {}) }; },
   /** Trường lịch dòng tiền của một bản ghi nguồn → thuộc tính của khoản (cashflow = có lãi suất/tỷ suất). */
   inc(rec) { const rate = rec.incomeRate > 0 ? rec.incomeRate : null; return { cashflow: rate !== null, rate, freq: rec.incomeFreq || '', start: rec.incomeStart || '', maturity: rec.maturityDate || '' }; },
   /** Lỗ/lãi so với giá vốn theo từng mã (gộp nhiều tài khoản). lossPct > 0 là đang lỗ. */
@@ -4095,7 +4201,7 @@ const LayerData = {
   },
   build(st) {
     const today = DateUtil.today();
-    return memo(st, 'layers:' + PriceService.version + ':' + today, () => {
+    return memo(st, 'layers:' + PriceService.version + ':' + DivData.version + ':' + today, () => {
       const cur = Ledger.current(st); const plan = st.settings.layerPlan || Defaults.layerPlan();
       const items = this.items(st, today); const agg = Layers.aggregate(items, { includeUse: plan.includeUse });
       const lastFull = DateUtil.addMonthKey(DateUtil.monthKey(today), -1);
@@ -4108,7 +4214,7 @@ const LayerData = {
       const sym = this.symbolStats(st);
       const rules = Layers.checkRules(agg, plan, { monthlySpend: spend, monthlyPrincipal: principal, debts, holdings: Array.from(sym.values()).map(g => ({ symbol: g.symbol, lossPct: g.lossPct })) });
       const passive = this.passive(st, today);
-      const income = Income.summary(items.filter(i => i.value > 0).map(i => ({ key: i.key, name: i.name, kind: i.kind, value: i.value, rate: i.rate, freq: i.freq, start: i.start, maturity: i.maturity })), today, passive.total);
+      const income = Income.summary(items.filter(i => i.value > 0 || i.events).map(LayerData.incItem), today, passive.total);
       return { today, cur, plan, items, agg, rules, spend, spendMonths, principal, passive, income, sym, liabilities: cur.liabilities, netWorth: cur.netWorth, matchesLedger: agg.gross === cur.totalAssets };
     });
   }
@@ -7604,6 +7710,89 @@ Pages.portfolio = function (view) {
   if (on && rows.some(r => r.fresh === 'stale' || r.fresh === 'none')) lateRender(() => Pages.refreshPrices(false));
 };
 
+/** v1.14 — nhận định giá, EPS, cổ tức từ artifact "Cổ phiếu cổ tức" (chép/dán). Chỉ cập nhật mã đang có; xem trước rồi mới lưu. */
+DivSync.parseIn = function (text) {
+  const s = String(text || ''); let o = null;
+  try { o = JSON.parse(s.trim()); } catch (e) { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a >= 0 && b > a) { try { o = JSON.parse(s.slice(a, b + 1)); } catch (e2) {} } }
+  if (!Util.isObj(o) || o.format !== 'cotuc-finpilot' || !Util.isObj(o.items)) throw new AppError('Không phải dữ liệu từ artifact "Cổ phiếu cổ tức" (cần bản 15 trở lên): trong artifact bấm "Chép định giá & cổ tức cho FinPilot".');
+  const int = (x, min = 1) => Number.isSafeInteger(x) && x >= min ? x : null;
+  const out = {};
+  for (const [k, v] of Object.entries(o.items)) {
+    const sym = String(k).toUpperCase(); if (!Portfolio.SYM_RE.test(sym) || !Util.isObj(v)) continue;
+    const x = {};
+    if (int(v.fair)) { x.fairValue = v.fair; x.buyBelow = int(v.buy) && v.buy <= v.fair * 2 ? v.buy : null; x.valDate = DateUtil.isISO(v.valDate) ? v.valDate : ''; x.valMethod = Portfolio.VAL_METHODS[v.method] ? v.method : ''; x.valNote = typeof v.note === 'string' ? v.note.slice(0, 300) : ''; }
+    if (Number.isSafeInteger(v.eps) && v.eps !== 0 && Math.abs(v.eps) <= 1e7) x.eps = v.eps;
+    if (typeof v.divYield === 'number' && v.divYield > 0 && v.divYield <= 100) { x.incomeRate = Math.round(v.divYield * 100) / 100; x.incomeFreq = INCOME_FREQ[v.freq] && v.freq !== 'maturity' ? v.freq : ''; x.incomeStart = x.incomeFreq && DateUtil.isISO(v.divDate) ? v.divDate : ''; }
+    if (Object.keys(x).length) out[sym] = x;
+  }
+  return { items: out, asof: typeof o.asof === 'string' ? o.asof.slice(0, 60) : '', at: typeof o.at === 'string' ? o.at : '' };
+};
+DivSync.GROUPS = {
+  val: { label: 'Định giá', keys: ['fairValue', 'buyBelow', 'valDate', 'valMethod', 'valNote'] },
+  eps: { label: 'EPS 4 quý', keys: ['eps'] },
+  div: { label: 'Cổ tức tiền định kỳ', keys: ['incomeRate', 'incomeFreq', 'incomeStart'] }
+};
+Pages.divImport = function () {
+  const st = App.state; const held = new Set((st.holdings || []).map(x => x.symbol));
+  const ta = h('textarea', { rows: 5, spellcheck: 'false', placeholder: 'Dán nội dung đã chép trong artifact (tab Tiền cổ tức → "Chép định giá & cổ tức cho FinPilot")', 'aria-label': 'Dữ liệu từ artifact', style: { fontFamily: 'monospace', fontSize: '12px' } });
+  const box = h('div', { class: 'mt-8' }); const fe = F.formError();
+  const groups = {}; for (const g of Object.keys(DivSync.GROUPS)) groups[g] = h('input', { type: 'checkbox', checked: true });
+  let parsed = null;
+  const fmt = (k, v) => v === null || v === undefined || v === '' ? '—' : k === 'valDate' || k === 'incomeStart' ? DateUtil.toVN(v) : k === 'incomeRate' ? String(v).replace('.', ',') + '%' : k === 'incomeFreq' ? INCOME_FREQ[v].label : k === 'valMethod' ? Portfolio.VAL_METHODS[v] : k === 'valNote' ? (v.length > 40 ? v.slice(0, 40) + '…' : v) : Money.num(v);
+  const plan = () => {
+    const rows = []; if (!parsed) return rows;
+    for (const [sym, x] of Object.entries(parsed.items)) {
+      if (!held.has(sym)) continue;
+      const cur = st.holdings.find(y => y.symbol === sym); const ch = [];
+      for (const [g, G] of Object.entries(DivSync.GROUPS)) { if (!groups[g].checked) continue; for (const k of G.keys) if (k in x && (x[k] ?? '') !== (cur[k] ?? '')) ch.push({ g, k, from: cur[k], to: x[k] }); }
+      if (ch.length) rows.push({ sym, ch });
+    }
+    return rows;
+  };
+  const LBL = { fairValue: 'Giá trị hợp lý', buyBelow: 'Vùng mua', valDate: 'Ngày định giá', valMethod: 'Phương pháp', valNote: 'Ghi chú', eps: 'EPS', incomeRate: 'Tỷ suất cổ tức', incomeFreq: 'Kỳ trả', incomeStart: 'Ngày nhận' };
+  const render = () => {
+    fe.textContent = '';
+    if (!ta.value.trim()) { parsed = null; box.replaceChildren(); return; }
+    try { parsed = DivSync.parseIn(ta.value); } catch (e) { parsed = null; box.replaceChildren(h('p', { class: 'small warn-text', text: e.message })); return; }
+    const syms = Object.keys(parsed.items); const skip = syms.filter(s => !held.has(s)).length; const rows = plan();
+    box.replaceChildren(
+      h('div', { class: 'small muted', text: `Dữ liệu artifact ${parsed.asof ? '(' + parsed.asof + ') ' : ''}· ${syms.length} mã, ${syms.length - skip} mã bạn đang có.` }),
+      h('div', { class: 'btn-group mt-8' }, Object.entries(DivSync.GROUPS).map(([g, G]) => h('label', { class: 'check' }, groups[g], G.label))),
+      rows.length ? h('div', { class: 'table-wrap mt-8' }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Mã'), h('th', {}, 'Thay đổi'))),
+        h('tbody', {}, rows.map(r => h('tr', {}, h('td', { class: 'td-main', text: r.sym }), h('td', { dataset: { label: 'Thay đổi' } }, r.ch.map(c => h('div', { class: 'small' }, h('span', { class: 'muted', text: LBL[c.k] + ': ' }), fmt(c.k, c.from), ' → ', h('b', { text: fmt(c.k, c.to) }))))))))) : h('p', { class: 'small', text: 'Không có gì khác với số đang có trong FinPilot.' }));
+  };
+  ta.addEventListener('input', render);
+  const save = async () => {
+    const rows = plan(); if (!rows.length) { fe.textContent = parsed ? 'Không có thay đổi nào để lưu.' : 'Hãy dán dữ liệu từ artifact.'; return; }
+    const now = Util.nowISO(); let n = 0;
+    try {
+      await App.commit('Nhận định giá & cổ tức từ artifact', d => {
+        for (const r of rows) {
+          const patch = {}; for (const c of r.ch) patch[c.k] = c.to;
+          d.holdings.forEach((x, i) => {
+            if (x.symbol !== r.sym) return;
+            const rec = Model.holding({ ...x, ...patch, updatedAt: now });
+            const e = Object.assign(Validation.holding(rec, d, { strict: true }), Validation.income(rec));
+            if (Object.keys(e).length) throw new AppError(`${r.sym}: ${Validation.first(e)}`);
+            d.holdings[i] = rec; n++;
+          });
+        }
+      }, { undoLabel: 'Đã nhận dữ liệu từ artifact' });
+      m.close(); Toast.show(`Đã cập nhật ${rows.length} mã (${n} dòng danh mục) từ artifact.`, { type: 'success', timeout: 6000, action: { label: 'Hoàn tác', fn: () => App.undo() } });
+    } catch (e) { fe.textContent = e.message; }
+  };
+  const m = Modal.open({ title: 'Nhận định giá, EPS, cổ tức từ artifact', size: 'lg', body: h('div', {}, ta, box, fe), footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Lưu thay đổi')] });
+  setTimeout(() => ta.focus(), 50);
+};
+/** v1.14 — dòng trạng thái "Cổ tức tự động". */
+Pages.divAutoLine = function (st) {
+  const S = DivData.status(); const mine = Array.from(new Set((st.holdings || []).filter(x => x.qty > 0).map(x => x.symbol)));
+  if (!S.online && !S.ok) return h('div', { class: 'small' }, h('b', {}, 'Cổ tức tự động: '), 'chỉ chạy khi mở FinPilot qua địa chỉ web (GitHub Pages); bản mở từ file trên máy dùng nút "Dán từ artifact".');
+  if (!S.ok) return h('div', { class: 'small' }, h('b', {}, 'Cổ tức tự động: '), S.error ? h('span', { class: 'warn-text', text: 'chưa tải được dữ liệu (' + S.error + ').' }) : 'đang tải…');
+  const auto = mine.filter(m => DivData.has(m)); const manual = (st.holdings || []).filter(x => x.qty > 0 && x.incomeRate > 0 && DivData.has(x.symbol)).map(x => x.symbol);
+  const none = mine.filter(m => !DivData.has(m));
+  return h('div', { class: 'small' }, h('b', {}, 'Cổ tức tự động: '), `dữ liệu ${S.asof || '?'} (${S.count} mã). ${auto.length ? `Đang tự tính cho ${auto.filter(m => !manual.includes(m)).join(', ') || '—'}` : 'Chưa có mã nào bạn đang nắm trong dữ liệu'}${manual.length ? `; ${Array.from(new Set(manual)).join(', ')} dùng số bạn tự nhập` : ''}${none.length ? `; chưa có dữ liệu: ${none.join(', ')}` : ''}. `, h('a', { href: '#/layers' }, 'Xem lịch dòng tiền →'));
+};
 /* ---------- v1.13: đồng bộ sang artifact "Cổ phiếu cổ tức" ---------- */
 Pages.divSyncCard = function (st) {
   const b = DivSync.build(st); const syms = Object.keys(b.pos); const nTx = Util.sum(syms, m => b.pos[m].tx.length);
@@ -7624,16 +7813,18 @@ Pages.divSyncCard = function (st) {
   else if (!S.scope) driveLine = h('span', { class: 'warn-text' }, 'Đã bật nhưng chưa có quyền ghi file — bấm "Cấp quyền Google".');
   else if (S.error) driveLine = h('span', { class: 'warn-text', text: 'Lỗi lần ghi gần nhất: ' + S.error });
   else driveLine = h('span', {}, S.at ? `Đang bật · ghi lần cuối ${DateUtil.dateTimeVN(S.at)}` : 'Đang bật · chưa ghi lần nào', ' · file ', h('b', { text: DivSync.FILE }), ' trong My Drive.');
-  return C.card('Đồng bộ sang artifact "Cổ phiếu cổ tức"', h('div', { class: 'stack-16' },
+  return C.card('Đồng bộ với artifact "Cổ phiếu cổ tức"', h('div', { class: 'stack-16' },
     h('div', { class: 'small' }, `${syms.length} mã · ${nTx} lệnh có ngày trong nhật ký. Artifact tính cổ tức theo số cổ phiếu bạn nắm trước ngày giao dịch không hưởng quyền; lệnh ghi trước bản 1.13 được tính như đã nắm từ đầu.`, b.fixed ? h('div', { class: 'warn-text', text: `${b.fixed} mã có khối lượng sửa tay nhỏ hơn tổng lệnh đã ghi — đã coi số đầu kỳ là 0.` }) : null),
     h('div', { class: 'small' }, h('b', {}, 'Google Drive: '), driveLine),
+    Pages.divAutoLine(st),
     h('div', { class: 'btn-group' },
       C.btn('Chép cho artifact', copy, { icon: 'copy', cls: 'btn-primary' }),
+      C.btn('Dán từ artifact', () => Pages.divImport(), { icon: 'download', title: 'Nhận định giá, EPS, tỷ suất cổ tức từ artifact' }),
       drive && !S.share ? C.btn('Bật ghi file lên Drive', () => act(() => SyncService.setDivShare(true), 'Đã ghi file danh mục lên Google Drive'), { icon: 'cloud' }) : null,
       drive && S.share && !S.scope ? C.btn('Cấp quyền Google', () => act(() => SyncService.connect()), { icon: 'cloud' }) : null,
       drive && S.share && S.scope ? C.btn('Ghi ngay', () => act(() => SyncService.exportDivNow(), 'Đã ghi file danh mục lên Google Drive'), { icon: 'sync' }) : null,
       drive && S.share ? C.btn('Tắt', () => act(() => SyncService.setDivShare(false)), { cls: 'btn-ghost' }) : null)),
-    { sub: 'Chỉ gửi mã, khối lượng, giá vốn và các lệnh mua/bán — không gửi tên tài khoản, số dư hay dữ liệu khác.' });
+    { sub: 'Gửi đi: mã, khối lượng, giá vốn, các lệnh mua/bán (không có tên tài khoản, số dư). Nhận về (nút "Dán từ artifact"): định giá Orion, EPS 4 quý, tỷ suất và lịch cổ tức — xem trước rồi mới lưu.' });
 };
 /** Ô "Định giá của bạn": giá trị hợp lý · biên an toàn · vùng · độ mới. Chỉ mô tả, không khuyến nghị. */
 Pages.eyLine = function (r) {
@@ -8362,7 +8553,7 @@ Pages.incomeCard = function (L) {
     { sub: 'Ước tính từ số bạn ghi — không phải số bên trả cam kết.' });
   const row = e => h('tr', {}, h('td', { dataset: { label: 'Ngày' } }, DateUtil.toVN(e.date)), h('td', { class: 'td-main', dataset: { label: 'Khoản' } }, e.name), h('td', { class: 'num', dataset: { label: e.type === 'principal' ? 'Gốc' : 'Ước tính' } }, C.money(e.amount)));
   const tbl = (rows, head) => h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Khoản'), h('th', { class: 'num' }, head))), h('tbody', {}, rows.map(row))));
-  const items = L.items.filter(i => i.cashflow && i.value > 0);
+  const items = L.items.filter(i => i.cashflow && (i.value > 0 || i.events));
   return C.card('Lịch dòng tiền thụ động', h('div', { class: 'stack-16' },
     Pages.incomeYears ? Pages.incomeYears(L) : null,
     h('div', { class: 'kpi-grid' },
@@ -8736,7 +8927,7 @@ Pages.projectionForm = function () {
 /** Dòng tiền thụ động 5 năm theo loại + mức che phủ chi tiêu (chèn vào thẻ Lịch dòng tiền). */
 Pages.incomeYears = function (L) {
   const st = App.state; const pj = st.settings.projection || Defaults.projection();
-  const items = L.items.filter(i => i.value > 0 && i.cashflow).map(i => ({ key: i.key, name: i.name, kind: i.kind, value: i.value, rate: i.rate, freq: i.freq, start: i.start, maturity: i.maturity }));
+  const items = L.items.filter(i => (i.value > 0 || i.events) && i.cashflow).map(LayerData.incItem);
   if (!items.length) return null;
   const P = Projection.income(items, L.today, 5, pj.rollover); const c = h('div', { class: 'chart-box' });
   const colors = { 'Lãi tiền gửi': 'var(--l-income)', 'Trái tức / tiền thuê': 'var(--l-defensive)', 'Cổ tức': 'var(--l-growth)' };
@@ -8927,6 +9118,7 @@ const App = {
     SyncService.afterRedirect(oauth);
     if (oauth && oauth.ok) { this.renderStatus(); SyncService.syncNow('connect').then(() => this.render()); }
     else SyncService.autoStart();
+    DivData.load().then(changed => { if (changed && ['layers', 'portfolio', 'health', 'dashboard'].includes(this.route)) this.render(); });
     this.renderStatus();
   },
   normalizeLoaded(raw) {
@@ -9215,7 +9407,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync }
+  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
 });
 
 installTouchIcon();
