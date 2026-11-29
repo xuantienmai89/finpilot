@@ -636,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -2142,11 +2142,18 @@ const Snapshots = {
     const c = Ledger.current(st);
     return { id: 'snap_' + c.asOf, date: c.asOf, cash: c.cash, otherAssets: c.otherAssets, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, source, updatedAt: '' };
   },
-  /** Cập nhật bản chụp của ngày hôm nay nếu số liệu thay đổi. Trả về true nếu có thay đổi. */
+  /** Số ngày tối thiểu giữa hai bản chụp tự động. */
+  INTERVAL_DAYS: 14,
+  /** Cập nhật bản chụp của ngày hôm nay nếu số liệu thay đổi. Tự động: chỉ tạo bản chụp mới khi đã cách bản gần nhất ≥ 14 ngày.
+   *  Trả về true nếu có thay đổi. */
   upsertToday(st, source = 'auto') {
     if (!st.accounts.length && !st.assets.length && !st.debts.length) return false;
     const snap = this.compute(st, source);
     const i = st.snapshots.findIndex(s => s.date === snap.date);
+    if (i < 0 && source === 'auto') {
+      const last = st.snapshots.filter(s => s.date < snap.date).pop();
+      if (last && DateUtil.diffDays(last.date, snap.date) < this.INTERVAL_DAYS) return false;
+    }
     if (i >= 0) {
       const o = st.snapshots[i];
       if (o.cash === snap.cash && o.otherAssets === snap.otherAssets && o.liabilities === snap.liabilities && (source === 'auto' || o.source === 'manual')) return false;
@@ -2154,6 +2161,16 @@ const Snapshots = {
     } else st.snapshots.push(snap);
     st.snapshots.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     return true;
+  },
+  /** Ngày dự kiến của bản chụp tự động tiếp theo. */
+  nextAutoDate(st) { const last = st.snapshots[st.snapshots.length - 1]; return last ? DateUtil.addDays(last.date, this.INTERVAL_DAYS) : DateUtil.today(); },
+  /** Gom bản chụp theo tuần/tháng: mỗi nhóm lấy bản chụp cuối cùng. */
+  group(snaps, mode) {
+    const m = new Map();
+    for (const s of snaps) m.set(mode === 'month' ? DateUtil.monthKey(s.date) : DateUtil.startOfWeek(s.date), s);
+    return Array.from(m, ([key, s]) => ({ key, snap: s,
+      label: mode === 'month' ? DateUtil.monthShort(key) : DateUtil.shortVN(key),
+      tip: (mode === 'month' ? DateUtil.monthLabel(key) : `Tuần từ ${DateUtil.toVN(key)}`) + ` · chụp ${DateUtil.toVN(s.date)}` }));
   }
 };
 
@@ -5893,7 +5910,7 @@ Pages.dashboard = function (view) {
   grid.append(C.card('Dòng tiền ròng theo tháng', c3, { sub: mSub, cls: 'span-6' }));
   grid.append(C.card(`Ngân sách ${DateUtil.monthLabel(bm).toLowerCase()}`, c4, { sub: bu.rows.length ? `Đã dùng ${Money.format(bu.spent)} / ${Money.format(bu.limit)} · còn ${Money.format(bu.remaining)}` : 'Đã dùng / hạn mức theo danh mục', cls: 'span-6', actions: [h('a', { class: 'btn btn-sm btn-ghost', href: '#/budgets' }, 'Quản lý')] }));
   const snaps = st.snapshots.filter(s => s.date <= p.to).slice(-90);
-  grid.append(C.card('Biến động tài sản ròng', c5, { sub: snaps.length ? `${snaps.length} bản chụp đến ${DateUtil.toVN(p.to < today ? p.to : today)} (ghi tự động mỗi ngày có thay đổi)` : 'Dựa trên bản chụp số liệu đã lưu', cls: 'span-6' }));
+  grid.append(C.card('Biến động tài sản ròng', c5, { sub: snaps.length ? `${snaps.length} bản chụp đến ${DateUtil.toVN(p.to < today ? p.to : today)} (tự chụp 2 tuần/lần)` : 'Dựa trên bản chụp số liệu đã lưu', cls: 'span-6' }));
   grid.append(C.card('Phân bổ tài sản', c6, { sub: 'Theo loại tài khoản và nhóm tài sản, hiện tại', cls: 'span-6' }));
   const insightsCard = C.card('Góc nhìn tài chính', Pages.insightsList(st, p), { sub: 'Nhận xét tự động dựa trên quy tắc tính toán từ dữ liệu của bạn (không dùng AI)', cls: 'span-6' });
   if (st.settings.showInsights) grid.append(insightsCard);
@@ -6634,11 +6651,12 @@ const Reports = {
   networth(box, st, p) {
     const snaps = st.snapshots.filter(s => s.date >= p.from && s.date <= p.to);
     const ch = chartBox(260); const cur = Ledger.current(st);
+    const mode = Pages.nwMode(); const pts = Snapshots.group(snaps, mode);
     box.append(h('div', { class: 'kpi-grid mb-12' }, C.kpi({ label: 'Tài sản ròng hiện tại', value: C.money(cur.netWorth), featured: true }), snaps.length >= 2 ? C.kpi({ label: 'Thay đổi trong kỳ (theo bản chụp)', value: C.money(snaps[snaps.length - 1].netWorth - snaps[0].netWorth, { sign: true, tone: 'auto' }), sub: `${DateUtil.toVN(snaps[0].date)} → ${DateUtil.toVN(snaps[snaps.length - 1].date)}` }) : null),
-      C.card('Lịch sử tài sản ròng', ch, { sub: `${snaps.length} bản chụp trong kỳ`, actions: [C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' })] }), h('div', { style: { height: '16px' } }),
+      C.card('Lịch sử tài sản ròng', ch, { sub: `${snaps.length} bản chụp trong kỳ · ${pts.length} mốc theo ${mode === 'month' ? 'tháng' : 'tuần'} · bản tự động tiếp theo: ${DateUtil.toVN(Snapshots.nextAutoDate(st))}`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' })] }), h('div', { style: { height: '16px' } }),
       C.card('Bảng bản chụp', snaps.length ? h('div', { class: 'table-wrap', style: { maxHeight: '420px' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', { class: 'num' }, 'Tài khoản'), h('th', { class: 'num' }, 'Tài sản khác'), h('th', { class: 'num' }, 'Tổng nợ'), h('th', { class: 'num' }, 'Tài sản ròng'), h('th', {}, ''))), h('tbody', {}, snaps.slice().reverse().map(s => h('tr', {}, h('td', { class: 'td-main' }, DateUtil.toVN(s.date), s.source === 'manual' ? ' ' : '', s.source === 'manual' ? C.badge('thủ công', 'blue') : null), h('td', { class: 'num', dataset: { label: 'Tài khoản' } }, C.money(s.cash)), h('td', { class: 'num', dataset: { label: 'Tài sản khác' } }, C.money(s.otherAssets)), h('td', { class: 'num', dataset: { label: 'Nợ' } }, C.money(s.liabilities)), h('td', { class: 'num', dataset: { label: 'Ròng' } }, C.money(s.netWorth)), h('td', { class: 'actions' }, C.iconBtn('trash', 'Xóa bản chụp', () => Pages.deleteSnapshot(s), 'danger'))))))) : C.empty('camera', 'Chưa có bản chụp trong kỳ', null)),
-      note('Bản chụp ghi lại tổng tài sản và nợ tại thời điểm chụp (ứng dụng tự cập nhật bản chụp của ngày hôm nay mỗi khi dữ liệu thay đổi). Sửa giao dịch quá khứ không làm thay đổi các bản chụp cũ; ứng dụng không tự dựng lại lịch sử giả.'));
-    lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: snaps.map(s => DateUtil.shortVN(s.date)), tipLabels: snaps.map(s => DateUtil.toVN(s.date)), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: snaps.map(s => s.netWorth) }, { name: 'Tổng nợ', color: 'var(--red)', values: snaps.map(s => s.liabilities) }], emptyText: 'Cần ít nhất 2 bản chụp trong kỳ để vẽ biểu đồ.' })));
+      note('Ứng dụng tự chụp tổng tài sản và nợ 2 tuần một lần (bản chụp mới khi đã cách bản gần nhất 14 ngày); bấm "Chụp số liệu hôm nay" để chụp thêm bất cứ lúc nào. Biểu đồ gom theo tuần/tháng, mỗi mốc lấy bản chụp cuối cùng của tuần/tháng đó. Sửa giao dịch quá khứ không làm thay đổi các bản chụp cũ; ứng dụng không tự dựng lại lịch sử giả.'));
+    lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }, { name: 'Tổng nợ', color: 'var(--red)', values: pts.map(x => x.snap.liabilities) }], emptyText: mode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — chọn kỳ dài hơn hoặc xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp trong kỳ để vẽ biểu đồ.' })));
   },
   goals(box, st, p) {
     const months = DateUtil.monthsInRange(p.from, p.to).slice(-24); const ms = Ledger.monthly(st, months[0], months[months.length - 1]);
@@ -6661,6 +6679,11 @@ const Reports = {
     typeS.addEventListener('change', draw);
     box.append(h('div', { style: { maxWidth: '240px', marginBottom: '12px' } }, typeS), holder); draw();
   }
+};
+Pages.nwMode = function () { return App.ui.nwGroup === 'month' ? 'month' : 'week'; };
+Pages.nwModeSeg = function () {
+  const mode = Pages.nwMode();
+  return h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Gom theo', style: { marginBottom: '0', display: 'inline-flex' } }, [['week', 'Tuần'], ['month', 'Tháng']].map(([k, l]) => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === mode ? ' active' : ''), role: 'tab', 'aria-selected': String(k === mode), onclick: () => { if (k === mode) return; App.ui.nwGroup = k; App.render(); } }, l)));
 };
 Pages.manualSnapshot = async function () {
   try { await App.commit('Chụp số liệu', d => { if (!d.accounts.length && !d.assets.length && !d.debts.length) throw new AppError('Chưa có tài khoản, tài sản hay khoản nợ để chụp số liệu.'); Snapshots.upsertToday(d, 'manual'); }); Toast.show('Đã lưu bản chụp tài sản ròng hôm nay', { type: 'success' }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
@@ -6718,9 +6741,9 @@ Pages.assets = function (view) {
     })))) : C.empty('coins', 'Chưa có khoản nợ', 'Ghi nhận khoản vay ngân hàng, vay cá nhân, dư nợ thẻ tín dụng…', [C.btn('Thêm khoản nợ', () => Forms.openDebt(), { icon: 'plus', cls: 'btn-primary' })]);
   view.append(h('div', { style: { height: '16px' } }), C.card('Nợ phải trả', debtBody, { sub: 'Trả nợ: phần gốc làm giảm dư nợ (không là chi tiêu), phần lãi được ghi vào chi tiêu "Trả lãi vay" và cộng vào cột Lãi của khoản nợ.' }));
   const unl = Pages.unlinkedInterestCard(st); if (unl) view.append(h('div', { style: { height: '16px' } }), unl);
-  const ch = chartBox(220); const snaps = st.snapshots.slice(-120);
-  view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu`, actions: [C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
-  lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: snaps.map(s => DateUtil.shortVN(s.date)), tipLabels: snaps.map(s => DateUtil.toVN(s.date)), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: snaps.map(s => s.netWorth) }], emptyText: 'Cần ít nhất 2 bản chụp để vẽ biểu đồ.' })));
+  const ch = chartBox(220); const nwMode = Pages.nwMode(); const pts = Snapshots.group(st.snapshots, nwMode).slice(nwMode === 'month' ? -36 : -104);
+  view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu · tự chụp 2 tuần/lần`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
+  lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }], emptyText: nwMode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — thử xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp để vẽ biểu đồ.' })));
 };
 // Gắn các khoản chi "Trả lãi vay" cũ vào khoản nợ: chuyển thành giao dịch "Trả nợ" với gốc 0, lãi = số tiền.
 // Tổng chi tiêu, số dư tài khoản và dư nợ KHÔNG đổi — chỉ thêm liên kết để khoản nợ hiện đúng số lãi đã trả.
@@ -9407,7 +9430,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
+  _internal: { App, Ledger, Snapshots, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
 });
 
 installTouchIcon();
