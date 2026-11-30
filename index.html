@@ -636,11 +636,15 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.14.2';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
 const INTEREST_CAT_ID = 'cat_exp_interest';
+const DIVIDEND_CAT_ID = 'cat_inc_dividend';
+/** Danh mục thu nhập "Cổ tức": id mặc định hoặc tên có chữ "cổ tức". */
+function isDividendCat(st, id) { if (!id) return false; if (id === DIVIDEND_CAT_ID) return true; const c = (st.categories || []).find(x => x.id === id); return !!c && c.kind === 'income' && /co tuc/.test(String(c.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')); }
+const SYMBOL_RE = /^[A-Z0-9]{2,10}$/;
 /** Ngân sách tổng: hạn mức cho TẤT CẢ chi tiêu trong tháng (mọi danh mục). */
 const BUDGET_ALL = '__all__';
 const BUDGET_ALL_LABEL = 'Tất cả chi tiêu';
@@ -1338,6 +1342,7 @@ const Model = {
       goalDir: type === 'transfer' && r.goalId ? (r.goalDir === 'out' ? 'out' : 'in') : '',
       archivedGoalId: type === 'transfer' ? this.s(r.archivedGoalId, 80) : '',
       allocationId: type === 'transfer' ? this.s(r.allocationId, 140) : '',
+      symbol: type === 'income' ? this.s(r.symbol, 10).toUpperCase() : '',
       payee: this.s(r.payee, 120), note: this.s(r.note, 500), tags: this.tags(r.tags),
       reconciled: r.reconciled === true,
       recurringId: this.s(r.recurringId, 80), recurringDate: DateUtil.isISO(r.recurringDate) ? r.recurringDate : '',
@@ -5243,6 +5248,7 @@ const Forms = {
   rawFromTxn(t) {
     const raw = { amount: t.amount ? Money.num(t.amount) : '', date: t.date ? DateUtil.toVN(t.date) : DateUtil.toVN(DateUtil.today()), accountId: t.accountId || '', toAccountId: t.toAccountId || '', categoryId: t.categoryId || '', debtId: t.debtId || '', principal: t.principal ? Money.num(t.principal) : '', interest: t.interest ? Money.num(t.interest) : '', direction: t.direction || 'in', goalId: t.goalId || '', goalDir: t.goalDir || 'in', payee: t.payee || '', note: t.note || '', tags: (t.tags || []).join(', '), reconciled: !!t.reconciled };
     if (t.type === 'expense' && t.debtId) raw.accountId = 'debt:' + t.debtId;
+    raw.symbol = t.symbol || ((/^Cổ tức\s+([A-Za-z0-9]{2,10})\b/.exec(t.payee || '') || [])[1] || '').toUpperCase();
     return raw;
   },
   captureRaw(form, raw) {
@@ -5263,7 +5269,9 @@ const Forms = {
         add(amountField(), dateField());
         add(F.field('Tài khoản nhận', F.select('accountId', accOpts, this.plainAcc(raw.accountId)), { required: true, name: 'accountId' }));
         add(F.field('Danh mục', F.select('categoryId', [{ value: '', label: '— Chọn danh mục —' }].concat(this.categoryOptions(st, 'income', original ? [original.categoryId] : [])), raw.categoryId), { required: true, name: 'categoryId' }));
+        add(this.dividendSymbolField(st, grid, raw));
         add(F.field('Nguồn thu', F.input('payee', raw.payee, { placeholder: 'VD: Công ty ABC', maxlength: 120 }), { name: 'payee' }));
+        this.wireDividend(st, grid);
         break;
       case 'expense': {
         add(amountField(), dateField());
@@ -5321,6 +5329,35 @@ const Forms = {
     add(F.field('Thẻ (cách nhau bởi dấu phẩy)', F.input('tags', raw.tags, { placeholder: 'VD: công tác, gia đình' }), { name: 'tags' }));
     if (!forTemplate) add(h('div', { class: 'field', style: { alignSelf: 'end' } }, F.check('reconciled', raw.reconciled, 'Đã đối soát với sao kê'), h('div', { class: 'field-hint', text: 'Chỉ để đánh dấu, không ảnh hưởng số dư.' })));
   },
+  /** v1.14.2 — Cổ tức phải gắn mã cổ phiếu: chọn từ danh mục chứng khoán hoặc nhập mã khác. */
+  dividendSymbolField(st, grid, raw) {
+    const qty = new Map(); for (const x of st.holdings || []) { const k = String(x.symbol || '').toUpperCase(); if (k) qty.set(k, (qty.get(k) || 0) + (x.qty > 0 ? x.qty : 0)); }
+    const syms = Array.from(qty.keys()).sort((a, b) => (qty.get(b) > 0) - (qty.get(a) > 0) || a.localeCompare(b));
+    const cur = String(raw.symbol || '').toUpperCase();
+    const inList = !cur || syms.includes(cur);
+    const opts = [{ value: '', label: '— Chọn mã —' }].concat(syms.map(k => ({ value: k, label: qty.get(k) > 0 ? `${k} · đang giữ ${Money.num(qty.get(k))} cp` : `${k} · đã bán hết` })), [{ value: '__other', label: 'Mã khác (nhập tay)…' }]);
+    const sel = F.select('symbol', opts, inList ? cur : '__other');
+    const other = F.input('symbolOther', inList ? '' : cur, { placeholder: 'VD: FPT', maxlength: 10, autocapitalize: 'characters' });
+    other.style.marginTop = '8px'; other.style.textTransform = 'uppercase';
+    const sync = () => { other.hidden = sel.value !== '__other'; };
+    sel.addEventListener('change', sync); sync();
+    const wrap = h('div', {}, sel, other);
+    return F.field('Mã cổ phiếu', wrap, { required: true, name: 'symbol', hint: 'Cổ tức nhận từ mã nào — dùng để theo dõi cổ tức theo từng mã.' });
+  },
+  wireDividend(st, grid) {
+    const cat = grid.querySelector('select[name="categoryId"]'), sel = grid.querySelector('select[name="symbol"]'), other = grid.querySelector('input[name="symbolOther"]'), payee = grid.querySelector('input[name="payee"]'), acc = grid.querySelector('select[name="accountId"]');
+    const f = sel && sel.closest('.field'); if (!cat || !f) return;
+    const curSym = () => (sel.value === '__other' ? other.value : sel.value).trim().toUpperCase();
+    const autoPayee = () => { const k = curSym(); if (!k || !payee) return; if (!payee.value.trim() || /^Cổ tức(\s+[A-Za-z0-9]*)?$/.test(payee.value.trim())) payee.value = `Cổ tức ${k}`; };
+    const autoAcc = () => { const k = curSym(); if (!k || !acc) return; const hs = (st.holdings || []).filter(x => x.symbol === k && x.qty > 0); if (hs.length === 1 && Array.from(acc.options).some(o => o.value === hs[0].accountId) && !acc.dataset.touched) acc.value = hs[0].accountId; };
+    if (acc) acc.addEventListener('change', () => { acc.dataset.touched = '1'; });
+    const syncShow = () => { f.hidden = !isDividendCat(st, cat.value); };
+    cat.addEventListener('change', syncShow);
+    const clearErr = () => { f.classList.remove('has-error'); const fe = f.querySelector('.field-error'); if (fe) fe.textContent = ''; };
+    sel.addEventListener('change', () => { clearErr(); autoPayee(); autoAcc(); if (sel.value === '__other') other.focus(); });
+    other.addEventListener('input', () => { clearErr(); autoPayee(); });
+    syncShow();
+  },
   /** Đọc & kiểm tra sơ bộ các trường giao dịch. */
   txnCollect(form, type, { forTemplate = false } = {}) {
     const errs = {}; const o = { type };
@@ -5342,7 +5379,15 @@ const Forms = {
     if (type === 'expense' && o.categoryId === INTEREST_CAT_ID && o.accountId && form.elements.interestDebtId && F.val(form, 'interestDebtId')) {
       Object.assign(o, { type: 'debt_payment', debtId: F.val(form, 'interestDebtId'), categoryId: '', principal: 0, interest: o.amount });
     }
+    o.symbol = '';
+    if (type === 'income' && form.elements.symbol && isDividendCat(App.state, o.categoryId)) {
+      const v = F.val(form, 'symbol'); const sym = (v === '__other' ? F.val(form, 'symbolOther') : v).trim().toUpperCase();
+      if (!sym) errs.symbol = 'Cổ tức phải gắn với mã cổ phiếu — chọn hoặc nhập mã.';
+      else if (!SYMBOL_RE.test(sym)) errs.symbol = 'Mã cổ phiếu chỉ gồm 2–10 chữ cái/số, VD: FPT.';
+      else o.symbol = sym;
+    }
     o.payee = F.val(form, 'payee'); o.note = F.val(form, 'note'); o.tags = F.val(form, 'tags');
+    if (o.symbol && !o.payee) o.payee = `Cổ tức ${o.symbol}`;
     o.reconciled = form.elements.reconciled ? form.elements.reconciled.checked : false;
     return { obj: o, errs };
   },
@@ -8243,7 +8288,7 @@ Pages.dividendRecord = function () {
     try {
       await App.commit('Ghi cổ tức', d => {
         if (catId === '__new_dividend') { catId = 'cat_inc_dividend'; if (!d.categories.some(c => c.id === catId)) d.categories.push(Model.category({ id: catId, name: 'Cổ tức', kind: 'income', color: '#0e7490', icon: '💰', passive: true, updatedAt: now })); }
-        const t = Model.transaction({ id: Util.uid('txn'), type: 'income', date, amount: amt.value, accountId: x.accountId, categoryId: catId, payee: `Cổ tức ${x.symbol}`, note: d1.ok && d1.value ? `${Money.num(x.qty)} cp × ${Money.num(d1.value)} đ, đã trừ thuế 5%` : '', tags: ['cổ tức'], createdAt: now, updatedAt: now });
+        const t = Model.transaction({ id: Util.uid('txn'), type: 'income', date, amount: amt.value, accountId: x.accountId, categoryId: catId, symbol: x.symbol, payee: `Cổ tức ${x.symbol}`, note: d1.ok && d1.value ? `${Money.num(x.qty)} cp × ${Money.num(d1.value)} đ, đã trừ thuế 5%` : '', tags: ['cổ tức'], createdAt: now, updatedAt: now });
         const er = Validation.transaction(t, d); if (Object.keys(er).length) throw new AppError(Validation.first(er));
         d.transactions.push(t);
       });
