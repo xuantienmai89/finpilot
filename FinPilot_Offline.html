@@ -271,6 +271,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .chart-svg .grid-line{stroke:var(--border);stroke-width:1}
 .chart-svg .grid-line.zero{stroke:var(--border-strong)}
 .chart-svg .axis-label{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.chart-svg .bar-value{fill:var(--text);font-size:10.5px;font-weight:600;font-family:var(--font);pointer-events:none}
 .chart-svg .band{fill:transparent;cursor:crosshair}
 .chart-svg .band:hover{fill:var(--text);fill-opacity:.04}
 .chart-svg .line{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
@@ -636,7 +637,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.3';
+const APP_VERSION = '1.14.4';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -5107,10 +5108,21 @@ const Charts = {
     const dec = Math.min(3, Math.max(0, Math.ceil(-Math.log10(step / unit) - 1e-9)));
     return v => (v < 0 ? '−' : '') + (Math.abs(v) / unit).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (v === 0 ? '' : suf);
   },
-  bars(container, { labels, series, height = 240, stacked = false, emptyText = null, tipLabels = null, fmt = null }) {
+  bars(container, { labels, series, height = 240, stacked = false, emptyText = null, tipLabels = null, fmt = null, values = true }) {
     const total = series.reduce((s, se) => s + se.values.reduce((a, v) => a + Math.abs(v || 0), 0), 0);
     if (!labels.length || total === 0) return this.empty(container, emptyText);
-    const W = this.width(container), H = height, padL = 56, padR = 8, padT = 10, padB = 26;
+    const W = this.width(container), H = height, padL = 56, padR = 8, padB = 26;
+    // v1.14.4 — số trên đầu cột: chỉ hiện khi cột đủ rộng để chữ không chồng nhau.
+    const vf = fmt || (v => Money.compact(v));
+    const bw0 = (W - padL - padR) / labels.length, gw0 = Math.min(bw0 * 0.74, 64), room = stacked ? bw0 : gw0 / series.length + 4;
+    let longest = 0; labels.forEach((_, i) => { if (stacked) { const t = series.reduce((a, se) => a + (se.values[i] || 0), 0); if (t) longest = Math.max(longest, vf(t).length); } else series.forEach(se => { const v = se.values[i] || 0; if (v) longest = Math.max(longest, vf(v).length); }); });
+    const colW = stacked ? gw0 : gw0 / series.length;
+    const horiz = values && longest * 5.8 <= room, vert = values && !horiz && colW >= 10;
+    const showVals = horiz || vert;
+    const padT = horiz ? 22 : vert ? Math.ceil(longest * 5.8) + 12 : 10;
+    const valText = (cx, yEdge, v) => vert
+      ? hs('text', { x: cx + 3.5, y: v >= 0 ? yEdge - 5 : yEdge + 5, 'text-anchor': v >= 0 ? 'start' : 'end', transform: `rotate(-90 ${cx + 3.5} ${v >= 0 ? yEdge - 5 : yEdge + 5})`, class: 'bar-value' }, vf(v))
+      : hs('text', { x: cx, y: v >= 0 ? yEdge - 5 : yEdge + 12, 'text-anchor': 'middle', class: 'bar-value' }, vf(v));
     const iw = W - padL - padR, ih = H - padT - padB;
     let vmin = 0, vmax = 0;
     labels.forEach((_, i) => {
@@ -5133,7 +5145,9 @@ const Charts = {
         else { yTop = y(Math.max(v, 0)); yBot = y(Math.min(v, 0)); }
         const color = typeof se.color === 'function' ? se.color(v) : se.color;
         svg.append(hs('rect', { x: x + 1, y: yTop, width: Math.max(barW - 2, 1.5), height: Math.max(yBot - yTop, 1), rx: Math.min(3, barW / 4), style: `fill:${color}` }));
+        if (showVals && !stacked) svg.append(valText(x + barW / 2, v >= 0 ? yTop : yBot, v));
       });
+      if (showVals && stacked) { const t = series.reduce((a, se) => a + (se.values[i] || 0), 0); if (t) svg.append(valText(x0 + groupW / 2, t >= 0 ? y(pos) : y(neg), t)); }
       if (i % every === 0) svg.append(hs('text', { x: padL + band * i + band / 2, y: H - 8, 'text-anchor': 'middle', class: 'axis-label' }, lab));
       const tip = [(tipLabels ? tipLabels[i] : lab)].concat(series.map(se => `${se.name}: ${(fmt || (v => Money.format(v)))(se.values[i] || 0)}`)).join('\n');
       const r = hs('rect', { x: padL + band * i, y: padT, width: band, height: ih, class: 'band' }); r.dataset.tip = tip; svg.append(r);
@@ -9528,7 +9542,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
+  _internal: { App, Ledger, Snapshots, Charts, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
 });
 
 installTouchIcon();
