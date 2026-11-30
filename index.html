@@ -174,6 +174,19 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .cell-main{font-weight:600;color:var(--text)}
 .cell-sub{color:var(--muted);font-size:12px;margin-top:1px}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* v1.16 — Thẻ trả nợ */
+.debt-card .dc-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.debt-card .dc-top>div:last-child{text-align:right}
+.debt-card .dc-k{font-size:12px;font-weight:600;color:var(--muted);text-transform:none}
+.debt-card .dc-big{font-size:28px;font-weight:800;line-height:1.2;color:var(--red)}
+.debt-card .dc-v{font-size:20px;font-weight:800;line-height:1.3}
+.debt-card .dc-m{font-size:15px;font-weight:700;margin-top:2px}
+.debt-card .dc-s{font-size:12.5px;color:var(--text-2);margin-top:2px}
+.debt-card .dc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.debt-card .dc-tip{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:10px;background:var(--surface-3)}
+.debt-card .dc-tip.warn{background:color-mix(in srgb,var(--amber,#d97706) 12%,var(--surface))}
+.pos-text{color:var(--green)} .neg-text{color:var(--red)}
+@media (max-width:640px){.debt-card .dc-top>div:last-child{text-align:left}.debt-card .dc-grid{grid-template-columns:1fr 1fr}.debt-card .dc-grid>div:last-child{grid-column:1/-1}.debt-card .dc-big{font-size:26px}}
 /* v1.15 — Nhập nhanh */
 .qt-amount{font-size:30px!important;font-weight:700;text-align:right;height:58px;letter-spacing:.3px}
 .qt-amt-row{display:flex;gap:8px;align-items:stretch}
@@ -652,7 +665,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -2160,6 +2173,38 @@ const Goals = {
       else { monthsLeft = Math.max(1, DateUtil.monthsUntil(today, g.deadline)); requiredMonthly = Math.ceil(remaining / monthsLeft); }
     }
     return { saved, target, pct, remaining, monthsLeft, requiredMonthly, overdue, reached: saved >= target };
+  }
+};
+
+/* --------------------------- v1.16 — Kế hoạch trả nợ --------------------------- */
+const DebtPlan = {
+  total(st, asOf) { let s = 0; for (const v of Ledger.debtBalances(st, asOf).values()) s += Math.max(0, v); return s; },
+  compute(st, today = DateUtil.today()) {
+    const cur = Ledger.current(st);
+    const debts = st.debts.map(d => ({ d, bal: Math.max(0, cur.debtBalances.get(d.id) || 0) })).filter(x => x.bal > 0);
+    const remaining = Util.sum(debts, x => x.bal);
+    if (remaining <= 0) return null;
+    const mk = DateUtil.monthKey(today);
+    const flows = (from, to) => { const r = { principal: 0, interest: 0, newDebt: 0 }; for (const t of st.transactions) { if (t.date < from || t.date > to || !t.debtId) continue; if (t.type === 'debt_payment') { r.principal += t.principal; r.interest += t.interest; } else if (t.type === 'borrow' || t.type === 'expense') r.newDebt += t.amount; } return r; };
+    const prevEnd = DateUtil.monthEnd(DateUtil.addMonthKey(mk, -1));
+    const thisMonth = { ...flows(DateUtil.monthStart(mk), today), reduction: this.total(st, prevEnd) - remaining };
+    // Bình quân 3 tháng trọn gần nhất (chỉ tính các tháng đã có nợ)
+    const firstStart = st.debts.reduce((a, d) => (d.startDate && (!a || d.startDate < a) ? d.startDate : a), '');
+    const hist = [];
+    for (let i = 1; i <= 3; i++) { const k = DateUtil.addMonthKey(mk, -i); if (firstStart && DateUtil.monthEnd(k) < firstStart) break; const f = flows(DateUtil.monthStart(k), DateUtil.monthEnd(k)); hist.push({ k, ...f, reduction: this.total(st, DateUtil.monthEnd(DateUtil.addMonthKey(k, -1))) - this.total(st, DateUtil.monthEnd(k)) }); }
+    const avg = key => hist.length ? Util.sum(hist, x => x[key]) / hist.length : 0;
+    const pay = avg('principal') + avg('interest'), newDebt = avg('newDebt'), pace = avg('reduction');
+    const noRate = debts.filter(x => x.d.interestRate === null || x.d.interestRate === undefined);
+    const rate = Util.sum(debts, x => x.bal * (Number(x.d.interestRate) || 0)) / remaining; // %/năm, bình quân theo dư nợ
+    // Mô phỏng: mỗi tháng trả đúng mức bình quân (gốc + lãi), lãi = dư nợ × lãi suất/12, gốc giảm phần còn lại trừ nợ mới phát sinh.
+    let months = null;
+    if (hist.length && pay > 0) {
+      let b = remaining; const r = rate / 100 / 12;
+      for (let n = 1; n <= 600; n++) { const princ = pay - b * r - newDebt; if (princ <= 0) break; b -= princ; if (b <= 0) { months = n; break; } }
+    }
+    const paidAll = Util.sum(Array.from(Ledger.debtStats(st).values()), x => x.principalPaid);
+    const top = debts.filter(x => Number(x.d.interestRate) > 0).sort((a, b) => b.d.interestRate - a.d.interestRate)[0] || null;
+    return { remaining, count: debts.length, thisMonth, hist, pay, newDebt, pace, rate, noRate, months, freeDate: months ? DateUtil.addMonths(DateUtil.monthStart(mk), months, 1) : null, paidAll, top, interestMonthly: remaining * rate / 100 / 12 };
   }
 };
 
@@ -6033,6 +6078,7 @@ Pages.dashboard = function (view) {
   const due = Recurring.due(st);
   if (due.length) view.append(h('div', { class: 'banner warn' }, Icon('repeat'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${due.length} giao dịch định kỳ đến hạn chờ xác nhận` }), h('div', { class: 'small', text: due.slice(0, 3).map(d => `${DateUtil.shortVN(d.date)} · ${d.rule.name}`).join(' — ') + (due.length > 3 ? '…' : '') })), h('a', { class: 'btn btn-sm', href: '#/recurring' }, 'Xem & xác nhận')));
 
+  const dc = Pages.debtCard(st); if (dc) view.append(dc);
   view.append(C.sectionTitle('Hiện tại', `tính đến ${DateUtil.toVN(cur.asOf)}`));
   view.append(h('div', { class: 'kpi-grid' },
     C.kpi({ label: 'Tài sản ròng', value: C.money(cur.netWorth), sub: 'Tổng tài sản − Tổng nợ', icon: 'shield', featured: true }),
@@ -6902,6 +6948,29 @@ Pages.bucketSeg = function (p, current) {
   const modes = Ledger.bucketModes(p.from, p.to); if (modes.length < 2) return null;
   const L = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
   return h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Khung thời gian', style: { marginBottom: '0', display: 'inline-flex' } }, modes.map(k => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === current ? ' active' : ''), role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k === current) return; App.ui.bucketMode = k; App.render(); } }, L[k])));
+};
+/** v1.16 — Thẻ "Trả nợ" đầu Tổng quan: còn bao nhiêu, tháng này giảm bao nhiêu, bao giờ hết. */
+Pages.debtCard = function (st) {
+  const P = DebtPlan.compute(st); if (!P) return null;
+  const tm = P.thisMonth; const pct = P.paidAll > 0 ? P.paidAll / (P.paidAll + P.remaining) * 100 : 0;
+  const mLabel = k => { const [y, m] = k.split('-'); return `${Number(m)}/${y}`; };
+  const free = P.months
+    ? h('div', {}, h('div', { class: 'dc-k' }, 'Dự kiến hết nợ'), h('div', { class: 'dc-v' }, `Tháng ${mLabel(DateUtil.monthKey(P.freeDate))}`), h('div', { class: 'dc-s' }, `còn ${P.months >= 12 ? `${Math.floor(P.months / 12)} năm ${P.months % 12 ? (P.months % 12) + ' tháng' : ''}`.trim() : P.months + ' tháng'} nếu giữ mức trả ${Money.compact(Math.round(P.pay))}/tháng`))
+    : h('div', {}, h('div', { class: 'dc-k' }, 'Dự kiến hết nợ'), h('div', { class: 'dc-v warn-text' }, P.hist.length ? 'Chưa ước tính được' : 'Cần thêm dữ liệu'), h('div', { class: 'dc-s' }, P.hist.length ? (P.pay > 0 ? 'Mức trả hiện tại chưa đủ bù lãi và nợ mới phát sinh.' : 'Chưa ghi khoản trả nợ nào trong 3 tháng qua.') : 'Cần ít nhất 1 tháng trọn có ghi trả nợ.'));
+  const red = tm.reduction;
+  const body = h('div', {},
+    h('div', { class: 'dc-top' },
+      h('div', {}, h('div', { class: 'dc-k' }, `Còn nợ · ${P.count} khoản`), h('div', { class: 'dc-big' }, C.money(P.remaining)),
+        h('div', { class: 'dc-s' }, 'Tháng này ', red > 0 ? h('b', { class: 'pos-text' }, `giảm ${Money.format(red)}`) : red < 0 ? h('b', { class: 'neg-text' }, `tăng ${Money.format(-red)}`) : h('b', {}, 'chưa giảm'))),
+      free),
+    h('div', { style: { margin: '12px 0 6px' } }, C.progress(pct, 'green'), h('div', { class: 'dc-s', style: { marginTop: '4px' } }, `Đã trả gốc ${Money.compact(P.paidAll)} · ${Util.fmtPct(pct, 0)} tổng nợ đã ghi nhận`)),
+    h('div', { class: 'dc-grid' },
+      h('div', {}, h('div', { class: 'dc-k' }, 'Tháng này đã trả'), h('div', { class: 'dc-m' }, Money.format(tm.principal + tm.interest)), h('div', { class: 'dc-s' }, `gốc ${Money.compact(tm.principal)} · lãi ${Money.compact(tm.interest)}`)),
+      h('div', {}, h('div', { class: 'dc-k' }, `Bình quân ${P.hist.length || 0} tháng`), h('div', { class: 'dc-m' }, P.hist.length ? `giảm ${Money.compact(Math.round(P.pace))}/tháng` : '—'), h('div', { class: 'dc-s' }, P.hist.length ? `trả ${Money.compact(Math.round(P.pay))}${P.newDebt > 0 ? ` · nợ mới ${Money.compact(Math.round(P.newDebt))}` : ''}` : '')),
+      h('div', {}, h('div', { class: 'dc-k' }, 'Lãi phải chịu'), h('div', { class: 'dc-m' }, P.rate > 0 ? `≈ ${Money.compact(Math.round(P.interestMonthly))}/tháng` : '—'), h('div', { class: 'dc-s' }, P.rate > 0 ? `lãi suất bình quân ${P.rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%/năm` : 'chưa có lãi suất'))),
+    P.top ? h('div', { class: 'dc-tip' }, '💡 Ưu tiên trả thêm vào ', h('b', {}, P.top.d.name), ` (${P.top.d.interestRate.toLocaleString('vi-VN')}%/năm — lãi cao nhất).`) : null,
+    P.noRate.length ? h('div', { class: 'dc-tip warn' }, `⚠️ ${P.noRate.length} khoản chưa có lãi suất (${P.noRate.slice(0, 3).map(x => x.d.name).join(', ')}${P.noRate.length > 3 ? '…' : ''}) — ngày hết nợ đang tính như 0%. `, h('a', { href: '#/assets' }, 'Điền lãi suất →')) : null);
+  return h('div', { class: 'mb-12' }, C.card('Trả nợ', body, { cls: 'debt-card', actions: [C.btn('Trả nợ', () => Forms.openTxn({ preset: { type: 'debt_payment' } }), { icon: 'plus', cls: 'btn-sm btn-primary' }), h('a', { class: 'btn btn-sm btn-ghost', href: '#/assets' }, 'Các khoản nợ')] }));
 };
 Pages.nwMode = function () { return App.ui.nwGroup === 'month' ? 'month' : 'week'; };
 Pages.nwModeSeg = function () {
@@ -9653,7 +9722,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
 });
 
 installTouchIcon();
