@@ -636,7 +636,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.2';
+const APP_VERSION = '1.14.3';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -6619,7 +6619,7 @@ Pages.copyBudgets = async function (month, source) {
 };
 
 /* ======================= 5. BÁO CÁO ======================= */
-const REPORT_TABS = { 'income-expense': 'Thu nhập & chi tiêu', cashflow: 'Dòng tiền', category: 'Chi theo danh mục', monthly: 'So sánh theo tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & mục tiêu', list: 'Danh sách giao dịch' };
+const REPORT_TABS = { 'income-expense': 'Thu nhập & chi tiêu', cashflow: 'Dòng tiền', category: 'Chi theo danh mục', monthly: 'So sánh theo tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & mục tiêu', dividends: 'Cổ tức theo mã', list: 'Danh sách giao dịch' };
 Pages.reports = function (view) {
   const st = App.state; const p = App.period(); const tab = REPORT_TABS[App.ui.reportTab] ? App.ui.reportTab : 'income-expense';
   view.append(C.pageHead('Báo cáo & phân tích', `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, null));
@@ -6636,6 +6636,16 @@ const catTable = (map, total, cats, prevMap) => {
     h('thead', {}, h('tr', {}, h('th', {}, 'Danh mục'), h('th', { class: 'num' }, 'Số tiền'), h('th', { class: 'num' }, 'Tỷ trọng'), h('th', { class: 'num' }, 'Số khoản'), h('th', { class: 'num' }, 'TB/khoản'), prevMap ? h('th', { class: 'num' }, 'So với kỳ trước') : null)),
     h('tbody', {}, rows.map(([k, v]) => { const pv = prevMap ? (prevMap.get(k) || { amount: 0 }).amount : null; return h('tr', {}, h('td', { class: 'td-main' }, C.catChip(cats.get(k))), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(v.amount)), h('td', { class: 'num', dataset: { label: 'Tỷ trọng' } }, Util.fmtPct(v.amount / total * 100)), h('td', { class: 'num', dataset: { label: 'Số khoản' } }, String(v.count)), h('td', { class: 'num', dataset: { label: 'TB/khoản' } }, C.money(Math.round(v.amount / v.count))), prevMap ? h('td', { class: 'num', dataset: { label: 'Kỳ trước' } }, pv > 0 ? h('span', { class: v.amount > pv ? 'neg' : 'pos' }, (v.amount >= pv ? '+' : '−') + Util.fmtPct(Math.abs(v.amount - pv) / pv * 100)) : h('span', { class: 'muted' }, 'mới')) : null); })),
     h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(total)), h('td', { class: 'num' }, '100%'), h('td', { class: 'num' }, String(Util.sum(rows, r => r[1].count))), h('td', {}), prevMap ? h('td', {}) : null))));
+};
+/** v1.14.3 — Cổ tức đã nhận, gom theo mã cổ phiếu. */
+const DivReport = {
+  symOf(t) { return t.symbol || ((/^Cổ tức\s+([A-Za-z0-9]{2,10})\b/.exec(t.payee || '') || [])[1] || '').toUpperCase(); },
+  txns(st) { return st.transactions.filter(t => t.type === 'income' && isDividendCat(st, t.categoryId)).map(t => ({ t, sym: this.symOf(t) })); },
+  bySymbol(list) {
+    const m = new Map();
+    for (const x of list) { const k = x.sym || ''; const r = m.get(k) || { sym: k, total: 0, count: 0, last: '' }; r.total += x.t.amount; r.count++; if (x.t.date > r.last) r.last = x.t.date; m.set(k, r); }
+    return m;
+  }
 };
 const Reports = {
   'income-expense'(box, st, p) {
@@ -6709,6 +6719,49 @@ const Reports = {
     box.append(C.card('Mục tiêu tài chính', st.goals.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Mục tiêu'), h('th', { class: 'num' }, 'Mục tiêu'), h('th', { class: 'num' }, 'Đã tích lũy'), h('th', { class: 'num' }, 'Còn thiếu'), h('th', {}, 'Tiến độ'), h('th', { class: 'num' }, 'Cần/tháng'), h('th', {}, 'Trạng thái'))), h('tbody', {}, st.goals.map(g => { const pr = Goals.progress(st, g); return h('tr', {}, h('td', { class: 'td-main' }, `${GOAL_ICONS[g.type]} ${g.name}`), h('td', { class: 'num', dataset: { label: 'Mục tiêu' } }, C.money(g.target)), h('td', { class: 'num', dataset: { label: 'Đã tích lũy' } }, C.money(pr.saved)), h('td', { class: 'num', dataset: { label: 'Còn thiếu' } }, C.money(pr.remaining)), h('td', { dataset: { label: 'Tiến độ' } }, h('div', { style: { minWidth: '110px' } }, C.progress(pr.pct, pr.reached ? 'green' : ''), h('span', { class: 'tiny muted' }, Util.fmtPct(pr.pct, 0)))), h('td', { class: 'num', dataset: { label: 'Cần/tháng' } }, pr.requiredMonthly !== null && g.status === 'active' ? C.money(pr.requiredMonthly) : '—'), h('td', { dataset: { label: 'Trạng thái' } }, C.badge(GOAL_STATUS[g.status], g.status === 'done' ? 'green' : g.status === 'paused' ? 'amber' : 'blue'))); })))) : C.empty('target', 'Chưa có mục tiêu', null)),
       h('div', { style: { height: '16px' } }), C.card('Tỷ lệ tiết kiệm theo tháng', ch, { sub: `Mục tiêu ${st.settings.savingsRateTarget}% · ${p.range}` }), note('Tỷ lệ tiết kiệm = (Thu nhập − Chi tiêu) / Thu nhập. Tiền chuyển sang tài khoản tiết kiệm là chuyển nội bộ: không phải chi tiêu và không được cộng thêm vào tài sản.'));
     lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: ms.map(m => DateUtil.monthShort(m.month)), series: [{ name: 'Dòng tiền ròng', color: v => v >= 0 ? 'var(--green)' : 'var(--red)', values: ms.map(m => m.net) }], tipLabels: ms.map(m => `${DateUtil.monthLabel(m.month)} · Tỷ lệ tiết kiệm ${Util.fmtPct(m.savingsRate)}`) })));
+  },
+  dividends(box, st, p) {
+    const all = DivReport.txns(st); const today = DateUtil.today(); const y1 = DateUtil.addDays(today, -365);
+    const inP = all.filter(x => x.t.date >= p.from && x.t.date <= p.to);
+    const mP = DivReport.bySymbol(inP), m12 = DivReport.bySymbol(all.filter(x => x.t.date > y1 && x.t.date <= today)), mAll = DivReport.bySymbol(all);
+    const hold = new Map(); for (const x of st.holdings || []) { const r = hold.get(x.symbol) || { qty: 0, cost: 0 }; if (x.qty > 0) { r.qty += x.qty; if (x.avgCost) r.cost += x.qty * x.avgCost; } hold.set(x.symbol, r); }
+    const syms = Array.from(new Set([...mAll.keys()])).sort((a, b) => (!a) - (!b) || ((mP.get(b) || { total: 0 }).total - (mP.get(a) || { total: 0 }).total) || ((mAll.get(b).total) - (mAll.get(a).total)));
+    const totP = Util.sum(inP, x => x.t.amount), tot12 = Util.sum(Array.from(m12.values()), r => r.total), totAll = Util.sum(all, x => x.t.amount);
+    const noSym = mAll.get('');
+    box.append(h('div', { class: 'kpi-grid mb-12' },
+      C.kpi({ label: 'Cổ tức nhận trong kỳ', value: C.money(totP), sub: `${inP.length} khoản · ${p.range}`, featured: true }),
+      C.kpi({ label: '12 tháng gần nhất', value: C.money(tot12), sub: `${Util.sum(Array.from(m12.values()), r => r.count)} khoản` }),
+      C.kpi({ label: 'Từ trước đến nay', value: C.money(totAll), sub: `${mAll.size - (noSym ? 1 : 0)} mã đã trả cổ tức` })));
+    if (noSym) box.append(C.callout('alert', `${noSym.count} khoản cổ tức (${Money.format(noSym.total)}) chưa gắn mã cổ phiếu — mở từng khoản ở bảng bên dưới và chọn mã để báo cáo đầy đủ.`, 'warn'), h('div', { style: { height: '12px' } }));
+    if (!all.length) { box.append(C.card(null, C.empty('coins', 'Chưa có khoản cổ tức nào', 'Ghi khoản thu danh mục "Cổ tức" (kèm mã) hoặc dùng nút "Ghi cổ tức" ở Danh mục chứng khoán.'))); return; }
+    const ch = chartBox(240);
+    let months = DateUtil.monthsInRange(p.from, p.to); let mSub = p.range;
+    if (months.length < 6) { const end = DateUtil.monthKey(p.to); months = []; for (let i = 11; i >= 0; i--) months.push(DateUtil.addMonthKey(end, -i)); mSub = `12 tháng đến ${DateUtil.monthLabel(DateUtil.monthKey(p.to)).toLowerCase()}`; }
+    if (months.length > 24) { months = months.slice(-24); mSub = '24 tháng gần nhất của kỳ'; }
+    const inM = all.filter(x => x.t.date >= DateUtil.monthStart(months[0]) && x.t.date <= DateUtil.monthEnd(months[months.length - 1]));
+    const rank = Array.from(DivReport.bySymbol(inM).values()).sort((a, b) => b.total - a.total);
+    const top = rank.slice(0, 5).map(r => r.sym); const hasOther = rank.length > 5;
+    const palette = ['var(--primary)', 'var(--green)', '#d97706', '#7c3aed', '#0e7490', '#94a3b8'];
+    const series = top.map((k, i) => ({ name: k || 'Chưa gắn mã', color: palette[i], values: months.map(mk => Util.sum(inM.filter(x => x.sym === k && DateUtil.monthKey(x.t.date) === mk), x => x.t.amount)) }));
+    if (hasOther) series.push({ name: 'Mã khác', color: palette[5], values: months.map(mk => Util.sum(inM.filter(x => !top.includes(x.sym) && DateUtil.monthKey(x.t.date) === mk), x => x.t.amount)) });
+    const tr = k => { const a = mP.get(k), b = m12.get(k), c = mAll.get(k), hd = hold.get(k); const yoc = b && hd && hd.cost > 0 ? b.total / hd.cost * 100 : null;
+      return h('tr', {}, h('td', { class: 'td-main' }, k ? h('b', {}, k) : h('span', { class: 'warn-text' }, 'Chưa gắn mã'), hd && hd.qty > 0 ? h('div', { class: 'cell-sub', text: `đang giữ ${Money.num(hd.qty)} cp` }) : (k ? h('div', { class: 'cell-sub', text: 'không còn nắm giữ' }) : null)),
+        h('td', { class: 'num', dataset: { label: 'Trong kỳ' } }, a ? C.money(a.total) : '—'),
+        h('td', { class: 'num', dataset: { label: '12 tháng' } }, b ? C.money(b.total) : '—'),
+        h('td', { class: 'num', dataset: { label: 'Tổng cộng' } }, C.money(c.total)),
+        h('td', { class: 'num', dataset: { label: 'Số khoản' } }, String(c.count)),
+        h('td', { dataset: { label: 'Gần nhất' } }, DateUtil.toVN(c.last)),
+        h('td', { class: 'num', dataset: { label: 'Tỷ suất/giá vốn' } }, yoc === null ? '—' : Util.fmtPct(yoc, 1))); };
+    box.append(C.card('Cổ tức theo tháng', ch, { sub: mSub + ' · 5 mã nhận nhiều nhất' }), h('div', { style: { height: '16px' } }),
+      C.card('Tổng hợp theo mã', h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Mã'), h('th', { class: 'num' }, 'Trong kỳ'), h('th', { class: 'num' }, '12 tháng'), h('th', { class: 'num' }, 'Tổng cộng'), h('th', { class: 'num' }, 'Số khoản'), h('th', {}, 'Gần nhất'), h('th', { class: 'num' }, 'Tỷ suất/giá vốn'))),
+        h('tbody', {}, syms.map(tr)),
+        h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(totP)), h('td', { class: 'num' }, C.money(tot12)), h('td', { class: 'num' }, C.money(totAll)), h('td', { class: 'num' }, String(all.length)), h('td', {}), h('td', {}))))), { sub: 'Tỷ suất/giá vốn = cổ tức 12 tháng ÷ (số cổ phiếu đang giữ × giá vốn bình quân)' }), h('div', { style: { height: '16px' } }),
+      C.card('Các khoản cổ tức trong kỳ', inP.length ? h('div', { class: 'table-wrap', style: { maxHeight: '420px' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Mã'), h('th', {}, 'Nội dung'), h('th', { class: 'num' }, 'Số tiền'), h('th', {}, ''))),
+        h('tbody', {}, inP.slice().sort((a, b) => (a.t.date < b.t.date ? 1 : -1)).map(x => h('tr', {}, h('td', { dataset: { label: 'Ngày' } }, DateUtil.toVN(x.t.date)), h('td', { class: 'td-main' }, x.sym ? h('b', {}, x.sym) : C.badge('chưa gắn mã', 'amber')), h('td', { dataset: { label: 'Nội dung' }, class: 'small' }, x.t.payee || x.t.note || '—'), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(x.t.amount, { tone: 'pos' })), h('td', { class: 'actions' }, C.iconBtn('edit', 'Sửa / gắn mã', () => Forms.openTxn({ txn: x.t }))))))))
+        : C.empty('coins', 'Không có khoản cổ tức trong kỳ', 'Đổi kỳ báo cáo ở thanh tiêu đề để xem giai đoạn khác.')),
+      note('Tính các khoản thu thuộc danh mục "Cổ tức" (số tiền thực nhận đã ghi, thường đã trừ thuế 5%). Khoản cũ chưa có mã được nhận diện từ nội dung dạng "Cổ tức FPT". Cổ tức bằng cổ phiếu không phát sinh tiền nên không nằm trong báo cáo này.'));
+    lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: months.map(k => DateUtil.monthShort(k)), tipLabels: months.map(k => DateUtil.monthLabel(k)), series, stacked: true, emptyText: 'Không có cổ tức trong giai đoạn này' })));
   },
   list(box, st, p) {
     const typeS = F.select('t', [{ value: '', label: 'Mọi loại' }].concat(Object.entries(TXN_TYPES).map(([v, o]) => ({ value: v, label: o.label }))), App.ui.reportListType || '');
@@ -8137,7 +8190,7 @@ Pages.layers = function (view) {
     P.txns.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', { class: 'num' }, 'Số tiền'))),
       h('tbody', {}, P.txns.slice(0, 8).map(t => h('tr', {}, h('td', { dataset: { label: 'Ngày' } }, DateUtil.toVN(t.date)), h('td', { class: 'td-main', dataset: { label: 'Nội dung' } }, t.payee || (st.categories.find(c => c.id === t.categoryId) || {}).name || ''), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(t.amount)))))))
       : h('p', { class: 'small', text: 'Chưa có khoản nào trong năm nay.' })),
-  { actions: hasHold ? C.btn('Ghi cổ tức', () => Pages.dividendRecord(), { icon: 'plus', cls: 'btn-sm btn-touch' }) : null }));
+  { actions: hasHold ? [C.btn('Ghi cổ tức', () => Pages.dividendRecord(), { icon: 'plus', cls: 'btn-sm btn-touch' }), C.btn('Báo cáo cổ tức', () => { App.ui.reportTab = 'dividends'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] : null }));
 };
 
 /** Bảng khoản: tên · lớp (đổi tại chỗ) · giá trị · % trong lớp · độ mới. */
