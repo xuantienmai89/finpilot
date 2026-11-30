@@ -637,7 +637,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.4';
+const APP_VERSION = '1.14.5';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1969,9 +1969,15 @@ const Ledger = {
     while (k <= toKey && g++ < 1300) { out.push({ month: k, ...this.totals(st, DateUtil.monthStart(k), DateUtil.monthEnd(k)) }); k = DateUtil.addMonthKey(k, 1); }
     return out;
   },
-  buckets(st, from, to) {
+  /** Các khung thời gian hợp lý cho một khoảng ngày (đủ ≥ 2 cột, không quá dày). */
+  bucketModes(from, to) {
+    const days = DateUtil.diffDays(from, to) + 1, months = DateUtil.monthsInRange(from, to).length, years = Number(to.slice(0, 4)) - Number(from.slice(0, 4)) + 1;
+    return ['day', 'week', 'month', 'year'].filter(m => m === 'day' ? days >= 2 && days <= 93 : m === 'week' ? days >= 8 && days <= 735 : m === 'month' ? months >= 2 && months <= 60 : years >= 2);
+  },
+  buckets(st, from, to, want = null) {
     const days = DateUtil.diffDays(from, to) + 1;
-    const mode = days <= 31 ? 'day' : days <= 120 ? 'week' : days <= 1100 ? 'month' : 'year';
+    const auto = days <= 14 ? 'day' : days <= 120 ? 'week' : days <= 1100 ? 'month' : 'year';
+    const mode = want && this.bucketModes(from, to).includes(want) ? want : auto;
     const ranges = [];
     if (mode === 'day') { for (let d = from; d <= to; d = DateUtil.addDays(d, 1)) ranges.push({ from: d, to: d, label: DateUtil.shortVN(d) }); }
     else if (mode === 'week') {
@@ -5959,8 +5965,8 @@ Pages.dashboard = function (view) {
   const grid = h('div', { class: 'grid-12', style: { marginTop: '16px' } });
   view.append(grid);
   const c1 = chartBox(), c2 = chartBox(180), c3 = chartBox(), c4 = h('div', { class: 'chart' }), c5 = chartBox(), c6 = chartBox(180);
-  const bk = Ledger.buckets(st, p.from, p.to);
-  grid.append(C.card('Thu nhập & chi tiêu theo thời gian', c1, { sub: `${p.range} · theo ${({ day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' })[bk.mode]}`, cls: 'span-8' }));
+  const bk = Ledger.buckets(st, p.from, p.to, App.ui.bucketMode);
+  grid.append(C.card('Thu nhập & chi tiêu theo thời gian', c1, { sub: `${p.range} · theo ${({ day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' })[bk.mode]}`, cls: 'span-8', actions: Pages.bucketSeg(p, bk.mode) }));
   grid.append(C.card('Cơ cấu chi tiêu theo danh mục', c2, { sub: p.range, cls: 'span-4' }));
   let months = DateUtil.monthsInRange(p.from, p.to);
   let mSub = p.range;
@@ -6664,9 +6670,9 @@ const DivReport = {
 const Reports = {
   'income-expense'(box, st, p) {
     const t = Ledger.totals(st, p.from, p.to); const cats = Util.byId(st.categories);
-    const ch = chartBox(); const bk = Ledger.buckets(st, p.from, p.to);
+    const ch = chartBox(); const bk = Ledger.buckets(st, p.from, p.to, App.ui.bucketMode);
     box.append(h('div', { class: 'kpi-grid mb-12' }, C.kpi({ label: 'Tổng thu nhập', value: C.money(t.income, { tone: 'pos' }) }), C.kpi({ label: 'Tổng chi tiêu', value: C.money(t.expense, { tone: 'neg' }) }), C.kpi({ label: 'Dòng tiền ròng', value: C.money(t.net, { sign: true, tone: 'auto' }) }), C.kpi({ label: 'Tỷ lệ tiết kiệm', value: Util.fmtPct(t.savingsRate) })),
-      C.card('Diễn biến thu chi', ch, { sub: p.range }),
+      C.card('Diễn biến thu chi', ch, { sub: `${p.range} · theo ${({ day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' })[bk.mode]}`, actions: Pages.bucketSeg(p, bk.mode) }),
       h('div', { class: 'grid-12', style: { marginTop: '16px' } }, C.card('Thu nhập theo danh mục', catTable(Ledger.byCategory(st, 'income', p.from, p.to), t.income, cats), { cls: 'span-6' }), C.card('Chi tiêu theo danh mục', catTable(Ledger.byCategory(st, 'expense', p.from, p.to), t.expense, cats), { cls: 'span-6' })),
       note('Cách tính: Thu nhập = giao dịch loại Thu nhập. Chi tiêu = giao dịch loại Chi tiêu + phần lãi của giao dịch Trả nợ. Không tính chuyển tiền nội bộ, tiền gốc trả nợ, tiền nhận vay và điều chỉnh số dư.'));
     lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: bk.items.map(i => i.label), tipLabels: bk.items.map(i => Period.rangeText(i.from, i.to)), series: [{ name: 'Thu nhập', color: 'var(--green)', values: bk.items.map(i => i.income) }, { name: 'Chi tiêu', color: 'var(--red)', values: bk.items.map(i => i.expense) }] })));
@@ -6791,6 +6797,12 @@ const Reports = {
     typeS.addEventListener('change', draw);
     box.append(h('div', { style: { maxWidth: '240px', marginBottom: '12px' } }, typeS), holder); draw();
   }
+};
+/** v1.14.5 — nút chọn khung thời gian (Ngày/Tuần/Tháng/Năm) cho biểu đồ thu chi. */
+Pages.bucketSeg = function (p, current) {
+  const modes = Ledger.bucketModes(p.from, p.to); if (modes.length < 2) return null;
+  const L = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
+  return h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Khung thời gian', style: { marginBottom: '0', display: 'inline-flex' } }, modes.map(k => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === current ? ' active' : ''), role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k === current) return; App.ui.bucketMode = k; App.render(); } }, L[k])));
 };
 Pages.nwMode = function () { return App.ui.nwGroup === 'month' ? 'month' : 'week'; };
 Pages.nwModeSeg = function () {
