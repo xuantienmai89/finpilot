@@ -174,6 +174,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .cell-main{font-weight:600;color:var(--text)}
 .cell-sub{color:var(--muted);font-size:12px;margin-top:1px}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* v1.18 — Bảng "Thêm" */
+.more-sheet .ms-group{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:14px 0 8px}
+.more-sheet .ms-group:first-child{margin-top:0}
+.more-sheet .ms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.more-sheet .ms-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:66px;padding:8px 4px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);text-decoration:none;font-size:12px;font-weight:600;text-align:center;line-height:1.2}
+.more-sheet .ms-tile svg{color:var(--primary)}
+.more-sheet .ms-tile.active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--primary)}
 /* v1.17 — Tổng quan gọn */
 .kpi-more{margin-top:10px}
 .kpi-more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--primary);list-style:none;padding:6px 0}
@@ -670,7 +677,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -9374,10 +9381,10 @@ const ROUTES = {
 };
 /** v1.9.1 — menu chia nhóm theo nhịp dùng (chỉ đổi cách xếp, không đổi đường dẫn). */
 const NAV_GROUPS = [
-  ['Hằng ngày', ['dashboard', 'transactions', 'budgets', 'recurring']],
-  ['Tiền & tài sản', ['accounts', 'savings', 'assets', 'layers', 'goals']],
-  ['Đầu tư', ['portfolio', 'journal', 'discipline']],
-  ['Phân tích & hệ thống', ['health', 'reports', 'data', 'settings']]
+  ['Hằng ngày', ['dashboard', 'transactions', 'budgets', 'reports']],
+  ['Nợ & tiền', ['assets', 'accounts', 'savings', 'goals', 'recurring']],
+  ['Đầu tư', ['portfolio', 'layers', 'journal', 'discipline']],
+  ['Hệ thống', ['health', 'data', 'settings']]
 ];
 const PREFS_KEY = 'finpilot.offline.prefs' + Profiles.suffix();
 
@@ -9585,12 +9592,23 @@ const App = {
     nav.replaceChildren(...items);
     const bn = document.getElementById('bottom-nav');
     const bItem = (k, label, icon) => h('a', { href: '#/' + k, dataset: { route: k } }, Icon(icon, 22), label);
-    bn.replaceChildren(bItem('dashboard', 'Tổng quan', 'dashboard'), bItem('transactions', 'Giao dịch', 'list'), h('button', { class: 'bn-add', type: 'button', 'aria-label': 'Thêm giao dịch', onclick: () => Forms.quickTxn() }, Icon('plus', 26)), h('span', { id: 'bn-slot4', class: 'bn-slot' }), h('button', { type: 'button', onclick: () => this.toggleNav(true) }, Icon('menu', 22), 'Thêm'));
+    bn.replaceChildren(bItem('dashboard', 'Tổng quan', 'dashboard'), bItem('transactions', 'Giao dịch', 'list'), h('button', { class: 'bn-add', type: 'button', 'aria-label': 'Thêm giao dịch', onclick: () => Forms.quickTxn() }, Icon('plus', 26)), h('span', { id: 'bn-slot4', class: 'bn-slot' }), h('button', { type: 'button', class: 'bn-more', onclick: () => this.moreSheet() }, Icon('menu', 22), 'Thêm'));
     this.bnSlot4();
     document.getElementById('btn-menu').replaceChildren(Icon('menu'));
     document.getElementById('btn-add').replaceChildren(Icon('plus', 16), h('span', {}, 'Giao dịch'));
     const sel = document.getElementById('period-select');
     sel.replaceChildren(...Object.entries(Period.OPTIONS).map(([v, l]) => h('option', { value: v }, l)));
+  },
+  /** v1.18 — "Thêm" trên điện thoại: bảng ô to theo nhóm, chạm 1 lần là tới trang. */
+  moreSheet() {
+    const SHORT = { reports: 'Báo cáo', assets: 'Tài sản & nợ', accounts: 'Tài khoản', savings: 'Sổ tiết kiệm', goals: 'Mục tiêu', recurring: 'Định kỳ', portfolio: 'Chứng khoán', layers: 'Quỹ & lớp', journal: 'Nhật ký', discipline: 'Kỷ luật', health: 'Sức khỏe TC', data: 'Sao lưu', settings: 'Cài đặt' };
+    const curKey = (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || 'dashboard';
+    let m;
+    const tile = k => h('a', { href: '#/' + k, class: 'ms-tile' + (k === curKey ? ' active' : ''), onclick: () => m.close() }, Icon(ROUTES[k].icon, 22), h('span', {}, SHORT[k] || ROUTES[k].title));
+    const seen = new Set(); const body = h('div', { class: 'more-sheet' });
+    for (const [g, keys] of NAV_GROUPS) { const ks = keys.filter(k => ROUTES[k]); ks.forEach(k => seen.add(k)); body.append(h('div', { class: 'ms-group' }, g), h('div', { class: 'ms-grid' }, ks.map(tile))); }
+    const rest = Object.keys(ROUTES).filter(k => !seen.has(k)); if (rest.length) body.append(h('div', { class: 'ms-group' }, 'Khác'), h('div', { class: 'ms-grid' }, rest.map(tile)));
+    m = Modal.open({ title: 'Tất cả mục', body });
   },
   /** Ô thứ 4 thanh dưới: "Danh mục" khi hồ sơ đang nắm cổ phiếu, ngược lại "Ngân sách". */
   bnSlot4() {
