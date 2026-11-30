@@ -174,6 +174,21 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .cell-main{font-weight:600;color:var(--text)}
 .cell-sub{color:var(--muted);font-size:12px;margin-top:1px}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* v1.15 — Nhập nhanh */
+.qt-amount{font-size:30px!important;font-weight:700;text-align:right;height:58px;letter-spacing:.3px}
+.qt-amt-row{display:flex;gap:8px;align-items:stretch}
+.qt-amt-row .qt-amount{flex:1;min-width:0}
+.qt-k{flex:0 0 auto;min-width:60px;font-weight:700;font-size:15px}
+.qt-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qt-cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:8px 4px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.2;text-align:center}
+.qt-cat .ic{font-size:20px;line-height:1}
+.qt-cat.active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--primary)}
+.qt-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qt-label{font-size:12.5px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
+.qt-more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--primary);margin-top:14px;list-style:none}
+.qt-more summary::-webkit-details-marker{display:none}
+.qt-more[open] summary{margin-bottom:8px}
+.qt-err{color:var(--red);font-size:12.5px;min-height:16px;margin-top:4px}
 .tag{display:inline-block;padding:0 6px;border-radius:5px;background:var(--surface-3);color:var(--text-2);font-size:11px;margin:1px 3px 0 0}
 
 /* ===== Forms ===== */
@@ -637,7 +652,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.14.5';
+const APP_VERSION = '1.15.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -5463,6 +5478,90 @@ const Forms = {
     saveBtn.setAttribute('form', 'txn-form'); form.id = 'txn-form';
     m = Modal.open({ title: editing ? 'Sửa giao dịch' : 'Thêm giao dịch', body: form, footer });
   },
+  /** v1.15 — Nhập nhanh: số tiền + danh mục hay dùng, còn lại tự nhớ. Mục tiêu < 5 giây, không cuộn. */
+  quickTxn({ type: type0 = 'expense' } = {}) {
+    const st = App.state;
+    if (!st.accounts.some(a => a.active)) return this.openTxn();
+    let type = type0; let catId = ''; let m;
+    const today = DateUtil.today(); const since = DateUtil.addDays(today, -180);
+    const lastOf = t => st.transactions.filter(x => x.type === t).sort((a, b) => ((a.createdAt || a.date) < (b.createdAt || b.date) ? 1 : -1))[0];
+    const topCats = t => {
+      const cnt = new Map(); for (const x of st.transactions) if (x.type === t && x.date >= since && x.categoryId) cnt.set(x.categoryId, (cnt.get(x.categoryId) || 0) + 1);
+      const act = st.categories.filter(c => c.kind === t && c.active && !(t === 'income' && isDividendCat(st, c.id)));
+      return act.slice().sort((a, b) => (cnt.get(b.id) || 0) - (cnt.get(a.id) || 0)).slice(0, 6);
+    };
+    const accFor = t => {
+      const l = lastOf(t); const ok = id => st.accounts.some(a => a.id === id && a.active);
+      if (l) { if (t === 'expense' && l.debtId && st.debts.some(d => d.id === l.debtId && d.active)) return 'debt:' + l.debtId; if (ok(l.accountId)) return 'acc:' + l.accountId; }
+      const d = st.settings.defaultAccountId; return 'acc:' + (ok(d) ? d : st.accounts.find(a => a.active).id);
+    };
+    const form = h('form', { novalidate: true, autocomplete: 'off', id: 'qt-form' });
+    const seg = h('div', { class: 'segmented', role: 'tablist', style: { marginBottom: '12px' } });
+    const amt = F.money('amount', null, { class: 'money-input qt-amount', placeholder: '0', 'aria-label': 'Số tiền' });
+    const k000 = h('button', { type: 'button', class: 'btn qt-k', title: 'Thêm 3 số 0' }, '000');
+    k000.addEventListener('click', () => { const v = amt.value.replace(/[^\d]/g, ''); amt.value = v ? Money.num(Number(v + '000')) : ''; amt.focus(); err.textContent = ''; });
+    amt.addEventListener('input', () => { err.textContent = ''; });
+    const cats = h('div', { class: 'qt-cats' });
+    const other = h('select', { name: 'otherCat', 'aria-label': 'Danh mục khác', style: { marginTop: '8px' } });
+    const accSel = h('select', { name: 'acc', 'aria-label': 'Tài khoản' });
+    const dateIn = F.date('date', today);
+    const payee = F.input('payee', '', { maxlength: 120 }), note = F.textarea('note', '', { maxlength: 500, rows: 2 }), tags = F.input('tags', '', { placeholder: 'VD: gia đình, công tác' });
+    const err = h('div', { class: 'qt-err', role: 'alert' });
+    const accLbl = h('div', { class: 'qt-label' }), payLbl = h('span', {});
+    const renderCats = () => {
+      const top = topCats(type);
+      cats.replaceChildren(...top.map(c => h('button', { type: 'button', class: 'qt-cat' + (c.id === catId ? ' active' : ''), onclick: () => { catId = c.id; other.value = ''; err.textContent = ''; renderCats(); } }, h('span', { class: 'ic' }, c.icon || '•'), h('span', {}, c.name))));
+      const rest = st.categories.filter(c => c.kind === type && c.active && !top.some(t => t.id === c.id));
+      other.replaceChildren(h('option', { value: '' }, rest.length ? 'Danh mục khác…' : '— Không còn danh mục khác —'), ...rest.map(c => h('option', { value: c.id, selected: c.id === catId }, `${c.icon ? c.icon + ' ' : ''}${c.name}${type === 'income' && isDividendCat(st, c.id) ? ' (mở form đầy đủ để gắn mã)' : ''}`)));
+      other.hidden = !rest.length;
+    };
+    const renderAcc = () => {
+      const accOpts = this.accountOptions(st).map(o => ({ value: 'acc:' + o.value, label: o.label }));
+      const debtOpts = type === 'expense' ? this.debtOptions(st, {}).map(o => ({ value: 'debt:' + o.value, label: o.label })) : [];
+      accSel.replaceChildren(...accOpts.map(o => h('option', { value: o.value }, o.label)), ...(debtOpts.length ? [h('optgroup', { label: 'Ghi nợ (thẻ tín dụng / trả sau)' }, ...debtOpts.map(o => h('option', { value: o.value }, o.label)))] : []));
+      accSel.value = accFor(type);
+      accLbl.textContent = type === 'expense' ? 'Trả bằng · Ngày' : 'Nhận vào · Ngày';
+      payLbl.textContent = type === 'expense' ? 'Chi cho / Nơi chi' : 'Nguồn thu';
+      payee.placeholder = type === 'expense' ? 'VD: Siêu thị, Grab…' : 'VD: Công ty ABC';
+    };
+    const renderSeg = () => seg.replaceChildren(...[['expense', 'Chi tiêu'], ['income', 'Thu nhập']].map(([k, l]) => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; type = k; catId = ''; renderSeg(); renderCats(); renderAcc(); } }, l)));
+    other.addEventListener('change', () => {
+      if (!other.value) return;
+      if (type === 'income' && isDividendCat(st, other.value)) { const a = F.moneyVal(form, 'amount', { allowEmpty: true }); m.close(); return this.openTxn({ preset: { type: 'income', categoryId: other.value, amount: a.ok && a.value ? a.value : null, accountId: accSel.value.slice(4), date: F.dateVal(form, 'date') || today } }); }
+      catId = other.value; err.textContent = ''; renderCats();
+    });
+    renderSeg(); renderCats(); renderAcc();
+    form.append(seg,
+      h('div', { class: 'qt-amt-row' }, amt, k000),
+      h('div', { class: 'qt-label' }, 'Danh mục'), cats, other,
+      accLbl, h('div', { class: 'qt-row2' }, accSel, dateIn),
+      h('details', { class: 'qt-more' }, h('summary', {}, 'Thêm chi tiết ▾'), h('div', { class: 'form-grid' },
+        F.field(payLbl, payee, { name: 'payee' }), F.field('Thẻ', tags, { name: 'tags' }), F.field('Ghi chú', note, { name: 'note', full: true }))),
+      err);
+    const toFull = () => { const a = F.moneyVal(form, 'amount', { allowEmpty: true }); const v = accSel.value; m.close(); this.openTxn({ preset: { type, amount: a.ok && a.value ? a.value : null, categoryId: catId, accountId: v.startsWith('debt:') ? '' : v.slice(4), debtId: v.startsWith('debt:') ? v.slice(5) : '', date: F.dateVal(form, 'date') || today, payee: payee.value, note: note.value } }); };
+    const save = async (again) => {
+      err.textContent = '';
+      const a = F.moneyVal(form, 'amount'); if (!a.ok) { err.textContent = a.error || 'Nhập số tiền.'; amt.focus(); return; }
+      if (!catId) { err.textContent = 'Chọn một danh mục.'; return; }
+      const date = F.dateVal(form, 'date'); if (!date) { err.textContent = 'Ngày không hợp lệ (DD/MM/YYYY).'; return; }
+      const v = accSel.value; const now = Util.nowISO();
+      const t = Model.transaction({ id: Util.uid('txn'), type, date, amount: a.value, accountId: v.startsWith('debt:') ? '' : v.slice(4), debtId: v.startsWith('debt:') ? v.slice(5) : '', categoryId: catId, payee: payee.value.trim(), note: note.value.trim(), tags: tags.value, createdAt: now, updatedAt: now });
+      const ve = Validation.transaction(t, App.state); if (Object.keys(ve).length) { err.textContent = Validation.first(ve); return; }
+      btnSave.disabled = btnAgain.disabled = true;
+      try {
+        const res = await App.commit('Thêm giao dịch', d => { d.transactions.push(t); });
+        const c = st.categories.find(x => x.id === catId);
+        Toast.show(`Đã ghi ${type === 'expense' ? 'chi' : 'thu'} ${Money.format(a.value)} · ${c ? c.name : ''}` + (res.durable ? '' : ' (chưa lưu bền vững)'), { type: res.durable ? 'success' : 'warn', action: { label: 'Hoàn tác', fn: () => App.undo() } });
+        if (again) { amt.value = ''; payee.value = ''; note.value = ''; tags.value = ''; catId = ''; renderCats(); btnSave.disabled = btnAgain.disabled = false; amt.focus(); }
+        else m.close();
+      } catch (e) { err.textContent = e.message; btnSave.disabled = btnAgain.disabled = false; }
+    };
+    const btnSave = h('button', { class: 'btn btn-primary', type: 'submit', form: 'qt-form' }, 'Lưu');
+    const btnAgain = h('button', { class: 'btn', type: 'button', onclick: () => save(true) }, 'Lưu & tiếp');
+    form.addEventListener('submit', e => { e.preventDefault(); save(false); });
+    m = Modal.open({ title: 'Ghi nhanh', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: toFull, title: 'Chuyển tiền, trả nợ, vay, điều chỉnh, cổ tức…' }, 'Form đầy đủ'), btnAgain, btnSave] });
+    setTimeout(() => amt.focus(), 60);
+  },
   async deleteTxn(txn) {
     const L = lookups(App.state); const info = TxnView.info(txn, L);
     const ok = await Modal.confirm({ title: 'Xóa giao dịch?', message: `${DateUtil.toVN(txn.date)} · ${info.title}\n${TXN_TYPES[txn.type].label}: ${Money.format(txn.amount)}\n\nSố dư, báo cáo và ngân sách sẽ được tính lại.`, confirmText: 'Xóa', danger: true });
@@ -6002,7 +6101,7 @@ Pages.insightsList = function (st, p) {
 };
 Pages.recentTxns = function (st) {
   const list = Ledger.sortedTxns(st).slice(-8).reverse();
-  if (!list.length) return C.empty('list', 'Chưa có giao dịch', 'Bấm "+ Giao dịch" để ghi khoản thu chi đầu tiên.', [C.btn('Thêm giao dịch', () => Forms.openTxn(), { icon: 'plus', cls: 'btn-primary' })]);
+  if (!list.length) return C.empty('list', 'Chưa có giao dịch', 'Bấm "+ Giao dịch" để ghi khoản thu chi đầu tiên.', [C.btn('Thêm giao dịch', () => Forms.quickTxn(), { icon: 'plus', cls: 'btn-primary' })]);
   const L = lookups(st);
   return h('div', {}, list.map(t => {
     const info = TxnView.info(t, L);
@@ -6013,7 +6112,7 @@ Pages.welcome = function () {
   const st = App.state;
   const steps = [
     { done: st.accounts.length > 0, title: 'Tạo tài khoản', text: 'Tiền mặt, ngân hàng, ví điện tử… kèm số dư ban đầu.', btn: C.btn('Tạo tài khoản', () => Forms.openAccount(), { cls: 'btn-sm btn-primary', icon: 'plus' }) },
-    { done: st.transactions.length > 0, title: 'Ghi giao dịch đầu tiên', text: 'Thu nhập, chi tiêu, chuyển tiền, trả nợ.', btn: C.btn('Thêm giao dịch', () => Forms.openTxn(), { cls: 'btn-sm', icon: 'plus' }) },
+    { done: st.transactions.length > 0, title: 'Ghi giao dịch đầu tiên', text: 'Thu nhập, chi tiêu, chuyển tiền, trả nợ.', btn: C.btn('Thêm giao dịch', () => Forms.quickTxn(), { cls: 'btn-sm', icon: 'plus' }) },
     { done: st.budgets.length > 0, title: 'Lập ngân sách tháng', text: 'Đặt hạn mức theo danh mục chi tiêu.', btn: h('a', { class: 'btn btn-sm', href: '#/budgets' }, 'Mở ngân sách') },
     { done: false, title: SyncService.supported() ? 'Bật đồng bộ Google Drive / sao lưu' : 'Sao lưu định kỳ', text: SyncService.supported() ? 'Để dùng chung dữ liệu giữa điện thoại và máy tính.' : 'Xuất file JSON để phòng mất dữ liệu trình duyệt.', btn: h('a', { class: 'btn btn-sm', href: '#/data' }, 'Mở Sao lưu & dữ liệu') }
   ];
@@ -6128,7 +6227,7 @@ Pages.transactions = function (view) {
   const st = App.state; const f = App.ui.txnFilter;
   view.append(C.pageHead('Sổ giao dịch', 'Thu nhập, chi tiêu, chuyển tiền nội bộ, trả nợ và điều chỉnh. Chuyển tiền nội bộ không được tính là thu nhập hay chi tiêu.', [
     C.btn('Xuất CSV (theo bộ lọc)', () => Pages.exportCsvDialog(Pages.filterTxns(App.state, App.ui.txnFilter)), { icon: 'download' }),
-    C.btn('Thêm giao dịch', () => Forms.openTxn(), { icon: 'plus', cls: 'btn-primary hide-mobile' })]));
+    C.btn('Thêm giao dịch', () => Forms.quickTxn(), { icon: 'plus', cls: 'btn-primary hide-mobile' })]));
   if (!st.accounts.length) { view.append(C.card(null, C.empty('wallet', 'Chưa có tài khoản', 'Tạo ít nhất một tài khoản để bắt đầu ghi giao dịch.', [C.btn('Tạo tài khoản', () => Forms.openAccount(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
   const results = h('div', {});
   const search = h('input', { type: 'search', placeholder: 'Tìm nội dung, ghi chú, thẻ, số tiền…', value: f.q, 'aria-label': 'Tìm kiếm giao dịch', id: 'txn-search' });
@@ -6158,7 +6257,7 @@ Pages.renderTxnResults = function (box) {
   const size = st.settings.pageSize || 25; const pages = Math.max(1, Math.ceil(list.length / size)); f.page = Math.min(f.page, pages);
   const slice = list.slice((f.page - 1) * size, f.page * size);
   const strip = h('div', { class: 'summary-strip' }, h('span', {}, 'Số giao dịch: ', h('b', {}, Money.num(list.length))), h('span', {}, 'Tổng thu: ', h('b', { class: 'money pos' }, Money.format(inc))), h('span', {}, 'Tổng chi (gồm lãi vay): ', h('b', { class: 'money neg' }, Money.format(exp))), h('span', {}, 'Chênh lệch: ', h('b', { class: 'money' }, Money.format(inc - exp, { sign: true }))), trf ? h('span', { class: 'muted' }, 'Chuyển nội bộ: ', h('b', { class: 'money' }, Money.format(trf))) : null);
-  if (!list.length) { box.replaceChildren(strip, C.card(null, C.empty('search', st.transactions.length ? 'Không có giao dịch phù hợp bộ lọc' : 'Chưa có giao dịch nào', st.transactions.length ? 'Thử thay đổi hoặc xóa bộ lọc.' : 'Ghi khoản thu chi đầu tiên của bạn.', st.transactions.length ? null : [C.btn('Thêm giao dịch', () => Forms.openTxn(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
+  if (!list.length) { box.replaceChildren(strip, C.card(null, C.empty('search', st.transactions.length ? 'Không có giao dịch phù hợp bộ lọc' : 'Chưa có giao dịch nào', st.transactions.length ? 'Thử thay đổi hoặc xóa bộ lọc.' : 'Ghi khoản thu chi đầu tiên của bạn.', st.transactions.length ? null : [C.btn('Thêm giao dịch', () => Forms.quickTxn(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
   const table = h('table', { class: 'table responsive' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', {}, 'Loại'), h('th', {}, 'Danh mục'), h('th', {}, 'Tài khoản'), h('th', { class: 'num' }, 'Số tiền'), h('th', {}, ''))),
     h('tbody', {}, slice.map(t => {
@@ -9412,7 +9511,7 @@ const App = {
     nav.replaceChildren(...items);
     const bn = document.getElementById('bottom-nav');
     const bItem = (k, label, icon) => h('a', { href: '#/' + k, dataset: { route: k } }, Icon(icon, 22), label);
-    bn.replaceChildren(bItem('dashboard', 'Tổng quan', 'dashboard'), bItem('transactions', 'Giao dịch', 'list'), h('button', { class: 'bn-add', type: 'button', 'aria-label': 'Thêm giao dịch', onclick: () => Forms.openTxn() }, Icon('plus', 26)), h('span', { id: 'bn-slot4', class: 'bn-slot' }), h('button', { type: 'button', onclick: () => this.toggleNav(true) }, Icon('menu', 22), 'Thêm'));
+    bn.replaceChildren(bItem('dashboard', 'Tổng quan', 'dashboard'), bItem('transactions', 'Giao dịch', 'list'), h('button', { class: 'bn-add', type: 'button', 'aria-label': 'Thêm giao dịch', onclick: () => Forms.quickTxn() }, Icon('plus', 26)), h('span', { id: 'bn-slot4', class: 'bn-slot' }), h('button', { type: 'button', onclick: () => this.toggleNav(true) }, Icon('menu', 22), 'Thêm'));
     this.bnSlot4();
     document.getElementById('btn-menu').replaceChildren(Icon('menu'));
     document.getElementById('btn-add').replaceChildren(Icon('plus', 16), h('span', {}, 'Giao dịch'));
@@ -9430,7 +9529,7 @@ const App = {
     document.getElementById('btn-menu').addEventListener('click', () => this.toggleNav());
     document.getElementById('sidebar-scrim').addEventListener('click', () => this.toggleNav(false));
     document.getElementById('nav').addEventListener('click', e => { if (e.target.closest('a')) this.toggleNav(false); });
-    document.getElementById('btn-add').addEventListener('click', () => Forms.openTxn());
+    document.getElementById('btn-add').addEventListener('click', () => Forms.quickTxn());
     document.getElementById('btn-profile').addEventListener('click', () => Pages.profileSwitcher());
     document.getElementById('btn-privacy').addEventListener('click', () => { this.setPref('privacyMode', !this.prefs.privacyMode); this.applyPrivacy(); });
     document.getElementById('save-status').addEventListener('click', () => this.navigate('data'));
@@ -9440,7 +9539,7 @@ const App = {
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { if (Modal.stack.length) { Modal.closeTop(); e.preventDefault(); } else this.toggleNav(false); return; }
       const tag = (e.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable || Modal.stack.length || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); Forms.openTxn(); }
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); Forms.quickTxn(); }
       else if (e.key === '/' && this.route === 'transactions') { const s = document.getElementById('txn-search'); if (s) { e.preventDefault(); s.focus(); } }
     });
     window.addEventListener('beforeunload', e => { if (this.unsaved) { e.preventDefault(); e.returnValue = ''; } });
