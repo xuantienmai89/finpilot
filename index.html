@@ -174,6 +174,11 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .cell-main{font-weight:600;color:var(--text)}
 .cell-sub{color:var(--muted);font-size:12px;margin-top:1px}
 .cat-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* v1.17 — Tổng quan gọn */
+.kpi-more{margin-top:10px}
+.kpi-more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--primary);list-style:none;padding:6px 0}
+.kpi-more summary::-webkit-details-marker{display:none}
+.kpi-more[open] summary{color:var(--text-2)}
 /* v1.16 — Thẻ trả nợ */
 .debt-card .dc-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .debt-card .dc-top>div:last-child{text-align:right}
@@ -665,7 +670,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -6079,13 +6084,6 @@ Pages.dashboard = function (view) {
   if (due.length) view.append(h('div', { class: 'banner warn' }, Icon('repeat'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${due.length} giao dịch định kỳ đến hạn chờ xác nhận` }), h('div', { class: 'small', text: due.slice(0, 3).map(d => `${DateUtil.shortVN(d.date)} · ${d.rule.name}`).join(' — ') + (due.length > 3 ? '…' : '') })), h('a', { class: 'btn btn-sm', href: '#/recurring' }, 'Xem & xác nhận')));
 
   const dc = Pages.debtCard(st); if (dc) view.append(dc);
-  view.append(C.sectionTitle('Hiện tại', `tính đến ${DateUtil.toVN(cur.asOf)}`));
-  view.append(h('div', { class: 'kpi-grid' },
-    C.kpi({ label: 'Tài sản ròng', value: C.money(cur.netWorth), sub: 'Tổng tài sản − Tổng nợ', icon: 'shield', featured: true }),
-    C.kpi({ label: 'Tiền trong tài khoản', value: C.money(cur.cash), sub: `${st.accounts.filter(a => a.active).length} tài khoản đang dùng${cur.portfolio ? ' · chưa gồm cổ phiếu' : ''}`, icon: 'wallet' }),
-    C.kpi({ label: 'Tổng tài sản', value: C.money(cur.totalAssets), sub: `Tiền ${Money.compact(cur.cash)}${cur.portfolio ? ` + cổ phiếu ${Money.compact(cur.portfolio)}` : ''} + tài sản khác ${Money.compact(cur.otherAssets - (cur.portfolio || 0))}`, icon: 'building' }),
-    C.kpi({ label: 'Tổng nợ phải trả', value: C.money(cur.liabilities), sub: `${st.debts.filter(d => (cur.debtBalances.get(d.id) || 0) > 0).length} khoản còn dư nợ`, icon: 'coins', tone: cur.liabilities > 0 ? 'red' : '' })));
-
   const fr = Pages.freshness ? Pages.freshness(st) : null; if (fr) view.append(fr);
   const sdue = (st.sectors || []).length ? Sectors.due(st.sectors, DateUtil.today()) : [];
   if (sdue.length) view.append(h('div', { class: 'mb-12' }, C.callout('clock', h('span', {}, `Hồ sơ ngành đến hạn xem lại: ${sdue.map(s => s.name).join(', ')}. `, h('a', { href: '#/portfolio' }, 'Cập nhật với Claude →')))));
@@ -6099,14 +6097,21 @@ Pages.dashboard = function (view) {
   const bm = DateUtil.monthKey(p.to < today ? p.to : (p.from > today ? p.from : today));
   const bu = Budget.usage(st, bm);
   const rw = Insights.runway(st);
-  view.append(h('div', { class: 'kpi-grid six' },
-    C.kpi({ label: 'Thu nhập', value: C.money(tot.income, { tone: 'pos' }), sub: `${tot.incomeCount} khoản thu`, icon: 'trendUp' }),
-    C.kpi({ label: 'Chi tiêu', value: C.money(tot.expense, { tone: 'neg' }), sub: `${tot.expenseCount} khoản chi (gồm lãi vay)`, icon: 'trendDown' }),
-    C.kpi({ label: 'Dòng tiền ròng', value: C.money(tot.net, { sign: true, tone: 'auto' }), sub: 'Thu nhập − Chi tiêu (không gồm chuyển khoản, gốc vay)', icon: 'swap' }),
-    C.kpi({ label: 'Tỷ lệ tiết kiệm', value: tot.savingsRate === null ? '—' : Util.fmtPct(tot.savingsRate), sub: tot.savingsRate === null ? 'Chưa có thu nhập trong kỳ' : `Mục tiêu ${st.settings.savingsRateTarget}%`, icon: 'coins', tone: tot.savingsRate === null ? '' : tot.savingsRate >= st.settings.savingsRateTarget ? 'green' : tot.savingsRate < 0 ? 'red' : 'amber' }),
-    C.kpi({ label: 'Chi tiêu so với ngân sách', value: bu.headline ? Util.fmtPct(bu.headline.pct, 0) : '—', sub: bu.headline ? `${Money.compact(bu.headline.spent)} / ${Money.compact(bu.headline.limit)}${bu.headline.scope === 'all' ? ` (${bu.all.short})` : ''} · ${DateUtil.monthLabel(bm)}` : `Chưa lập ngân sách ${DateUtil.monthLabel(bm)}`, icon: 'pie', tone: !bu.headline ? '' : bu.headline.pct > 100 ? 'red' : bu.headline.pct >= 80 ? 'amber' : 'green', extra: bu.headline ? h('div', { class: 'kpi-bar' }, C.progress(bu.headline.pct, bu.headline.pct > 100 ? 'red' : bu.headline.pct >= 80 ? 'amber' : 'green')) : null }),
-    C.kpi({ label: 'Quỹ dự phòng', value: rw ? `${rw.months.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng` : '—', sub: rw ? h('span', {}, `Thanh khoản ${Money.compact(rw.liquid)} / chi TB ${Money.compact(rw.avg)}/tháng`, rw.monthsWithDebt !== null ? h('span', { class: 'kpi-sub2' }, `gồm trả gốc vay: ${rw.monthsWithDebt.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng`) : null) : 'Cần ít nhất 1 tháng trọn vẹn có chi tiêu', icon: 'shield', tone: !rw ? '' : rw.months >= st.settings.emergencyTargetMonths ? 'green' : rw.months >= 3 ? 'amber' : 'red' })));
-
+  view.append(h('div', { class: 'kpi-grid' },
+    C.kpi({ featured: true, label: 'Kỳ này dư ra', value: C.money(tot.net, { sign: true, tone: 'auto' }), sub: `Tiền vào ${Money.compact(tot.income)} − tiền ra ${Money.compact(tot.expense)}`, icon: 'swap' }),
+    C.kpi({ label: 'Đã chi so với ngân sách', value: bu.headline ? Util.fmtPct(bu.headline.pct, 0) : '—', sub: bu.headline ? `${Money.compact(bu.headline.spent)} / ${Money.compact(bu.headline.limit)}${bu.headline.scope === 'all' ? ` (${bu.all.short})` : ''} · ${DateUtil.monthLabel(bm)}` : `Chưa lập ngân sách ${DateUtil.monthLabel(bm)}`, icon: 'pie', tone: !bu.headline ? '' : bu.headline.pct > 100 ? 'red' : bu.headline.pct >= 80 ? 'amber' : 'green', extra: bu.headline ? h('div', { class: 'kpi-bar' }, C.progress(bu.headline.pct, bu.headline.pct > 100 ? 'red' : bu.headline.pct >= 80 ? 'amber' : 'green')) : null }),
+    C.kpi({ label: 'Để dành được (% thu nhập)', value: tot.savingsRate === null ? '—' : Util.fmtPct(tot.savingsRate), sub: tot.savingsRate === null ? 'Chưa có thu nhập trong kỳ' : `Mục tiêu ${st.settings.savingsRateTarget}%`, icon: 'coins', tone: tot.savingsRate === null ? '' : tot.savingsRate >= st.settings.savingsRateTarget ? 'green' : tot.savingsRate < 0 ? 'red' : 'amber' }),
+    C.kpi({ label: 'Tiền dự phòng đủ sống', value: rw ? `${rw.months.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng` : '—', sub: rw ? h('span', {}, `Thanh khoản ${Money.compact(rw.liquid)} / chi TB ${Money.compact(rw.avg)}/tháng`, rw.monthsWithDebt !== null ? h('span', { class: 'kpi-sub2' }, `gồm trả gốc vay: ${rw.monthsWithDebt.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng`) : null) : 'Cần ít nhất 1 tháng trọn vẹn có chi tiêu', icon: 'shield', tone: !rw ? '' : rw.months >= st.settings.emergencyTargetMonths ? 'green' : rw.months >= 3 ? 'amber' : 'red' })));
+  // v1.17 — số liệu phụ gấp lại, nhớ trạng thái mở/đóng trong phiên
+  const more = h('details', { class: 'kpi-more' }, h('summary', {}, 'Xem thêm số liệu (tài sản ròng, tiền vào/ra, tổng nợ…) ▾'), h('div', { class: 'kpi-grid', style: { marginTop: '10px' } },
+    C.kpi({ label: 'Tài sản ròng (có − nợ)', value: C.money(cur.netWorth), sub: 'Tổng tài sản − Tổng nợ', icon: 'shield' }),
+    C.kpi({ label: 'Tiền đang có trong tài khoản', value: C.money(cur.cash), sub: `${st.accounts.filter(a => a.active).length} tài khoản đang dùng${cur.portfolio ? ' · chưa gồm cổ phiếu' : ''}`, icon: 'wallet' }),
+    C.kpi({ label: 'Tổng tài sản đang có', value: C.money(cur.totalAssets), sub: `Tiền ${Money.compact(cur.cash)}${cur.portfolio ? ` + cổ phiếu ${Money.compact(cur.portfolio)}` : ''} + tài sản khác ${Money.compact(cur.otherAssets - (cur.portfolio || 0))}`, icon: 'building' }),
+    C.kpi({ label: 'Tổng nợ còn phải trả', value: C.money(cur.liabilities), sub: `${st.debts.filter(d => (cur.debtBalances.get(d.id) || 0) > 0).length} khoản còn dư nợ`, icon: 'coins', tone: cur.liabilities > 0 ? 'red' : '' }),
+    C.kpi({ label: 'Tiền vào (thu nhập)', value: C.money(tot.income, { tone: 'pos' }), sub: `${tot.incomeCount} khoản thu`, icon: 'trendUp' }),
+    C.kpi({ label: 'Tiền ra (chi tiêu)', value: C.money(tot.expense, { tone: 'neg' }), sub: `${tot.expenseCount} khoản chi (gồm lãi vay)`, icon: 'trendDown' })));
+  if (App.ui.kpiMore) more.open = true; more.addEventListener('toggle', () => { App.ui.kpiMore = more.open; });
+  view.append(more);
   const grid = h('div', { class: 'grid-12', style: { marginTop: '16px' } });
   view.append(grid);
   const c1 = chartBox(), c2 = chartBox(180), c3 = chartBox(), c4 = h('div', { class: 'chart' }), c5 = chartBox(), c6 = chartBox(180);
