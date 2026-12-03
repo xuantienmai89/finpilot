@@ -677,7 +677,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1327,7 +1327,7 @@ const Defaults = {
   /** Giả định dự phóng 5 năm — mặc định không giả định tăng trưởng nào. */
   projection() { return { growth: {}, monthlyAdd: null, addLayer: '', rollover: false }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), valOtherW: null, updatedAt: '' };
   },
   state() {
     return {
@@ -1476,7 +1476,7 @@ const Model = {
     return { id: this.s(r.id, 120), accountId: this.s(r.accountId, 80), symbol: this.s(r.symbol, 10).toUpperCase(), qty: r.qty, avgCost: opt(r.avgCost), targetPct: tp, manualPrice: opt(r.manualPrice), manualPriceAt: this.ts(r.manualPriceAt), note: this.s(r.note, 200),
       fairValue: opt(r.fairValue), buyBelow: opt(r.buyBelow), valMethod: Portfolio.VAL_METHODS[r.valMethod] ? r.valMethod : '', valDate: DateUtil.isISO(r.valDate) ? r.valDate : '',
       layer: Layers.valid(r.layer) ? r.layer : '', valLink: typeof r.valLink === 'string' && /^https:\/\/[^\s"'<>]+$/i.test(r.valLink.trim()) ? r.valLink.trim().slice(0, 300) : '', valNote: this.s(r.valNote, 300), sector: this.s(r.sector, 60),
-      eps: Number.isSafeInteger(r.eps) && Math.abs(r.eps) <= 1e7 && r.eps !== 0 ? r.eps : null, ...this.income(r), ...this.tradeLog(r.trades),
+      eps: Number.isSafeInteger(r.eps) && Math.abs(r.eps) <= 1e7 && r.eps !== 0 ? r.eps : null, ...this.income(r), ...this.tradeLog(r.trades), ...this.quickInputs(r.qv),
       createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt) };
   },
   /** v1.13 — nhật ký lệnh có ngày của một mã: {id(ms), d, k:'b'|'s', q, p, f: phí+thuế, bq/bc: khối lượng & giá vốn trước lệnh}. Chỉ có khi đã ghi lệnh. */
@@ -1517,8 +1517,28 @@ const Model = {
     out.layerPlan = this.layerPlan(r.layerPlan);
     out.principles = this.principles(r.principles);
     out.projection = this.projection(r.projection);
+    out.valOtherW = this.valWeights(r.valOtherW);
     out.updatedAt = this.ts(r.updatedAt);
     return out;
+  },
+  /** v1.19 — trọng số P/B · P/E · DDM cho nhóm "doanh nghiệp khác" của Định giá nhanh (bạn tự đặt; tổng 100). */
+  valWeights(w) {
+    if (!Util.isObj(w)) return null;
+    const out = {}; for (const k of ['pb', 'pe', 'ddm']) { const v = w[k]; if (!(Number.isInteger(v) && v >= 0 && v <= 100)) return null; out[k] = v; }
+    return out.pb + out.pe + out.ddm === 100 ? out : null;
+  },
+  /** v1.19 — đầu vào Định giá nhanh bạn đã sửa cho một mã (chỉ lưu ô bạn nhập; ô trống = số tự động). */
+  quickInputs(q) {
+    if (!Util.isObj(q)) return {};
+    const out = {}; const num = (k, lo, hi, dp) => { const v = q[k]; if (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi) out[k] = Math.round(v * 10 ** dp) / 10 ** dp; };
+    if (['bank', 'utility', 'other', 'sotp'].includes(q.tpl)) out.tpl = q.tpl;
+    num('eps', -1e7, 1e7, 0); num('epsF', -1e7, 1e7, 0); num('bvps', 1, 1e7, 0); num('dps', 0, 1e7, 0);
+    num('roe', -100, 200, 2); num('coe', 0.5, 50, 2); num('g', -20, 30, 2); num('pe', 0.5, 100, 2); num('g1', -50, 100, 2);
+    if (['A', 'B', 'C'].includes(q.grade)) out.grade = q.grade;
+    if (Util.isObj(q.chk)) { const c = {}; let n = 0; for (const [k, v] of Object.entries(q.chk)) { if (n >= 30) break; if (/^[a-zA-Z]{2,20}$/.test(k) && ['ok', 'fail', 'warn'].includes(v)) { c[k] = v; n++; } } if (n) out.chk = c; }
+    const keys = Object.keys(out); if (!keys.length) return {};
+    out.at = this.ts(q.at);
+    return { qv: out };
   },
   projection(p) {
     const out = Defaults.projection(); if (!Util.isObj(p)) return out;
@@ -2866,6 +2886,41 @@ const Portfolio = {
       items.push(it);
     });
     return { items, errors };
+  },
+  /**
+   * v1.19 — nội dung tệp dinh-gia-orion-val.json (schema orion-val/1) do Orion Pro ghi trong dự án ĐỊNH GIÁ CỔ PHIẾU
+   * → cùng dạng parseValLines (+ valNote). Trả null khi văn bản không phải JSON (để dùng cách dán theo dòng).
+   */
+  parseOrionVal(text, today) {
+    const s = String(text || '').trim(); if (!/^[[{]/.test(s)) return null;
+    const bad = msg => ({ items: [], errors: [{ line: 1, text: s.slice(0, 50), msg }], orion: true });
+    let o; try { o = JSON.parse(s); } catch (e) { return bad('JSON không hợp lệ — hãy dán nguyên nội dung tệp'); }
+    const recs = Array.isArray(o) ? o : Util.isObj(o) && Array.isArray(o.ban_ghi) ? o.ban_ghi : Util.isObj(o) && o.ma ? [o] : null;
+    if (!recs) return bad('Không thấy danh sách "ban_ghi" (schema orion-val/1)');
+    const price = v => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v < 1000 ? v * 1000 : v) : typeof v === 'string' ? this.parsePrice(v) : null);
+    const items = [], errors = [];
+    recs.slice(0, 300).forEach((r, i) => {
+      const err = msg => errors.push({ line: i + 1, text: Util.isObj(r) ? String(r.ma || '?').slice(0, 12) : '?', msg });
+      if (!Util.isObj(r)) return err('Bản ghi không hợp lệ');
+      const sym = String(r.ma || '').trim().toUpperCase();
+      if (!this.SYM_RE.test(sym)) return err('Mã chứng khoán không hợp lệ');
+      const fair = price(r.co_so);
+      if (!Number.isSafeInteger(fair) || fair <= 0) return err('Thiếu giá trị cơ sở (co_so)');
+      const buy = r.vung_mua === null || r.vung_mua === undefined || r.vung_mua === '' ? null : price(r.vung_mua);
+      if (buy !== null && !(Number.isSafeInteger(buy) && buy > 0)) return err('Vùng mua (vung_mua) không hợp lệ');
+      if (buy !== null && buy > fair) return err('Vùng mua phải ≤ giá trị cơ sở');
+      const d = typeof r.ngay === 'string' && DateUtil.isISO(r.ngay.slice(0, 10)) ? r.ngay.slice(0, 10) : null;
+      if (!d) return err('Thiếu ngày định giá (ngay, YYYY-MM-DD)');
+      if (d > today) return err('Ngày định giá ở tương lai');
+      const vz = Array.isArray(r.vung) && r.vung.length === 2 ? r.vung.map(price) : null;
+      const stars = Number.isFinite(r.sao) ? Math.max(0, Math.min(5, Math.round(r.sao))) : null;
+      const flags = Number.isFinite(r.co_do) ? `${r.co_do} cờ đỏ` : typeof r.co_do === 'string' && r.co_do.trim() ? `cờ đỏ ${r.co_do.trim().slice(0, 20)}` : '';
+      const note = ['Orion' + (typeof r.hang === 'string' && r.hang.trim() ? ` hạng ${r.hang.trim().slice(0, 3)}` : '') + (stars !== null ? ` ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}` : ''),
+        r.ky_bctc ? `BCTC ${String(r.ky_bctc).slice(0, 12)}` : '', vz && vz.every(v => Number.isSafeInteger(v) && v > 0) ? `vùng ${Money.num(vz[0])}–${Money.num(vz[1])}` : '',
+        flags, typeof r.luan_diem === 'string' ? r.luan_diem.trim() : ''].filter(Boolean).join(' · ');
+      items.push({ symbol: sym, fairValue: fair, buyBelow: buy, valDate: d, valMethod: '', valLink: '', valNote: note.slice(0, 300), line: i + 1, orion: true });
+    });
+    return { items, errors, orion: true, asof: Util.isObj(o) && typeof o.cap_nhat === 'string' ? o.cap_nhat.slice(0, 10) : '' };
   },
   /** Lệch tỷ trọng theo quy tắc 5/25: ngưỡng = min(5 điểm %, 25% của tỷ trọng mục tiêu). */
   drift(rows) {
@@ -4234,13 +4289,264 @@ const DivData = (() => {
     const n = pattern.length;
     return { events: out, runRate: Math.round(x.dps * cur), dps: x.dps, freq: n >= 4 ? 'quarterly' : n >= 2 ? 'semiannual' : 'annual', start: (out.find(e => e.date >= today) || {}).date || '' };
   }
+  /** v1.19 — cổ tức tiền theo NĂM TÀI CHÍNH: { map: {năm: đ/cp}, dps } (cho Định giá nhanh). */
+  function fyMap(sym) {
+    const x = data && data.t[sym]; if (!x || !x.dv.length) return null;
+    const map = {};
+    for (const [, fy, ps] of x.dv) { const y = Number(fy); if (Number.isInteger(y) && y > 1990 && y < 2200) map[y] = (map[y] || 0) + ps; }
+    return Object.keys(map).length ? { map, dps: x.dps } : null;
+  }
   return {
-    load, forSym, events,
+    load, forSym, events, fyMap,
     get version() { return version; },
     status() { return { ok: !!data, asof: data ? data.asof : '', generatedAt: data ? data.generatedAt : '', source: data ? data.source : '', count: data ? Object.keys(data.t).length : 0, fetchedAt, error: lastError, online: /^https?:$/.test(location.protocol) }; },
     has(sym) { return !!(data && data.t[sym]); }
   };
 })();
+
+/* ==========================================================================
+   SỐ LIỆU CƠ BẢN (v1.19) — data/co-ban.json (TCBS, công khai) tải cùng nơi đặt app,
+   giống data/co-tuc.json. Không gửi dữ liệu nào đi. Dùng cho "Định giá nhanh".
+   ========================================================================== */
+const FundData = (() => {
+  const URL = 'data/co-ban.json', LS = 'finpilot.coban.v1';
+  let data = null, version = 0, loading = null, lastError = null, fetchedAt = null;
+  const valid = o => Util.isObj(o) && o.format === 'finpilot-coban-data' && Util.isObj(o.t);
+  const N = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  function clean(o) {
+    const t = {};
+    for (const [k, x] of Object.entries(o.t)) {
+      const sym = String(k).toUpperCase(); if (!Portfolio.SYM_RE.test(sym) || !Util.isObj(x)) continue;
+      const y = (Array.isArray(x.y) ? x.y : []).filter(r => Util.isObj(r) && Number.isInteger(r.y)).slice(-6).map(r => ({ y: r.y, eps: N(r.eps), bvps: N(r.bvps), roe: N(r.roe), pe: N(r.pe), pb: N(r.pb), ni: N(r.ni), op: N(r.op), pt: N(r.pt), cfo: N(r.cfo), dso: N(r.dso), de: N(r.de), npl: N(r.npl), llr: N(r.llr), nim: N(r.nim) }));
+      const q = (Array.isArray(x.q) ? x.q : []).filter(r => Util.isObj(r) && /^\d{4}Q[1-4]$/.test(r.p)).slice(-8).map(r => ({ p: r.p, rev: N(r.rev), ni: N(r.ni), revG: N(r.revG), niG: N(r.niG), op: N(r.op), pt: N(r.pt) }));
+      const n = Util.isObj(x.now) ? x.now : {};
+      t[sym] = { n: typeof x.n === 'string' ? x.n.slice(0, 80) : sym, ind: typeof x.ind === 'string' ? x.ind.slice(0, 80) : '', bank: x.bank === true, ff: N(x.ff), sh: N(x.sh), y, q,
+        now: { eps: N(n.eps), bvps: N(n.bvps), roe: N(n.roe), pe: N(n.pe), pb: N(n.pb), de: N(n.de), debitda: N(n.debitda), dso: N(n.dso), icr: N(n.icr), dy: N(n.dy), cap: N(n.cap), npl: N(n.npl), llr: N(n.llr) } };
+    }
+    return { asof: typeof o.asof === 'string' ? o.asof.slice(0, 80) : '', generatedAt: typeof o.generatedAt === 'string' ? o.generatedAt : '', t };
+  }
+  try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && valid(c.data)) { data = clean(c.data); fetchedAt = c.at || null; version = 1; } } catch (e) {}
+  async function load() {
+    if (loading) return loading;
+    if (!/^https?:$/.test(location.protocol)) return false;
+    loading = (async () => {
+      try {
+        const r = await fetch(URL, { cache: 'no-cache', credentials: 'omit' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const o = await r.json(); if (!valid(o)) throw new Error('Tệp số liệu cơ bản không đúng định dạng.');
+        const next = clean(o); const changed = JSON.stringify(next) !== JSON.stringify(data);
+        data = next; fetchedAt = Util.nowISO(); lastError = null;
+        try { localStorage.setItem(LS, JSON.stringify({ data: o, at: fetchedAt })); } catch (e) {}
+        if (changed) version++;
+        return changed;
+      } catch (e) { lastError = e.message; return false; } finally { loading = null; }
+    })();
+    return loading;
+  }
+  return {
+    load,
+    get version() { return version; },
+    get(sym) { return data && data.t[sym] || null; },
+    status() { return { ok: !!data, asof: data ? data.asof : '', count: data ? Object.keys(data.t).length : 0, fetchedAt, error: lastError, online: /^https?:$/.test(location.protocol) }; },
+    /** Cho kiểm thử: nạp thẳng dữ liệu (không lưu). */
+    _set(o) { if (valid(o)) { data = clean(o); version++; } }
+  };
+})();
+
+/* ==========================================================================
+   ĐỊNH GIÁ NHANH (v1.19) — theo chuẩn định giá của người dùng:
+   · báo cáo Orion "Định giá ACB · TMP · TBC" (17/10/2026): ngân hàng P/B‑ROE 55 · P/E dự phóng 30 · DDM 15
+     (COE 14%, g 6%); tiện ích P/B 30 · P/E bình quân chu kỳ 30 · DDM Gordon 40 (COE 12%, g 2%, P/E 9,5x);
+     biên an toàn (MOS) ≥ 20%;
+   · skill Orion Pro: hạng chất lượng A/B/C → MOS 15/20/30%; 10 cờ đỏ, phủ quyết khi ≥ 2/3 cờ trọng yếu;
+     phán quyết theo upside (≥ +15% / −5…+15% / < −5%); mặc định P/E 11x, DDM COE 13%, g 8%×5 năm, g∞ 4%;
+   · artifact Cổ phiếu cổ tức: kỳ có khoản bất thường thay bằng 80% LN hoạt động; vùng "sát vùng mua" ≤ 5%.
+   Chỉ để ĐỐI CHIẾU — định giá Orion đã lưu là số chính. Không bao giờ phát tín hiệu bán.
+   ========================================================================== */
+const QuickVal = {
+  TPL: {
+    bank: { label: 'Ngân hàng', short: 'Ngân hàng 55/30/15', w: { pb: 55, pe: 30, ddm: 15 }, coe: 14, g: 6, pe: 8.5, ddm: 'two', g1: 10, n: 5, grid: 'roe',
+      how: 'P/B hợp lý từ ROE: 1 + (ROE − COE)/(COE − g) × BVPS · P/E dự phóng × EPS 12 tháng tới · DDM 2 giai đoạn' },
+    utility: { label: 'Tiện ích / thủy điện', short: 'Tiện ích 30/30/40', w: { pb: 30, pe: 30, ddm: 40 }, coe: 12, g: 2, pe: 9.5, ddm: 'gordon', grid: 'pe',
+      how: 'P/B hợp lý (ROE − g)/(COE − g) × BVPS · P/E bình quân chu kỳ × EPS chu kỳ · DDM Gordon: cổ tức bền vững/(COE − g)' },
+    other: { label: 'Doanh nghiệp khác', short: 'Doanh nghiệp khác (trọng số bạn đặt)', w: null, coe: 13, g: 4, pe: 11, ddm: 'two', g1: 8, n: 5, grid: 'pe',
+      how: 'Tham số mặc định theo Orion Pro (P/E 11x EPS chu kỳ; DDM COE 13%, cổ tức tăng 8%/năm × 5 năm, sau đó 4%). Trọng số do bạn đặt một lần.' },
+    sotp: { label: 'Đa mảng (SOTP)', short: 'Đa mảng — dùng Orion Pro', none: true,
+      how: 'Doanh nghiệp nhiều mảng (holding, thủy điện + điện mặt trời + vốn góp…): định giá tổng các phần bằng Orion Pro. FinPilot không tự tính.' }
+  },
+  MOS: { A: 15, B: 20, C: 30 },
+  MOS_DEFAULT: 20,
+  IND_VI: { 'Banks': 'Ngân hàng', 'Utilities': 'Tiện ích (điện, nước, khí)', 'Real Estate': 'Bất động sản', 'Financial Services': 'Dịch vụ tài chính', 'Insurance': 'Bảo hiểm',
+    'Basic Resources': 'Tài nguyên cơ bản', 'Chemicals': 'Hóa chất', 'Construction & Materials': 'Xây dựng & vật liệu', 'Industrial Goods & Services': 'Hàng & dịch vụ công nghiệp',
+    'Automobiles & Parts': 'Ô tô & phụ tùng', 'Food & Beverage': 'Thực phẩm & đồ uống', 'Personal & Household Goods': 'Hàng cá nhân & gia dụng', 'Health Care': 'Y tế',
+    'Retail': 'Bán lẻ', 'Media': 'Truyền thông', 'Travel & Leisure': 'Du lịch & giải trí', 'Telecommunications': 'Viễn thông', 'Technology': 'Công nghệ', 'Oil & Gas': 'Dầu khí' },
+  indVi(s) { return this.IND_VI[s] || s || ''; },
+  QUALITY: [
+    ['giamSat', 'Giám sát kép', 'Quỹ ngoại ≥ 5% hoặc có vốn Nhà nước/cổ đông chiến lược giám sát'],
+    ['donGian', 'Đơn giản & nhàm chán', 'Ngành cốt lõi đơn giản, dễ hiểu'],
+    ['tangTruong', 'Tăng trưởng theo quý', 'Doanh thu và LN cùng tăng so cùng kỳ ≥ 3/4 quý gần nhất'],
+    ['khoThoc', 'Kho thóc phình to', 'LNST chưa phân phối + quỹ ĐTPT > 100% vốn điều lệ và tiền ≥ 30% kho thóc'],
+    ['trungThanh', 'Trung thành cốt lõi', 'Không rời ngành cốt lõi']
+  ],
+  FLAGS: [
+    ['phaiThu', 'Phải thu khách hàng', true], ['cfo', 'Dòng tiền KD so với LN', true], ['no', 'Đòn bẩy nợ', true],
+    ['theChap', 'Cổ đông lớn cầm cố cổ phiếu', false], ['kiemToan', 'Ý kiến kiểm toán', false], ['lienQuan', 'Giao dịch bên liên quan', false],
+    ['tonKho', 'Hàng tồn kho', false], ['dotBien', 'Thu nhập tài chính/đột biến', false], ['phaLoang', 'Pha loãng cổ phiếu', false], ['coTuc', 'Cổ tức', false]
+  ],
+  get CHECK_KEYS() { return this.QUALITY.map(q => q[0]).concat(this.FLAGS.map(f => f[0])); },
+  /** Kỳ có khoản bất thường: |LNTT − LN hoạt động| ≥ max(10 tỷ, 50% |LN hoạt động|). */
+  oneOff(op, pt) { return Number.isFinite(op) && Number.isFinite(pt) && Math.abs(pt - op) >= Math.max(10, 0.5 * Math.abs(op)); },
+  /** EPS 5 năm tài chính gần nhất; năm có khoản bất thường thay bằng 80% LN hoạt động. */
+  epsYears(f) {
+    return (f.y || []).slice(-5).map(r => {
+      const flag = !f.bank && this.oneOff(r.op, r.pt);
+      const core = flag && f.sh > 0 ? Math.round(0.8 * r.op / f.sh * 1000) : r.eps;
+      return { y: r.y, eps: r.eps, core, flag };
+    }).filter(r => Number.isFinite(r.core));
+  },
+  /** Cổ tức tiền theo năm tài chính (data/co-tuc.json). */
+  divInfo(sym, today) {
+    const d = DivData.fyMap ? DivData.fyMap(sym) : null; if (!d) return null;
+    const cy = Number(today.slice(0, 4));
+    const years = Object.keys(d.map).map(Number).filter(y => y <= cy - 1).sort((a, b) => b - a);
+    const last3 = years.slice(0, 3).map(y => d.map[y]);
+    return { map: d.map, dps: d.dps, avg3: last3.length ? Math.round(Util.sum(last3, v => v) / last3.length / 100) * 100 : null, years };
+  },
+  detect(f, hd) {
+    if (hd && hd.qv && this.TPL[hd.qv.tpl]) return hd.qv.tpl;
+    if (hd && hd.valMethod === 'sotp') return 'sotp';
+    if (f && f.bank) return 'bank';
+    if (f && /utilit/i.test(f.ind || '')) return 'utility';
+    return 'other';
+  },
+  /** Đầu vào tự động từ số liệu. */
+  auto(sym, f, today) {
+    const ys = this.epsYears(f);
+    const epsCyc = ys.length ? Math.round(Util.sum(ys, r => r.core) / ys.length) : null;
+    const lastY = f.y.length ? f.y[f.y.length - 1] : {};
+    const bvps = f.now.bvps || lastY.bvps || null;
+    const div = this.divInfo(sym, today);
+    const pct = x => (Number.isFinite(x) ? Math.round(x * 1000) / 10 : null);
+    return { bvps, epsTTM: f.now.eps, epsCyc, ys, roeCyc: epsCyc && bvps ? pct(epsCyc / bvps) : null, roeTTM: pct(f.now.roe), dpsAvg3: div ? div.avg3 : null, dpsLast: div ? div.dps : null, div };
+  },
+  /** Gộp: mặc định của mẫu ← tự động ← số bạn sửa (qv). */
+  inputs(tpl, a, qv, otherW) {
+    const T = this.TPL[tpl]; const o = qv || {}; const bank = tpl === 'bank';
+    const pick = (k, d) => (Number.isFinite(o[k]) ? o[k] : d);
+    const own = k => Number.isFinite(o[k]);
+    const bvps = pick('bvps', a.bvps), eps = pick('eps', a.epsCyc);
+    // ROE bền vững mặc định: ngân hàng = ROE 4 quý; DN khác = EPS chu kỳ ÷ BVPS (theo đúng số đang dùng, kể cả số bạn sửa).
+    const roeDef = bank ? a.roeTTM : Number.isFinite(eps) && bvps > 0 ? Math.round(eps / bvps * 1000) / 10 : null;
+    const inp = { tpl, bvps, eps, epsF: pick('epsF', a.epsTTM), roe: pick('roe', roeDef), dps: pick('dps', bank ? a.dpsLast : a.dpsAvg3),
+      coe: pick('coe', T.coe), g: pick('g', T.g), pe: pick('pe', T.pe), g1: pick('g1', T.g1 || 0), n: T.n || 5, w: T.w || otherW || null };
+    inp.own = {}; for (const k of ['bvps', 'eps', 'epsF', 'roe', 'dps', 'coe', 'g', 'pe', 'g1']) inp.own[k] = own(k);
+    return inp;
+  },
+  /** Giá trị từng phương pháp và giá trị cơ sở (đ/cp). */
+  value(inp) {
+    const T = this.TPL[inp.tpl]; const coe = inp.coe / 100, g = inp.g / 100, g1 = inp.g1 / 100, roe = inp.roe / 100;
+    const r = { pbx: null, pb: null, pe: null, ddm: null, base: null, missing: [], noW: false };
+    if (T.none) return r;
+    if (coe > g && Number.isFinite(roe)) { r.pbx = (roe - g) / (coe - g); if (inp.bvps > 0) r.pb = r.pbx * inp.bvps; }
+    const e = inp.tpl === 'bank' ? inp.epsF : inp.eps;
+    if (Number.isFinite(e) && inp.pe > 0) r.pe = inp.pe * e;
+    if (coe > g && Number.isFinite(inp.dps) && inp.dps >= 0) {
+      if (T.ddm === 'gordon') r.ddm = inp.dps / (coe - g);
+      else { let d = inp.dps, pv = 0; for (let t = 1; t <= inp.n; t++) { if (t > 1) d *= 1 + g1; pv += d / Math.pow(1 + coe, t); } r.ddm = pv + d * (1 + g) / (coe - g) / Math.pow(1 + coe, inp.n); }
+    }
+    const w = inp.w; if (!w) { r.noW = true; return r; }
+    let sw = 0, sv = 0;
+    for (const k of ['pb', 'pe', 'ddm']) { const wk = w[k] || 0; if (!wk) continue; if (r[k] === null) r.missing.push(k); else { sw += wk; sv += wk * r[k]; } }
+    if (!r.missing.length && sw > 0) r.base = sv / sw;
+    return r;
+  },
+  /** Bảng độ nhạy 3×3 như báo cáo Orion: COE × ROE (ngân hàng) hoặc COE × P/E. */
+  grid(inp) {
+    const T = this.TPL[inp.tpl]; if (T.none) return null;
+    const rows = [inp.coe - 1, inp.coe, inp.coe + 1]; const byRoe = T.grid === 'roe';
+    const cols = byRoe ? [inp.roe - 1, inp.roe, inp.roe + 1] : [inp.pe - 1, inp.pe, inp.pe + 1];
+    const cells = rows.map(c => cols.map(x => this.value({ ...inp, coe: c, ...(byRoe ? { roe: x } : { pe: x }) }).base));
+    const all = cells.flat().filter(Number.isFinite);
+    return { rows, cols, byRoe, cells, lo: all.length ? Math.min(...all) : null, hi: all.length ? Math.max(...all) : null };
+  },
+  /** Chấm chất lượng (5 tiêu chí) và 10 cờ đỏ. ok | warn | fail | '' (chưa đánh giá) | 'na'. */
+  checks(sym, f, today, qv) {
+    const chk = (qv && qv.chk) || {}; const out = { q: {}, f: {}, auto: {}, note: {} };
+    const set = (grp, k, autoV, note) => { out.auto[k] = autoV; if (note) out.note[k] = note; out[grp][k] = chk[k] || autoV || ''; };
+    if (f.bank) {
+      for (const [k] of this.QUALITY) out.q[k] = 'na';
+      for (const [k] of this.FLAGS) out.f[k] = 'na';
+    } else {
+      set('q', 'giamSat', f.ff !== null && f.ff >= 5 ? 'ok' : '', f.ff !== null ? `Nước ngoài sở hữu ${String(f.ff).replace('.', ',')}%` : '');
+      set('q', 'donGian', '');
+      const q4 = f.q.slice(-4); const up = q4.filter(r => r.revG > 0 && r.niG > 0).length;
+      set('q', 'tangTruong', q4.length === 4 ? (up >= 3 ? 'ok' : 'fail') : '', q4.length ? `${up}/${q4.length} quý gần nhất DT và LN cùng tăng` : '');
+      set('q', 'khoThoc', '');
+      set('q', 'trungThanh', '');
+      const y5 = f.y.slice(-5); const last = f.y[f.y.length - 1] || {};
+      const prev = f.y.length > 1 ? f.y[f.y.length - 2] : null;
+      const dsoOk = x => Number.isFinite(x) && x >= 0;
+      set('f', 'phaiThu', '', dsoOk(f.now.dso) ? `Số ngày phải thu ${Math.round(f.now.dso)}${prev && dsoOk(last.dso) && dsoOk(prev.dso) ? ` (cuối ${last.y}: ${Math.round(last.dso)}; cuối ${prev.y}: ${Math.round(prev.dso)})` : ''} — bạn so với tốc độ tăng doanh thu` : '');
+      const cf = y5.filter(r => Number.isFinite(r.cfo) && Number.isFinite(r.ni)); const sc = Util.sum(cf, r => r.cfo), sn = Util.sum(cf, r => r.ni);
+      const ratio = cf.length >= 3 && sn > 0 ? sc / sn : null;
+      set('f', 'cfo', ratio === null ? '' : ratio >= 0.5 ? 'ok' : 'fail', ratio === null ? '' : `Dòng tiền KD/LN ${cf.length} năm: ${ratio.toFixed(2).replace('.', ',')} lần (ngưỡng 0,5)`);
+      const de = f.now.debitda;
+      set('f', 'no', de === null ? '' : de <= 3 ? 'ok' : 'fail', de === null ? '' : `Nợ/EBITDA ${String(de).replace('.', ',')} lần (ngưỡng 3)${Number.isFinite(f.now.de) ? ` · nợ phải trả/VCSH ${String(f.now.de).replace('.', ',')} lần` : ''}`);
+      for (const k of ['theChap', 'kiemToan', 'lienQuan', 'tonKho', 'phaLoang']) set('f', k, '');
+      const odd = f.q.slice(-4).filter(r => this.oneOff(r.op, r.pt));
+      set('f', 'dotBien', f.q.length ? (odd.length ? 'fail' : 'ok') : '', odd.length ? `Có khoản bất thường: ${odd.map(r => `Q${r.p.slice(5)}/${r.p.slice(0, 4)} (LNTT ${r.pt} so với LN hoạt động ${r.op} tỷ)`).join('; ')}` : (f.q.length ? 'Không thấy khoản bất thường trong 4 quý' : ''));
+      const div = this.divInfo(sym, today); let dv = '', dn = '';
+      if (div && div.years.length >= 2) {
+        const [ly, ...pr] = div.years; const prior = pr.slice(0, 3).map(y => div.map[y]).sort((a, b) => a - b);
+        const med = prior.length ? (prior.length % 2 ? prior[(prior.length - 1) >> 1] : (prior[prior.length / 2 - 1] + prior[prior.length / 2]) / 2) : null;
+        if (med) {
+          const ratioD = div.map[ly] / med; const niUp = Number.isFinite(last.ni) && prev && Number.isFinite(prev.ni) && last.ni >= prev.ni;
+          dv = ratioD > 0.7 ? 'ok' : (niUp && ratioD >= 0.5 ? 'warn' : 'fail');
+          dn = `Cổ tức tiền năm ${ly}: ${Money.num(div.map[ly])} đ so với trung vị ${pr.slice(0, 3).join(', ')}: ${Money.num(Math.round(med))} đ${dv === 'warn' ? ' — giảm nhưng LN vẫn tăng: bình thường hóa chi trả' : ''}`;
+        }
+      }
+      set('f', 'coTuc', dv, dn);
+    }
+    const qk = this.QUALITY.map(q => q[0]);
+    const assessed = qk.every(k => out.q[k] === 'ok' || out.q[k] === 'fail');
+    out.stars = qk.filter(k => out.q[k] === 'ok').length;
+    out.autoGrade = !f.bank && assessed ? (out.stars >= 4 ? 'A' : out.stars >= 2 ? 'B' : 'C') : null;
+    out.grade = (qv && qv.grade) || out.autoGrade;
+    out.mos = out.grade ? this.MOS[out.grade] : this.MOS_DEFAULT;
+    out.hardFails = this.FLAGS.filter(([k, , hard]) => hard && out.f[k] === 'fail').length;
+    out.veto = out.hardFails >= 2;
+    out.fails = this.FLAGS.filter(([k]) => out.f[k] === 'fail').map(([, l]) => l);
+    out.unknown = this.FLAGS.filter(([k]) => out.f[k] === '').length + qk.filter(k => out.q[k] === '').length;
+    return out;
+  },
+  /** Kỳ BCTC mới nhất đã tới hạn công bố (cuối quý + 45 ngày) → 'YYYYQn'. */
+  dueQuarter(today) {
+    const [y] = DateUtil.ymd(today); let best = '';
+    for (const yy of [y - 1, y]) [[3, 31, 1], [6, 30, 2], [9, 30, 3], [12, 31, 4]].forEach(([m, d, q]) => { if (DateUtil.addDays(DateUtil.make(yy, m, d), 45) <= today) { const k = `${yy}Q${q}`; if (k > best) best = k; } });
+    return best;
+  },
+  /** Toàn bộ kết quả cho một mã. price: giá thị trường (đ) hoặc null. */
+  run(st, sym, price, today = DateUtil.today()) {
+    const f = FundData.get(sym); if (!f) return null;
+    const hd = (st.holdings || []).find(x => x.symbol === sym && x.qv) || (st.holdings || []).find(x => x.symbol === sym) || null;
+    const qv = hd && hd.qv || null;
+    const tpl = this.detect(f, hd);
+    const a = this.auto(sym, f, today);
+    const inp = this.inputs(tpl, a, qv, st.settings && st.settings.valOtherW);
+    const v = this.value(inp); const gr = this.grid(inp); const ck = this.checks(sym, f, today, qv);
+    const base = v.base !== null ? Math.round(v.base / 100) * 100 : null;
+    const buy = base !== null ? Math.round(base * (1 - ck.mos / 100) / 100) * 100 : null;
+    const p = Number.isFinite(price) && price > 0 ? price : null;
+    const upside = base !== null && p ? base / p - 1 : null;
+    const verdict = upside === null ? null : upside >= 0.15 ? ['Khả quan', 'green'] : upside >= -0.05 ? ['Trung lập', 'amber'] : ['Kém khả quan', 'red'];
+    const zone = buy === null || !p ? null : ck.veto ? ['Phủ quyết: ≥ 2/3 cờ đỏ trọng yếu', 'red'] : p <= buy ? ['Trong vùng mua', 'green'] : p <= buy * 1.05 ? ['Sát vùng mua (≤ 5%)', 'amber'] : ['Chờ giá', ''];
+    const lastQ = f.q.length ? f.q[f.q.length - 1].p : '';
+    const due = this.dueQuarter(today); const stale = !!(lastQ && due && lastQ < due);
+    const saved = hd && hd.fairValue ? { fair: hd.fairValue, buy: hd.buyBelow, date: hd.valDate, method: hd.valMethod, note: hd.valNote || '' } : null;
+    const diff = saved && base !== null ? base / saved.fair - 1 : null;
+    return { sym, f, hd, qv, tpl, a, inp, v, grid: gr, ck, base, buy, price: p, upside, verdict, zone, lastQ, due, stale, saved, diff };
+  }
+};
 
 const LayerData = {
   reserveAccounts(st) {
@@ -7290,9 +7596,13 @@ Pages.syncGuide = function () {
       h('p', { class: 'muted' }, 'Lưu ý: Google xếp phương thức đăng nhập "chuyển trang" (implicit flow) vào nhóm hỗ trợ kế thừa; nếu sau này Google ngừng hỗ trợ, hãy chuyển sang "Cửa sổ Google Identity Services". Phiên đăng nhập kéo dài khoảng 1 giờ; ứng dụng tự gia hạn khi mở lại.')));
   return d;
 };
-Pages.copy = async function (text) {
-  try { await navigator.clipboard.writeText(text); Toast.show('Đã sao chép', { type: 'success' }); }
-  catch (e) { Modal.alert({ title: 'Sao chép thủ công', message: text }); }
+Pages.copy = async function (text, okMsg) {
+  try { await navigator.clipboard.writeText(text); Toast.show(okMsg || 'Đã sao chép', { type: 'success' }); }
+  catch (e) {
+    const ta = h('textarea', { rows: 4, readonly: true, 'aria-label': 'Nội dung để chép', style: { width: '100%' } }); ta.value = text;
+    const m = Modal.open({ title: 'Sao chép thủ công', size: 'sm', body: h('div', {}, h('p', { class: 'small', text: 'Trình duyệt chặn chép tự động. Bôi đen ô dưới rồi chép (Ctrl/⌘+C).' }), ta), footer: [h('button', { class: 'btn btn-primary', type: 'button', onclick: () => m.close() }, 'Xong')] });
+    setTimeout(() => { ta.focus(); ta.select(); }, 50);
+  }
 };
 Pages.exportBackup = async function (picker) {
   const json = JSON.stringify(ImportExport.buildBackup(App.state), null, 1);
@@ -8025,7 +8335,7 @@ Pages.portfolio = function (view) {
         h('td', { class: 'num', dataset: { label: 'Lãi/lỗ' } }, r.pnl === null ? '—' : C.money(r.pnl, { sign: true, tone: 'auto' })),
         anyTarget ? h('td', { class: 'num', dataset: { label: 'Tỷ trọng' } }, `${Util.fmtPct(d.actual, 1)}${d.target !== null ? ' / ' + Util.fmtPct(d.target, 1) : ''}`, d.flag && allFresh ? h('div', { class: 'tiny warn-text', text: `lệch ${d.diff > 0 ? '+' : ''}${d.diff.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm %` }) : null) : null,
         anyVal ? h('td', { class: 'num', dataset: { label: 'Định giá của bạn' } }, Pages.valCell(r)) : null,
-        h('td', { class: 'actions' }, Pages.holdAct('plus', 'Ghi lệnh mua', 'Mua', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'buy' })), r.holding.qty > 0 ? Pages.holdAct('trendDown', 'Ghi lệnh bán', 'Bán', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'sell' })) : null, Pages.holdAct('book', 'Ghi quyết định cho mã này', 'Lý do', () => Pages.decisionForm({ symbol: r.holding.symbol })), Pages.holdAct('edit', 'Sửa', 'Sửa', () => Pages.holdingEdit(r.holding)), Pages.holdAct('trash', 'Xóa', 'Xóa', () => Pages.holdingDelete(r.holding), 'danger')));
+        h('td', { class: 'actions' }, Pages.holdAct('plus', 'Ghi lệnh mua', 'Mua', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'buy' })), r.holding.qty > 0 ? Pages.holdAct('trendDown', 'Ghi lệnh bán', 'Bán', () => Pages.tradeForm({ accountId: r.holding.accountId, symbol: r.holding.symbol, side: 'sell' })) : null, Pages.holdAct('book', 'Ghi quyết định cho mã này', 'Lý do', () => Pages.decisionForm({ symbol: r.holding.symbol })), Pages.holdAct('target', 'Định giá nhanh theo chuẩn của bạn', 'Định giá', () => Pages.quickVal(r.holding.symbol)), Pages.holdAct('edit', 'Sửa', 'Sửa', () => Pages.holdingEdit(r.holding)), Pages.holdAct('trash', 'Xóa', 'Xóa', () => Pages.holdingDelete(r.holding), 'danger')));
     })))), { sub: 'Giá chỉ mang tính tham khảo, từ nguồn công khai không chính thức (có thể trễ/sai). Không phải khuyến nghị đầu tư.' + (anyVal ? ' Cột "Định giá của bạn" là số do chính bạn nhập — FinPilot không tự định giá và không khuyến nghị mua/bán.' : '') }));
   view.append(h('div', { class: 'mt-16' }, Pages.divSyncCard(st)));
   view.append(h('div', { class: 'mt-16' }, Pages.sectorCard(st)));
@@ -8161,7 +8471,7 @@ Pages.eyLine = function (r) {
 };
 Pages.valCell = function (r) {
   const v = r.val;
-  if (!v) return h('div', { class: 'val-cell' }, Pages.eyLine(r), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => Pages.holdingEdit(r.holding) }, 'Thêm định giá'));
+  if (!v) return h('div', { class: 'val-cell' }, Pages.eyLine(r), Pages.quickValLine(r), h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => Pages.holdingEdit(r.holding) }, 'Thêm định giá'));
   const pct = x => Util.fmtPct(Math.abs(x) * 100, 1);
   const line = v.price === null ? 'Chưa có giá thị trường để so' : v.mos >= 0 ? `Biên an toàn ${pct(v.mos)}` : `Giá cao hơn định giá ${pct(v.price / v.fair - 1)}`;
   const zone = { buy: C.badge('≤ ngưỡng mua bạn đặt', 'green'), below: C.badge('Dưới giá trị hợp lý', 'blue'), above: C.badge('Trên giá trị hợp lý', 'amber') }[v.zone] || null;
@@ -8172,7 +8482,204 @@ Pages.valCell = function (r) {
     zone ? h('div', {}, zone) : null,
     Pages.eyLine(r),
     h('div', { class: 'tiny ' + (v.stale ? 'warn-text' : 'muted') }, (v.method ? Portfolio.VAL_METHODS[v.method] + ' · ' : '') + (x.valDate ? DateUtil.toVN(x.valDate) : 'chưa có ngày') + (v.stale ? ` — ${v.reason}, nên định giá lại` : ''),
-      x.valLink ? h('span', {}, ' · ', h('a', { href: x.valLink, target: '_blank', rel: 'noopener noreferrer' }, 'báo cáo')) : null));
+      x.valLink ? h('span', {}, ' · ', h('a', { href: x.valLink, target: '_blank', rel: 'noopener noreferrer' }, 'báo cáo')) : null),
+    v.stale ? h('button', { class: 'btn btn-sm btn-ghost', type: 'button', title: 'Chép câu lệnh để dán vào dự án ĐỊNH GIÁ CỔ PHIẾU (Orion Pro)', onclick: () => Pages.copy(Pages.revalCommand(x.symbol), 'Đã chép lệnh — dán vào dự án ĐỊNH GIÁ CỔ PHIẾU') }, Icon('copy', 14), h('span', { text: 'Chép lệnh định giá lại' })) : null,
+    Pages.quickValLine(r));
+};
+/* ---------- v1.19: Định giá nhanh theo chuẩn của bạn ---------- */
+/** Lệnh dán vào dự án ĐỊNH GIÁ CỔ PHIẾU để Orion định giá lại (giống "Bản đồ định giá Orion"). */
+Pages.revalCommand = function (sym, due) {
+  const q = due || QuickVal.dueQuarter(DateUtil.today());
+  const ql = q ? `Q${q.slice(5)}/${q.slice(0, 4)}` : 'quý mới nhất';
+  return `Định giá lại ${sym} theo BCTC ${ql} (orion-pro-sotp), rồi cập nhật sổ định giá và bản đồ định giá.`;
+};
+Pages.quickVal = function (sym) {
+  const st = App.state; const today = DateUtil.today();
+  const f = FundData.get(sym);
+  if (!f) {
+    const S = FundData.status();
+    return Modal.alert({ title: `Chưa có số liệu cơ bản cho ${sym}`, message: (S.ok ? '' : (S.online ? 'FinPilot chưa tải được tệp số liệu cơ bản.\n\n' : 'Bản mở từ tệp trên máy không tải được số liệu cơ bản; hãy mở FinPilot qua địa chỉ web.\n\n')) + `Thêm ${sym} vào tệp data/co-ban-ma.txt trong repo (mỗi dòng một mã) để tác vụ hằng quý lấy số TCBS, hoặc nhờ Claude cập nhật ngay.` });
+  }
+  const rows = Holdings.rows(st).filter(r => r.holding.symbol === sym);
+  const pr = rows.find(r => r.price && r.priceSource !== 'cost' && r.priceSource !== 'none');
+  const price = pr ? pr.price : null;
+  const hd = (st.holdings || []).find(x => x.symbol === sym && x.qv) || (st.holdings || []).find(x => x.symbol === sym) || null;
+  let draft = Util.clone((hd && hd.qv) || {}); delete draft.at;
+  let tpl = QuickVal.detect(f, hd);
+  let otherW = st.settings.valOtherW ? { ...st.settings.valOtherW } : null;
+  const pct1 = x => (Number.isFinite(x) ? Util.fmtPct(x * 100, 1) : '—');
+  const fx = (x, d = 2) => (Number.isFinite(x) ? x.toLocaleString('vi-VN', { maximumFractionDigits: d }) : '—');
+  const run = () => QuickVal.run({ holdings: [{ ...(hd || { symbol: sym }), symbol: sym, qv: { ...draft, tpl } }], settings: { valOtherW: otherW } }, sym, price, today);
+  const resBox = h('div', { class: 'stack-16' }); const inBox = h('div', { class: 'stack-16' }); const ckBox = h('div', { class: 'stack-16' });
+  const S = FundData.status();
+  const tplSel = F.select('tpl', Object.entries(QuickVal.TPL).map(([k, t]) => ({ value: k, label: t.short })), tpl);
+  tplSel.addEventListener('change', () => { tpl = tplSel.value; for (const k of ['coe', 'g', 'pe', 'g1', 'roe', 'dps']) delete draft[k]; renderInputs(); renderAll(); });
+
+  const renderResult = () => {
+    const r = run(); const T = QuickVal.TPL[tpl]; const out = [];
+    if (r.stale) out.push(C.callout('alert', `Số liệu TCBS mới tới ${r.lastQ.replace(/(\d{4})Q(\d)/, 'Q$2/$1')}, đã có BCTC ${r.due.replace(/(\d{4})Q(\d)/, 'Q$2/$1')}: kết quả có thể cũ cho tới khi tác vụ hằng quý cập nhật.`, 'warn'));
+    if (T.none) {
+      out.push(C.callout('info', h('div', {}, T.how, r.saved ? h('div', { class: 'mt-8' }, `Định giá đã lưu: ${Money.num(r.saved.fair)}${r.saved.buy ? ` · vùng mua ≤ ${Money.num(r.saved.buy)}` : ''}${r.saved.date ? ` · ${DateUtil.toVN(r.saved.date)}` : ''}`) : null)));
+      out.push(h('div', { class: 'btn-group' }, C.btn('Chép lệnh định giá Orion Pro', () => Pages.copy(Pages.revalCommand(sym, r.due), 'Đã chép lệnh — dán vào dự án ĐỊNH GIÁ CỔ PHIẾU'), { icon: 'copy' })));
+      resBox.replaceChildren(...out); return r;
+    }
+    if (r.v.noW) {
+      const wIn = k => F.input('w_' + k, otherW && Number.isFinite(otherW[k]) ? otherW[k] : '', { inputmode: 'numeric', placeholder: '0', style: { maxWidth: '90px' } });
+      const ins = { pb: wIn('pb'), pe: wIn('pe'), ddm: wIn('ddm') };
+      out.push(C.callout('info', h('div', {}, h('b', {}, 'Chưa có chuẩn trọng số cho nhóm "Doanh nghiệp khác". '), 'Chuẩn của bạn mới có cho ngân hàng (55/30/15) và tiện ích (30/30/40). Đặt trọng số một lần để dùng cho mọi doanh nghiệp khác, hoặc chọn mẫu "Đa mảng" để dùng Orion Pro.',
+        h('div', { class: 'flex flex-wrap mt-8', style: { gap: '10px', alignItems: 'flex-end' } },
+          F.field('P/B hợp lý (%)', ins.pb, { name: 'w_pb' }), F.field('P/E (%)', ins.pe, { name: 'w_pe' }), F.field('DDM (%)', ins.ddm, { name: 'w_ddm' }),
+          C.btn('Lưu trọng số', async () => {
+            const w = {}; for (const k of ['pb', 'pe', 'ddm']) { const v = Number(String(ins[k].value || '0').trim()); if (!Number.isInteger(v) || v < 0 || v > 100) return Toast.show('Trọng số là số nguyên 0–100.', { type: 'warn' }); w[k] = v; }
+            if (w.pb + w.pe + w.ddm !== 100) return Toast.show(`Tổng trọng số phải bằng 100 (đang ${w.pb + w.pe + w.ddm}).`, { type: 'warn' });
+            try { await App.commit('Trọng số định giá doanh nghiệp khác', d => { d.settings.valOtherW = w; }); otherW = w; Toast.show('Đã lưu trọng số cho nhóm doanh nghiệp khác', { type: 'success' }); renderAll(); } catch (e) { Toast.show(e.message, { type: 'error' }); }
+          }, { cls: 'btn-primary btn-sm' })))));
+    }
+    const v = r.v;
+    if (r.base !== null) {
+      out.push(h('div', { class: 'kpi-grid' },
+        C.kpi({ label: 'Giá trị cơ sở (bản nhanh)', value: C.money(r.base), featured: true, icon: 'target', sub: r.grid && r.grid.lo !== null ? `Bi quan – lạc quan ${Money.num(Math.round(r.grid.lo / 100) * 100)} – ${Money.num(Math.round(r.grid.hi / 100) * 100)}` : T.short }),
+        C.kpi({ label: 'Vùng mua', value: '≤ ' + Money.num(r.buy), icon: 'shield', sub: `Biên an toàn ${r.ck.mos}%${r.ck.grade ? ` · hạng ${r.ck.grade}` : ' · chuẩn MOS ≥ 20%'}` }),
+        C.kpi({ label: 'Giá hiện tại', value: r.price ? Money.num(r.price) : '—', icon: 'coins', sub: r.upside === null ? 'Chưa có giá thị trường' : r.upside >= 0 ? `Thấp hơn cơ sở ${pct1(r.upside / (1 + r.upside))}` : `Cao hơn cơ sở ${pct1(-r.upside / (1 + r.upside))}` }),
+        C.kpi({ label: 'Đọc theo chuẩn của bạn', value: r.zone ? r.zone[0] : '—', tone: r.zone && r.zone[1] === 'green' ? 'green' : r.zone && r.zone[1] === 'red' ? 'red' : '', icon: 'flag', sub: r.verdict ? `Upside ${r.upside >= 0 ? '+' : '−'}${pct1(Math.abs(r.upside))}: ${r.verdict[0]}` : '' })));
+    } else if (!v.noW && v.missing.length) out.push(C.callout('alert', `Chưa tính được giá trị cơ sở: thiếu ${v.missing.map(k => ({ pb: 'P/B hợp lý (cần ROE, BVPS, COE > g)', pe: 'P/E (cần EPS)', ddm: 'DDM (cần cổ tức bền vững, COE > g)' })[k]).join(', ')}. Nhập ở phần Đầu vào.`, 'warn'));
+    if (r.saved && r.base !== null) {
+      const big = Math.abs(r.diff) > 0.15;
+      out.push(C.callout(big ? 'alert' : 'info', `Định giá đã lưu${r.saved.note && /orion/i.test(r.saved.note) ? ' (Orion)' : ''}: ${Money.num(r.saved.fair)}${r.saved.date ? ` ngày ${DateUtil.toVN(r.saved.date)}` : ''}. Bản nhanh ${r.diff >= 0 ? 'cao' : 'thấp'} hơn ${pct1(Math.abs(r.diff))}.${big ? ' Lệch trên 15%: kiểm lại EPS chu kỳ, ROE bền vững, cổ tức bền vững — định giá đã lưu vẫn là số chính.' : ''}`, big ? 'warn' : ''));
+    }
+    if (r.ck.veto) out.push(C.callout('alert', `Phủ quyết: ${r.ck.hardFails}/3 cờ đỏ trọng yếu không đạt (${r.ck.fails.join(', ')}). Theo khung Orion Pro: không mua thêm dù giá rẻ.`, 'warn'));
+    const w = r.inp.w || {}; const ddmTxt = T.ddm === 'gordon' ? `Gordon: ${Money.num(r.inp.dps)} ÷ (${fx(r.inp.coe)}% − ${fx(r.inp.g)}%)` : `2 giai đoạn: ${Money.num(r.inp.dps)}đ, tăng ${fx(r.inp.g1)}%/năm × ${r.inp.n} năm, sau đó ${fx(r.inp.g)}%; COE ${fx(r.inp.coe)}%`;
+    const mrow = (name, how, val, wk) => h('tr', {}, h('td', { class: 'td-main', text: name }), h('td', { class: 'small', dataset: { label: 'Giả định' }, text: how }), h('td', { class: 'num', dataset: { label: 'Giá trị' } }, Number.isFinite(val) ? Money.num(Math.round(val)) : '—'), h('td', { class: 'num', dataset: { label: 'Trọng số' } }, w[wk] ? w[wk] + '%' : '—'));
+    out.push(C.card('Ba phương pháp', h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Phương pháp'), h('th', {}, 'Giả định'), h('th', { class: 'num' }, 'Giá trị (đ/cp)'), h('th', { class: 'num' }, 'Trọng số'))),
+      h('tbody', {},
+        mrow('P/B hợp lý', `(ROE ${fx(r.inp.roe, 1)}% − g ${fx(r.inp.g)}%) ÷ (COE ${fx(r.inp.coe)}% − g) = ${fx(v.pbx, 3)}x × BVPS ${Money.num(r.inp.bvps)}`, v.pb, 'pb'),
+        mrow(tpl === 'bank' ? 'P/E dự phóng' : 'P/E bình quân chu kỳ', `${fx(r.inp.pe, 1)}x × ${tpl === 'bank' ? 'EPS 12 tháng tới' : 'EPS chu kỳ'} ${Money.num(tpl === 'bank' ? r.inp.epsF : r.inp.eps)}`, v.pe, 'pe'),
+        mrow('DDM', ddmTxt, v.ddm, 'ddm')),
+      r.base !== null ? h('tfoot', {}, h('tr', {}, h('td', { class: 'td-main', colspan: 2 }, 'Giá trị cơ sở (bình quân theo trọng số)'), h('td', { class: 'num', dataset: { label: 'Giá trị' } }, Money.num(r.base)), h('td', { class: 'num', dataset: { label: 'Trọng số' } }, '100%'))) : null)),
+      { sub: T.how }));
+    if (r.grid && r.base !== null) {
+      const g = r.grid; const lab = x => (g.byRoe ? `ROE ${fx(x, 1)}%` : `${fx(x, 1)}x`);
+      out.push(C.card(g.byRoe ? 'Độ nhạy: COE × ROE bền vững' : 'Độ nhạy: COE × P/E', h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'COE'), ...g.cols.map(c => h('th', { class: 'num' }, lab(c))))),
+        h('tbody', {}, g.rows.map((c, i) => h('tr', {}, h('td', {}, fx(c) + '%'), ...g.cells[i].map((x, j) => h('td', { class: 'num' + (i === 1 && j === 1 ? ' cell-main' : '') }, Number.isFinite(x) ? Money.num(Math.round(x / 100) * 100) : '—'))))))),
+        { sub: r.price ? `So với giá hiện tại ${Money.num(r.price)}: ${g.cells.flat().filter(x => Number.isFinite(x) && x >= r.price).length}/9 ô cao hơn giá.` : '' }));
+    }
+    syncDefaults(r);
+    out.push(h('p', { class: 'tiny muted', text: `Bản nhanh chỉ để đối chiếu với định giá Orion; không phải khuyến nghị. Định giá chỉ phục vụ mua thêm; bán theo đèn bán. Số liệu: ${S.asof || 'TCBS'}.` }));
+    resBox.replaceChildren(...out);
+    return r;
+  };
+
+  // Ô đầu vào: để trống = số tự động/mặc định; số mặc định tính lại theo các ô bạn đã sửa (VD: ROE = EPS chu kỳ ÷ BVPS).
+  let refs = [];
+  const fmtIn = (v, isMoney) => (isMoney ? Money.num(v) : String(v).replace('.', ','));
+  const syncDefaults = r => {
+    for (const x of refs) {
+      const d = { ...draft }; delete d[x.k]; const def = QuickVal.inputs(tpl, r.a, d, otherW)[x.k];
+      x.el.placeholder = Number.isFinite(def) ? fmtIn(def, x.isMoney) : '—';
+      x.hintEl.textContent = (x.note ? x.note + ' ' : '') + (Number.isFinite(def) ? `Để trống = ${fmtIn(def, x.isMoney)}${x.isMoney ? ' đ' : x.unit === '%' ? '%' : x.unit === 'x' ? 'x' : ''}.` : 'Chưa có số tự động — cần nhập.');
+    }
+  };
+  const renderInputs = () => {
+    const r = run(); const T = QuickVal.TPL[tpl]; refs = [];
+    if (T.none) { inBox.replaceChildren(); return; }
+    const a = r.a; const num = (k, label, autoV, unit, note) => {
+      const isMoney = unit === 'đ';
+      const el = F.input('qv_' + k, Number.isFinite(draft[k]) ? fmtIn(draft[k], isMoney) : '', { inputmode: 'decimal' });
+      el.addEventListener('input', () => {
+        const raw = el.value.trim();
+        if (!raw) delete draft[k];
+        else if (isMoney) { const p = Money.parse(raw, { allowZero: true }); if (p.ok && p.value !== null) draft[k] = p.value; }
+        else { const x = Number(raw.replace(',', '.')); if (Number.isFinite(x)) draft[k] = x; }
+        renderResult();
+      });
+      const wrap = F.field(label + (unit && !isMoney ? ` (${unit})` : ''), el, { name: 'qv_' + k, hint: ' ' });
+      refs.push({ k, el, unit, isMoney, note, hintEl: wrap.querySelector('.field-hint') });
+      return wrap;
+    };
+    const bank = tpl === 'bank';
+    const grid = h('div', { class: 'form-grid' },
+      bank ? num('epsF', 'EPS 12 tháng tới (đ)', a.epsTTM, 'đ', 'TCBS chỉ có EPS 4 quý gần nhất; nhập EPS dự phóng nếu có.') : num('eps', 'EPS bình quân chu kỳ (đ)', a.epsCyc, 'đ', 'Bình quân 5 năm tài chính; năm có khoản bất thường đã thay bằng 80% LN hoạt động.'),
+      num('bvps', 'BVPS (đ)', a.bvps, 'đ', 'Giá trị sổ sách/cp quý gần nhất.'),
+      num('roe', 'ROE bền vững', bank ? a.roeTTM : a.roeCyc, '%', bank ? 'Mặc định ROE 4 quý gần nhất.' : 'Mặc định = EPS chu kỳ ÷ BVPS.'),
+      num('dps', 'Cổ tức bền vững (đ)', bank ? a.dpsLast : a.dpsAvg3, 'đ', bank ? 'Cổ tức tiền năm tài chính gần nhất.' : 'Bình quân cổ tức tiền 3 năm tài chính gần nhất.'),
+      num('coe', 'Chi phí vốn COE', T.coe, '%'), num('g', 'Tăng trưởng dài hạn g', T.g, '%'), num('pe', 'P/E mục tiêu', T.pe, 'x'),
+      T.ddm === 'two' ? num('g1', 'Tăng cổ tức 5 năm đầu', T.g1, '%') : null);
+    const ys = a.ys.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Năm'), ...a.ys.map(y => h('th', { class: 'num' }, String(y.y))), h('th', { class: 'num' }, 'Bình quân'))),
+      h('tbody', {}, h('tr', {}, h('td', {}, 'EPS (đ)'), ...a.ys.map(y => h('td', { class: 'num' }, y.flag ? h('span', { title: `Báo cáo ${Money.num(y.eps)} — có khoản bất thường, dùng 80% LN hoạt động` }, Money.num(y.core), '*') : Money.num(y.core))), h('td', { class: 'num cell-main' }, Money.num(a.epsCyc)))))) : null;
+    inBox.replaceChildren(C.card('Đầu vào', h('div', { class: 'stack-16' }, grid, ys, a.ys.some(y => y.flag) ? h('p', { class: 'tiny muted', text: '* Năm có khoản bất thường (|LNTT − LN hoạt động| ≥ 50% LN hoạt động): thay bằng 80% LN hoạt động, như artifact Cổ phiếu cổ tức.' }) : null,
+      h('div', { class: 'btn-group' }, C.btn('Về số tự động', () => { for (const k of ['eps', 'epsF', 'bvps', 'roe', 'dps', 'coe', 'g', 'pe', 'g1']) delete draft[k]; renderInputs(); renderAll(); }, { cls: 'btn-sm btn-ghost', icon: 'undo' })))),
+      { sub: 'Để trống ô nào thì dùng số tự động/mặc định của chuẩn. Ba chỗ cần phán đoán của bạn: EPS chu kỳ, ROE bền vững, cổ tức bền vững.' });
+  };
+
+  const renderChecks = () => {
+    const r = run(); const T = QuickVal.TPL[tpl]; const ck = r.ck;
+    if (T.none) { ckBox.replaceChildren(); return; }
+    const LBL = { ok: 'Đạt', fail: 'Không đạt', warn: 'Cảnh báo' };
+    const sel = (k, autoV) => {
+      const opts = [{ value: '', label: autoV ? `Tự động: ${LBL[autoV]}` : 'Chưa đánh giá' }, { value: 'ok', label: 'Đạt' }, { value: 'fail', label: 'Không đạt' }];
+      const s = F.select('ck_' + k, opts, (draft.chk && draft.chk[k]) || '');
+      s.addEventListener('change', () => { draft.chk = draft.chk || {}; if (s.value) draft.chk[k] = s.value; else delete draft.chk[k]; renderResult(); renderChecks(); });
+      return s;
+    };
+    const tone = s => ({ ok: 'green', fail: 'red', warn: 'amber' })[s] || '';
+    const list = (items, grp) => h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('tbody', {}, items.map(([k, label, extra]) => h('tr', {},
+      h('td', { class: 'td-main' }, label, grp === 'f' && extra === true ? h('span', {}, ' ', C.badge('trọng yếu', 'amber')) : null, h('div', { class: 'cell-sub', text: grp === 'q' ? extra : (ck.note[k] || '') }), grp === 'q' && ck.note[k] ? h('div', { class: 'cell-sub', text: ck.note[k] }) : null),
+      h('td', { dataset: { label: 'Kết quả' } }, ck[grp][k] ? C.badge(LBL[ck[grp][k]] || ck[grp][k], tone(ck[grp][k])) : h('span', { class: 'muted small', text: 'chưa đánh giá' })),
+      h('td', { dataset: { label: 'Bạn chỉnh' } }, sel(k, ck.auto[k])))))));
+    const gradeSel = F.select('grade', [{ value: '', label: ck.autoGrade ? `Tự động: hạng ${ck.autoGrade}` : (f.bank ? 'Chưa xếp hạng (MOS 20%)' : 'Chưa đủ 5 tiêu chí (MOS 20%)') }, { value: 'A', label: 'Hạng A — MOS 15%' }, { value: 'B', label: 'Hạng B — MOS 20%' }, { value: 'C', label: 'Hạng C — MOS 30%' }], draft.grade || '');
+    gradeSel.addEventListener('change', () => { if (gradeSel.value) draft.grade = gradeSel.value; else delete draft.grade; renderResult(); renderChecks(); });
+    const out = [];
+    if (f.bank) {
+      const ly = f.y[f.y.length - 1] || {};
+      out.push(C.card('Ngân hàng: chỉ số chính', h('div', { class: 'stack-16' },
+        h('div', { class: 'kpi-grid' }, C.kpi({ label: 'ROE 4 quý', value: pct1(f.now.roe) }), C.kpi({ label: 'Nợ xấu (NPL)', value: pct1(f.now.npl), sub: ly.y ? `cuối ${ly.y}: ${pct1(ly.npl)}` : '' }), C.kpi({ label: 'Bao phủ nợ xấu', value: pct1(f.now.llr), sub: ly.y ? `cuối ${ly.y}: ${pct1(ly.llr)}` : '' }), C.kpi({ label: 'NIM', value: pct1(ly.nim), sub: ly.y ? `năm ${ly.y}` : '' })),
+        h('p', { class: 'tiny muted', text: 'Bộ 5 tiêu chí chất lượng và 10 cờ đỏ của Orion Pro dành cho doanh nghiệp phi tài chính. Với ngân hàng, xếp hạng theo đánh giá của bạn (mặc định MOS 20%).' }),
+        F.field('Hạng chất lượng', gradeSel, { name: 'grade' })), { sub: 'TCBS' }));
+    } else {
+      out.push(C.card(`Chất lượng 5 tiêu chí — ${ck.stars}/5 đạt${ck.grade ? ` · hạng ${ck.grade} → MOS ${ck.mos}%` : ' · chưa đủ để xếp hạng → MOS 20%'}`, h('div', { class: 'stack-16' }, list(QuickVal.QUALITY, 'q'), F.field('Hạng chất lượng', gradeSel, { name: 'grade' })),
+        { sub: 'Theo Orion Pro: ≥ 4 tiêu chí → A (MOS 15%), 2–3 → B (20%), dưới 2 → C (30%). Tiêu chí chưa có số: bạn tự đánh giá.' }));
+      out.push(C.card(`10 cờ đỏ — ${ck.fails.length} không đạt${ck.unknown ? ` · ${QuickVal.FLAGS.filter(([k]) => ck.f[k] === '').length} chưa đánh giá` : ''}`, list(QuickVal.FLAGS, 'f'),
+        { sub: 'Phủ quyết khi ≥ 2 trong 3 cờ trọng yếu (phải thu, dòng tiền, nợ) không đạt. Cờ có số liệu được chấm tự động; bạn chỉnh được.' }));
+    }
+    ckBox.replaceChildren(...out);
+  };
+  const renderAll = () => { renderResult(); renderChecks(); };
+
+  const head = h('div', { class: 'flex flex-wrap between', style: { gap: '10px', alignItems: 'flex-end' } },
+    h('div', {}, h('div', { class: 'cell-main', text: `${sym} · ${f.n}` }), h('div', { class: 'small muted', text: `${QuickVal.indVi(f.ind)}${price ? ` · giá ${Money.num(price)}` : ' · chưa có giá thị trường'} · số liệu ${S.asof || 'TCBS'}` })),
+    F.field('Chuẩn định giá', tplSel, { name: 'tpl' }));
+  renderInputs(); renderAll();
+  const save = async (asValuation) => {
+    const r = run(); const now = Util.nowISO();
+    if (asValuation && r.base === null) return Toast.show('Chưa có giá trị cơ sở để lưu.', { type: 'warn' });
+    if (asValuation && r.saved && !(await Modal.confirm({ title: 'Thay định giá đã lưu?', message: `${sym} đang có định giá ${Money.num(r.saved.fair)}${r.saved.date ? ` ngày ${DateUtil.toVN(r.saved.date)}` : ''}${r.saved.note && /orion/i.test(r.saved.note) ? ' (Orion)' : ''}.\n\nGhi đè bằng bản nhanh ${Money.num(r.base)} (vùng mua ≤ ${Money.num(r.buy)})?`, confirmText: 'Ghi đè' }))) return;
+    const T = QuickVal.TPL[tpl];
+    const note = `Định giá nhanh FinPilot · ${T.short} · ${tpl === 'bank' ? `EPS dự phóng ${Money.num(r.inp.epsF)}` : `EPS chu kỳ ${Money.num(r.inp.eps)}`} · ROE ${String(r.inp.roe).replace('.', ',')}% · COE ${String(r.inp.coe).replace('.', ',')}% · cổ tức ${Money.num(r.inp.dps)} · MOS ${r.ck.mos}%`;
+    try {
+      let n = 0;
+      await App.commit(asValuation ? 'Lưu định giá nhanh' : 'Lưu đầu vào định giá', d => {
+        d.holdings.forEach((x, i) => {
+          if (x.symbol !== sym) return;
+          const rec = Model.holding({ ...x, qv: { ...draft, tpl, at: now }, ...(asValuation ? { fairValue: r.base, buyBelow: r.buy, valDate: today, valMethod: tpl === 'bank' ? 'bank' : 'blend', valNote: note.slice(0, 300) } : {}), updatedAt: now });
+          const e = Validation.holding(rec, d, { strict: true }); if (Object.keys(e).length) throw new AppError(`${sym}: ${Validation.first(e)}`);
+          d.holdings[i] = rec; n++;
+        });
+      }, { undoLabel: asValuation ? 'Đã lưu định giá nhanh' : 'Đã lưu đầu vào' });
+      m.close(); Toast.show(asValuation ? `Đã lưu định giá ${sym}: ${Money.num(r.base)} · vùng mua ≤ ${Money.num(r.buy)}` : `Đã lưu đầu vào định giá ${sym} (${n} dòng danh mục)`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } });
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  };
+  const m = Modal.open({ title: `Định giá nhanh ${sym}`, size: 'lg', body: h('div', { class: 'stack-16' }, head, resBox, inBox, ckBox),
+    footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng'), hd ? h('button', { class: 'btn', type: 'button', onclick: () => save(false) }, 'Lưu đầu vào') : null, hd ? h('button', { class: 'btn btn-primary', type: 'button', onclick: () => save(true) }, 'Dùng làm định giá đã lưu') : null].filter(Boolean) });
+};
+/** Dòng "Định giá nhanh" trong ô Định giá của bảng danh mục. */
+Pages.quickValLine = function (r) {
+  const sym = r.holding.symbol; if (!FundData.get(sym)) return null;
+  let q = null; try { q = QuickVal.run(App.state, sym, r.price && r.priceSource !== 'cost' && r.priceSource !== 'none' ? r.price : null); } catch (e) { q = null; }
+  const txt = q && q.base !== null ? `Nhanh ${Money.num(q.base)}${q.diff !== null ? ` (${q.diff >= 0 ? '+' : '−'}${Util.fmtPct(Math.abs(q.diff) * 100, 0)})` : ''}` : (q && QuickVal.TPL[q.tpl].none ? 'Đa mảng: Orion Pro' : 'Định giá nhanh');
+  return h('div', { class: 'tiny' }, h('a', { href: '#', onclick: e => { e.preventDefault(); Pages.quickVal(sym); } }, txt + ' →'), q && q.ck.veto ? h('span', { class: 'warn-text', text: ' · phủ quyết cờ đỏ' }) : null);
 };
 Pages.valuationPaste = function () {
   const st = App.state; const today = DateUtil.today();
@@ -8180,15 +8687,16 @@ Pages.valuationPaste = function () {
   const prev = h('div', { class: 'small mt-8' });
   const syms = new Set((st.holdings || []).map(x => x.symbol));
   const parse = () => {
-    const r = Portfolio.parseValLines(ta.value, today);
+    const r = Portfolio.parseOrionVal(ta.value, today) || Portfolio.parseValLines(ta.value, today);
     const miss = r.items.filter(i => !syms.has(i.symbol)).map(i => i.symbol);
     prev.replaceChildren(...[r.items.length ? h('div', {}, `${r.items.length} dòng hợp lệ: `, r.items.map(i => `${i.symbol} ${Money.num(i.fairValue)}${i.buyBelow ? ' (mua ≤ ' + Money.num(i.buyBelow) + ')' : ''} · ${DateUtil.toVN(i.valDate)}`).join(' · ')) : null,
       miss.length ? h('div', { class: 'warn-text' }, `Chưa có trong danh mục, sẽ bỏ qua: ${miss.join(', ')}`) : null,
-      r.errors.length ? h('div', { class: 'warn-text' }, r.errors.map(e => `Dòng ${e.line}: ${e.msg} ("${e.text}")`).join('\n')) : null].filter(Boolean));
+      r.errors.length ? h('div', { class: 'warn-text' }, r.errors.map(e => `${r.orion ? 'Bản ghi' : 'Dòng'} ${e.line}: ${e.msg} ("${e.text}")`).join('\n')) : null,
+      r.orion && r.items.length ? h('div', { class: 'muted' }, `Tệp Orion${r.asof ? ` cập nhật ${DateUtil.isISO(r.asof) ? DateUtil.toVN(r.asof) : r.asof}` : ''}: ghi chú định giá sẽ gồm hạng, kỳ BCTC, vùng giá và luận điểm.`) : null].filter(Boolean));
     return r;
   };
   ta.addEventListener('input', parse);
-  const body = h('div', {}, F.field('Mỗi dòng: MÃ GIÁ_TRỊ_HỢP_LÝ [VÙNG_MUA] [NGÀY] [PHƯƠNG_PHÁP] [LIÊN_KẾT]', ta, { full: true, hint: 'Giá: 22900 hoặc 22.9 (nghìn đồng). Ngày: DD/MM/YYYY, bỏ trống = hôm nay. Phương pháp: pe, pb, ddm, dcf, sotp, bank, blend, other. Liên kết bắt đầu bằng https://. Áp dụng cho mã đó ở mọi tài khoản.' }), prev);
+  const body = h('div', {}, F.field('Mỗi dòng: MÃ GIÁ_TRỊ_HỢP_LÝ [VÙNG_MUA] [NGÀY] [PHƯƠNG_PHÁP] [LIÊN_KẾT]', ta, { full: true, hint: 'Giá: 22900 hoặc 22.9 (nghìn đồng). Ngày: DD/MM/YYYY, bỏ trống = hôm nay. Phương pháp: pe, pb, ddm, dcf, sotp, bank, blend, other. Liên kết bắt đầu bằng https://. Áp dụng cho mã đó ở mọi tài khoản. Hoặc dán nguyên nội dung tệp dinh-gia-orion-val.json của Orion Pro (dự án ĐỊNH GIÁ CỔ PHIẾU).' }), prev);
   let m;
   const save = async () => {
     const r = parse(); const ok = r.items.filter(i => syms.has(i.symbol)); if (!ok.length) return;
@@ -8197,7 +8705,7 @@ Pages.valuationPaste = function () {
       await App.commit('Cập nhật định giá', d => {
         for (const it of ok) d.holdings.forEach((x, i) => {
           if (x.symbol !== it.symbol) return;
-          const rec = Model.holding({ ...x, fairValue: it.fairValue, buyBelow: it.buyBelow, valDate: it.valDate, valMethod: it.valMethod || x.valMethod, valLink: it.valLink || x.valLink, updatedAt: now });
+          const rec = Model.holding({ ...x, fairValue: it.fairValue, buyBelow: it.buyBelow, valDate: it.valDate, valMethod: it.valMethod || x.valMethod || (it.orion ? 'blend' : ''), valLink: it.valLink || x.valLink, valNote: it.valNote !== undefined ? it.valNote : x.valNote, updatedAt: now });
           const e = Validation.holding(rec, d, { strict: true }); if (Object.keys(e).length) throw new AppError(`${it.symbol}: ${Validation.first(e)}`);
           d.holdings[i] = rec; n++;
         });
@@ -9446,6 +9954,7 @@ const App = {
     if (oauth && oauth.ok) { this.renderStatus(); SyncService.syncNow('connect').then(() => this.render()); }
     else SyncService.autoStart();
     DivData.load().then(changed => { if (changed && ['layers', 'portfolio', 'health', 'dashboard'].includes(this.route)) this.render(); });
+    FundData.load().then(changed => { if (changed && this.route === 'portfolio') this.render(); });
     this.renderStatus();
   },
   normalizeLoaded(raw) {
@@ -9745,7 +10254,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, FundData, QuickVal }
 });
 
 installTouchIcon();

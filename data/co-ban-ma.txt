@@ -1,0 +1,6 @@
+# Mã cho data/co-ban.json (số liệu cơ bản cho Định giá nhanh). Mỗi dòng một mã; thêm mã anh nắm hoặc đang theo dõi.
+ACB
+IST
+TBC
+TMP
+VLB
