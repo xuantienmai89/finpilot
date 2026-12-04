@@ -639,6 +639,23 @@ body.privacy .money:hover{filter:none}
   body.privacy .money{filter:none!important;font-size:0!important}
   body.privacy .money::after{content:'•••';font-size:13px;letter-spacing:1px}
 }
+/* ---------- Điểm màu ---------- */
+:root{--c1:#f97316;--c2:#0ea5e9;--c3:#a855f7;--c4:#ec4899;--c5:#14b8a6;--c6:#eab308;--c7:#6366f1;--c8:#22c55e}
+:root[data-theme="dark"]{--c1:#fb923c;--c2:#38bdf8;--c3:#c084fc;--c4:#f472b6;--c5:#2dd4bf;--c6:#facc15;--c7:#818cf8;--c8:#4ade80}
+.seg-btn.active[data-k="expense"]{color:var(--red)}
+.seg-btn.active[data-k="income"]{color:var(--green)}
+.seg-btn.active[data-k="transfer"]{color:var(--c2)}
+.qt-cat{--cc:var(--c1);border-color:color-mix(in srgb,var(--cc) 30%,var(--border));background:color-mix(in srgb,var(--cc) 7%,var(--surface))}
+.qt-cat:nth-child(6n+2){--cc:var(--c2)}.qt-cat:nth-child(6n+3){--cc:var(--c3)}.qt-cat:nth-child(6n+4){--cc:var(--c4)}.qt-cat:nth-child(6n+5){--cc:var(--c5)}.qt-cat:nth-child(6n+6){--cc:var(--c7)}
+.qt-cat:hover{border-color:color-mix(in srgb,var(--cc) 60%,var(--border))}
+.qt-cat.active{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,var(--surface));color:var(--text);box-shadow:0 0 0 1px var(--cc)}
+.kpi-grid>.kpi:not(.featured){--kc:var(--c2);border-top:3px solid var(--kc)}
+.kpi-grid>.kpi:nth-child(6n+2){--kc:var(--c3)}.kpi-grid>.kpi:nth-child(6n+3){--kc:var(--c5)}.kpi-grid>.kpi:nth-child(6n+4){--kc:var(--c1)}.kpi-grid>.kpi:nth-child(6n+5){--kc:var(--c4)}.kpi-grid>.kpi:nth-child(6n+6){--kc:var(--c7)}
+.kpi-grid>.kpi:not(.featured) .kpi-label svg{color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,transparent);border-radius:6px;padding:3px;box-sizing:content-box}
+.kpi.featured{background:linear-gradient(135deg,var(--navy) 0%,#2b3fa8 60%,#5b3fb8 100%)}
+.nav a svg{color:var(--nc,#9fb3e0)}
+.nav a:nth-of-type(8n+1){--nc:#7dd3fc}.nav a:nth-of-type(8n+2){--nc:#fdba74}.nav a:nth-of-type(8n+3){--nc:#86efac}.nav a:nth-of-type(8n+4){--nc:#f9a8d4}.nav a:nth-of-type(8n+5){--nc:#c4b5fd}.nav a:nth-of-type(8n+6){--nc:#fde047}.nav a:nth-of-type(8n+7){--nc:#5eead4}.nav a:nth-of-type(8n+8){--nc:#a5b4fc}
+@media print{.kpi-grid>.kpi{border-top-width:1px!important}}
 </style>
 </head>
 <body>
@@ -5496,7 +5513,7 @@ const Forms = {
     const types = ['expense', 'income', 'transfer', 'debt_payment', 'borrow', 'adjustment'];
     const canTrade = !editing && typeof Pages !== 'undefined' && Pages.tradeForm && st.accounts.some(a => a.active && a.type === 'investment');
     const tradeTab = canTrade ? h('button', { type: 'button', class: 'seg-btn seg-link', 'data-trade': '1', title: 'Ghi lệnh mua/bán cổ phiếu (mở form riêng)', onclick: () => { m.close(); Pages.tradeForm(); } }, 'Mua/bán CK') : null;
-    const renderSeg = () => seg.replaceChildren(...types.map(k => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; this.captureRaw(form, raw); type = k; renderSeg(); this.txnFields(grid, type, raw, { original: txn }); } }, TXN_TYPES[k].label)), ...(tradeTab ? [tradeTab] : []));
+    const renderSeg = () => seg.replaceChildren(...types.map(k => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), 'data-k': k, role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; this.captureRaw(form, raw); type = k; renderSeg(); this.txnFields(grid, type, raw, { original: txn }); } }, TXN_TYPES[k].label)), ...(tradeTab ? [tradeTab] : []));
     renderSeg();
     const fe = F.formError();
     if (txn && txn.recurringId) form.append(C.callout('repeat', 'Giao dịch được tạo từ lịch định kỳ. Sửa ở đây chỉ thay đổi giao dịch này.'), h('div', { style: { height: '10px' } }));
@@ -5581,7 +5598,7 @@ const Forms = {
       payLbl.textContent = type === 'expense' ? 'Chi cho / Nơi chi' : 'Nguồn thu';
       payee.placeholder = type === 'expense' ? 'VD: Siêu thị, Grab…' : 'VD: Công ty ABC';
     };
-    const renderSeg = () => seg.replaceChildren(...[['expense', 'Chi tiêu'], ['income', 'Thu nhập']].map(([k, l]) => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; type = k; catId = ''; renderSeg(); renderCats(); renderAcc(); } }, l)));
+    const renderSeg = () => seg.replaceChildren(...[['expense', 'Chi tiêu'], ['income', 'Thu nhập']].map(([k, l]) => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), 'data-k': k, role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; type = k; catId = ''; renderSeg(); renderCats(); renderAcc(); } }, l)));
     other.addEventListener('change', () => {
       if (!other.value) return;
       if (type === 'income' && isDividendCat(st, other.value)) { const a = F.moneyVal(form, 'amount', { allowEmpty: true }); m.close(); return this.openTxn({ preset: { type: 'income', categoryId: other.value, amount: a.ok && a.value ? a.value : null, accountId: accSel.value.slice(4), date: F.dateVal(form, 'date') || today } }); }
@@ -6028,7 +6045,7 @@ const Forms = {
     const grid = h('div', { class: 'form-grid' });
     const seg = h('div', { class: 'segmented', style: { marginTop: '16px' } });
     const types = ['expense', 'income', 'transfer', 'debt_payment'];
-    const renderSeg = () => seg.replaceChildren(...types.map(k => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), onclick: () => { if (k === type) return; this.captureRaw(form, raw); type = k; renderSeg(); this.txnFields(grid, type, raw, { forTemplate: true }); } }, TXN_TYPES[k].label)));
+    const renderSeg = () => seg.replaceChildren(...types.map(k => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), 'data-k': k, onclick: () => { if (k === type) return; this.captureRaw(form, raw); type = k; renderSeg(); this.txnFields(grid, type, raw, { forTemplate: true }); } }, TXN_TYPES[k].label)));
     renderSeg();
     form.append(head, seg, grid, fe);
     this.txnFields(grid, type, raw, { forTemplate: true });
