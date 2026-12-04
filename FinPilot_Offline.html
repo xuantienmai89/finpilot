@@ -5592,7 +5592,7 @@ const Forms = {
       h('div', { class: 'qt-amt-row' }, amt, k000),
       h('div', { class: 'qt-label' }, 'Danh mục'), cats, other,
       accLbl, h('div', { class: 'qt-row2' }, accSel, dateIn),
-      h('details', { class: 'qt-more' }, h('summary', {}, 'Thêm chi tiết ▾'), h('div', { class: 'form-grid' },
+      h('details', { class: 'qt-more', open: true }, h('summary', {}, 'Thêm chi tiết ▾'), h('div', { class: 'form-grid' },
         F.field(payLbl, payee, { name: 'payee' }), F.field('Thẻ', tags, { name: 'tags' }), F.field('Ghi chú', note, { name: 'note', full: true }))),
       err);
     const toFull = () => { const a = F.moneyVal(form, 'amount', { allowEmpty: true }); const v = accSel.value; m.close(); this.openTxn({ preset: { type, amount: a.ok && a.value ? a.value : null, categoryId: catId, accountId: v.startsWith('debt:') ? '' : v.slice(4), debtId: v.startsWith('debt:') ? v.slice(5) : '', date: F.dateVal(form, 'date') || today, payee: payee.value, note: note.value } }); };
