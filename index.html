@@ -7020,9 +7020,13 @@ Pages.assets = function (view) {
     })))) : C.empty('building', 'Chưa có tài sản bổ sung', 'Ghi nhận bất động sản, phương tiện, vàng hoặc tài sản khác với giá trị ước tính.', [C.btn('Thêm tài sản', () => Forms.openAsset(), { icon: 'plus' })]);
   view.append(C.card('Tài sản khác', assetBody, { sub: 'Giá trị do bạn tự cập nhật — ứng dụng không lấy giá thị trường trực tuyến' }));
   // Nợ
-  const debtBody = st.debts.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
+  const settledIds = new Set(st.debts.filter(d => (cur.debtBalances.get(d.id) || 0) <= 0).map(d => d.id));
+  const showSettled = !!App.ui.showSettledDebts;
+  const debtRows = st.debts.filter(d => showSettled || !settledIds.has(d.id));
+  const settledToggle = settledIds.size ? C.btn(showSettled ? `Ẩn ${settledIds.size} khoản đã trả hết` : `Hiện ${settledIds.size} khoản đã trả hết`, () => { App.ui.showSettledDebts = !showSettled; App.render(); }, { cls: 'btn-sm btn-ghost', icon: showSettled ? 'eyeOff' : 'eye' }) : null;
+  const debtBody = !st.debts.length ? null : !debtRows.length ? C.empty('coins', 'Đã trả hết mọi khoản nợ', `${settledIds.size} khoản đã trả hết đang được ẩn.`, [settledToggle]) : h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Khoản nợ'), h('th', { class: 'num' }, 'Dư nợ hiện tại'), h('th', { class: 'num' }, 'Đã trả gốc / lãi'), h('th', {}, 'Lãi suất · kỳ hạn'), h('th', {}, 'Đến hạn'), h('th', {}, ''))),
-    h('tbody', {}, st.debts.slice().sort((a, b) => b.active - a.active).map(d => {
+    h('tbody', {}, debtRows.slice().sort((a, b) => (b.active - a.active) || (settledIds.has(a.id) - settledIds.has(b.id))).map(d => {
       const bal = cur.debtBalances.get(d.id) || 0; const s = ds.get(d.id);
       let est = null;
       if (bal > 0 && d.dueDate && d.dueDate > today) { const n = Math.max(1, DateUtil.monthsUntil(today, d.dueDate)); const r = (d.interestRate || 0) / 1200; est = r > 0 ? Math.round(bal * r / (1 - Math.pow(1 + r, -n))) : Math.ceil(bal / n); }
@@ -7042,8 +7046,8 @@ Pages.assets = function (view) {
           C.iconBtn('edit', 'Sửa', () => Forms.openDebt(d)),
           C.iconBtn(d.active ? 'eyeOff' : 'eye', d.active ? 'Đóng khoản nợ' : 'Mở lại', () => Pages.toggleDebt(d, bal)),
           C.iconBtn('trash', 'Xóa', () => Pages.deleteDebt(d), 'danger')));
-    })))) : C.empty('coins', 'Chưa có khoản nợ', 'Ghi nhận khoản vay ngân hàng, vay cá nhân, dư nợ thẻ tín dụng…', [C.btn('Thêm khoản nợ', () => Forms.openDebt(), { icon: 'plus', cls: 'btn-primary' })]);
-  view.append(h('div', { style: { height: '16px' } }), C.card('Nợ phải trả', debtBody, { sub: 'Trả nợ: phần gốc làm giảm dư nợ (không là chi tiêu), phần lãi được ghi vào chi tiêu "Trả lãi vay" và cộng vào cột Lãi của khoản nợ.' }));
+    })))) || C.empty('coins', 'Chưa có khoản nợ', 'Ghi nhận khoản vay ngân hàng, vay cá nhân, dư nợ thẻ tín dụng…', [C.btn('Thêm khoản nợ', () => Forms.openDebt(), { icon: 'plus', cls: 'btn-primary' })]);
+  view.append(h('div', { style: { height: '16px' } }), C.card('Nợ phải trả', debtBody, { sub: 'Trả nợ: phần gốc làm giảm dư nợ (không là chi tiêu), phần lãi được ghi vào chi tiêu "Trả lãi vay" và cộng vào cột Lãi của khoản nợ.', actions: settledToggle && debtRows.length ? [settledToggle] : undefined }));
   const unl = Pages.unlinkedInterestCard(st); if (unl) view.append(h('div', { style: { height: '16px' } }), unl);
   const ch = chartBox(220); const nwMode = Pages.nwMode(); const pts = Snapshots.group(st.snapshots, nwMode).slice(nwMode === 'month' ? -36 : -104);
   view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu · tự chụp 2 tuần/lần`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
