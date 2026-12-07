@@ -639,6 +639,87 @@ body.privacy .money:hover{filter:none}
   body.privacy .money{filter:none!important;font-size:0!important}
   body.privacy .money::after{content:'•••';font-size:13px;letter-spacing:1px}
 }
+
+/* v1.19 — Giao diện rực rỡ: menu gradient, icon theo màu từng trang, ô KPI có dải màu, nút gradient */
+:root{
+  --primary:#3b4fd8; --primary-strong:#2f3fb8; --primary-50:#eef0ff; --primary-100:#dde2ff;
+  --c-blue:#3b82f6; --c-violet:#8b5cf6; --c-pink:#ec4899; --c-orange:#f97316; --c-emerald:#10b981; --c-cyan:#06b6d4; --c-amber:#f59e0b; --c-rose:#f43f5e;
+  --grad-brand:linear-gradient(135deg,#3b5bfd 0%,#7c3aed 55%,#db2777 100%);
+  --grad-btn:linear-gradient(135deg,#4f5ff0 0%,#7c3aed 100%);
+  --grad-rainbow:linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899,#f97316,#f59e0b,#10b981);
+  --bg-glow:radial-gradient(1200px 520px at 100% -10%,rgba(139,92,246,.10),transparent 60%),radial-gradient(900px 480px at 0% 0%,rgba(59,130,246,.10),transparent 60%),radial-gradient(900px 600px at 60% 110%,rgba(236,72,153,.07),transparent 60%);
+}
+:root[data-theme="dark"]{
+  --primary:#8f9cff; --primary-strong:#aab4ff; --primary-50:#1a1f4a; --primary-100:#242a60;
+  --bg-glow:radial-gradient(1200px 520px at 100% -10%,rgba(139,92,246,.16),transparent 60%),radial-gradient(900px 480px at 0% 0%,rgba(59,130,246,.14),transparent 60%),radial-gradient(900px 600px at 60% 110%,rgba(236,72,153,.10),transparent 60%);
+}
+body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
+/* Menu bên */
+.sidebar{background:linear-gradient(180deg,#1b2470 0%,#2d1f7a 50%,#4c1d95 100%)}
+:root[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#0d1240 0%,#1a1250 55%,#2e1065 100%)}
+.nav a{transition:background .15s,color .15s;padding-top:6px;padding-bottom:6px}
+.nav a:hover{background:rgba(255,255,255,.09)}
+.nav a.active{background:linear-gradient(90deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 3px 0 0 #f0abfc}
+.nav a svg{flex:none;padding:5px;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.08);box-sizing:border-box}
+.nav a[data-route] svg{color:var(--ic,#c8d3ea)}
+.nav a.active svg{background:var(--ic,#7aa2ff);color:#fff}
+.nav a[data-route=dashboard]{--ic:#60a5fa}.nav a[data-route=transactions]{--ic:#34d399}.nav a[data-route=budgets]{--ic:#fbbf24}.nav a[data-route=reports]{--ic:#f472b6}
+.nav a[data-route=assets]{--ic:#a78bfa}.nav a[data-route=accounts]{--ic:#22d3ee}.nav a[data-route=savings]{--ic:#fb7185}.nav a[data-route=goals]{--ic:#fb923c}.nav a[data-route=recurring]{--ic:#4ade80}
+.nav a[data-route=portfolio]{--ic:#38bdf8}.nav a[data-route=layers]{--ic:#e879f9}.nav a[data-route=journal]{--ic:#facc15}.nav a[data-route=discipline]{--ic:#f87171}
+.nav a[data-route=health]{--ic:#2dd4bf}.nav a[data-route=data]{--ic:#93c5fd}.nav a[data-route=settings]{--ic:#cbd5e1}
+.nav-group{color:#e9d5ff;opacity:.75}
+.sidebar-foot{border-top-color:rgba(255,255,255,.12)}
+/* Thanh trên: dải cầu vồng mảnh */
+.topbar{border-bottom:none;box-shadow:0 1px 0 var(--border)}
+.topbar::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--grad-rainbow)}
+.topbar-title h1{background:var(--grad-brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Nút */
+.btn-primary{background:var(--grad-btn);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(99,72,230,.28)}
+.btn-primary:hover{background:var(--grad-btn);filter:brightness(1.08);border-color:transparent}
+:root[data-theme="dark"] .btn-primary{color:#fff}
+.seg-btn.active{color:#fff;background:var(--grad-btn);box-shadow:0 2px 8px rgba(99,72,230,.3)}
+/* Ô KPI: dải màu trên đầu + icon có nền màu, mỗi ô một màu */
+.kpi{overflow:hidden;--kc:var(--c-blue)}
+.kpi::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--kc)}
+.kpi-grid>.kpi:nth-child(6n+1){--kc:var(--c-blue)}.kpi-grid>.kpi:nth-child(6n+2){--kc:var(--c-emerald)}.kpi-grid>.kpi:nth-child(6n+3){--kc:var(--c-orange)}
+.kpi-grid>.kpi:nth-child(6n+4){--kc:var(--c-pink)}.kpi-grid>.kpi:nth-child(6n+5){--kc:var(--c-violet)}.kpi-grid>.kpi:nth-child(6n+6){--kc:var(--c-cyan)}
+.kpi .kpi-label svg{width:24px;height:24px;padding:5px;border-radius:7px;box-sizing:border-box;color:var(--kc);background:color-mix(in srgb,var(--kc) 15%,transparent)}
+.kpi{background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 6%,var(--surface)) 0%,var(--surface) 70%)}
+.kpi.featured{background:var(--grad-brand);box-shadow:0 10px 30px rgba(124,58,237,.28)}
+.kpi.featured::before{display:none}
+.kpi.featured .kpi-label,.kpi.featured .kpi-sub{color:rgba(255,255,255,.85)}
+.kpi.featured .kpi-label svg{color:#fff;background:rgba(255,255,255,.2)}
+.kpi.featured .money.neg,.kpi.featured .money.pos{color:#fff}
+/* Thẻ: vạch màu cạnh tiêu đề */
+.card-title{display:flex;align-items:center;gap:9px}
+.card-title::before{content:'';flex:none;width:5px;height:17px;border-radius:3px;background:var(--grad-brand)}
+.card{box-shadow:0 1px 2px rgba(30,27,80,.05),0 4px 16px rgba(60,50,160,.06)}
+/* Bảng */
+.table th{background:var(--primary-50);color:var(--primary)}
+/* Thanh tiến độ gradient */
+.progress>span{background:linear-gradient(90deg,#60a5fa,#6366f1)}
+.progress.green>span{background:linear-gradient(90deg,#34d399,#059669)}
+.progress.amber>span{background:linear-gradient(90deg,#fcd34d,#f59e0b)}
+.progress.red>span{background:linear-gradient(90deg,#fb7185,#e11d48)}
+/* Thẻ Trả nợ */
+.debt-card{background:linear-gradient(135deg,color-mix(in srgb,var(--c-rose) 9%,var(--surface)) 0%,var(--surface) 45%,color-mix(in srgb,var(--c-violet) 8%,var(--surface)) 100%)}
+.debt-card .card-title::before{background:linear-gradient(180deg,#fb7185,#f97316)}
+.debt-card .dc-tip{background:color-mix(in srgb,var(--c-amber) 14%,var(--surface))}
+/* Trang trống, huy hiệu, banner */
+.empty .e-icon{background:var(--grad-brand);color:#fff;box-shadow:0 6px 18px rgba(124,58,237,.25)}
+.badge.blue{background:color-mix(in srgb,var(--c-blue) 14%,var(--surface));color:var(--c-blue)}
+.banner{background:linear-gradient(90deg,color-mix(in srgb,var(--c-blue) 10%,var(--surface)),color-mix(in srgb,var(--c-violet) 10%,var(--surface)))}
+/* Điện thoại */
+@media (max-width:900px){
+  .bottom-nav a.active{color:var(--c-violet)}
+  .bottom-nav .bn-add{background:var(--grad-brand);color:#fff;box-shadow:0 8px 20px rgba(124,58,237,.4)}
+}
+@media print{
+  body{background:#fff!important}
+  .topbar-title h1{color:var(--text)!important;background:none!important}
+  .kpi::before,.card-title::before{display:none}
+  .kpi{background:#fff!important}
+}
 </style>
 </head>
 <body>
@@ -677,7 +758,7 @@ body.privacy .money:hover{filter:none}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
