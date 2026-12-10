@@ -285,6 +285,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 @keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
 #tooltip{position:fixed;left:0;top:0;z-index:120;pointer-events:none;background:#0f1b33;color:#eef2fb;border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;white-space:pre-line;box-shadow:var(--shadow-lg);opacity:0;transition:opacity .1s;max-width:280px}
 #tooltip.show{opacity:1}
+#tooltip[hidden],#tooltip:not(.show){display:none!important}
 
 /* ===== Status pill ===== */
 .profile-btn{display:inline-flex;align-items:center;gap:7px;height:34px;max-width:190px;padding:0 10px 0 4px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:12.5px;color:var(--text-2);cursor:pointer}
@@ -463,6 +464,28 @@ body.privacy .money:hover{filter:none}
 .disc-hero.neg .hero-value{color:var(--red)}
 .hero-break{margin-top:10px;color:var(--text-2);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .hero-break b{color:var(--text)}
+.wf-settings{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);margin-bottom:14px}
+.wf-field{display:flex;flex-direction:column;gap:4px}
+.wf-pipe.off{opacity:.6}
+.wf-source{padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.wf-arrow{display:flex;align-items:center;gap:8px;padding:4px 0 4px 18px;color:var(--primary);font-weight:700}
+.wf-tier{border:1px solid var(--border);border-left:4px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.wf-tier.active,.wf-tier.locked{border-left-color:var(--red)}.wf-tier.passed,.wf-tier.unlocked{border-left-color:var(--green)}.wf-tier.override,.wf-tier.nodata{border-left-color:var(--amber)}.wf-tier.waiting{opacity:.85}
+.wf-head{display:flex;align-items:center;gap:10px}
+.wf-n{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;font-weight:700;font-size:13px;flex:none}
+.wf-debts{display:flex;flex-direction:column;gap:4px}.wf-debt{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.cash-layers{margin-bottom:12px}
+.cl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:820px){.cl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cl-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--border);border-top:3px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer;font:inherit;color:inherit}
+.cl-tile:hover{border-color:var(--primary)}.cl-tile.active{outline:2px solid var(--primary);background:var(--primary-50)}
+.cl-tile.pos{border-top-color:var(--green)}.cl-tile.neg{border-top-color:var(--red)}.cl-tile.warn{border-top-color:var(--amber)}.cl-tile.info{border-top-color:var(--primary)}
+.cl-k{font-size:12.5px;color:var(--text-3)}.cl-v{font-size:17px}.cl-s{font-size:11.5px;color:var(--text-3)}
+.cl-net{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px}
+.cap-badge{margin-left:4px;background:var(--surface-3)}
+.qa-bar{margin-bottom:12px}.qa-input{width:100%;padding:9px 12px;border:1px solid var(--border-strong);border-radius:10px;font:inherit;background:var(--surface);color:var(--text)}
+.qa-prev{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;min-height:22px}
+.lock-progress{margin-top:10px;padding:8px 10px;border:1px dashed var(--primary);border-radius:10px;display:flex;flex-direction:column;gap:6px}
 .earmark{display:inline-flex;align-items:center;gap:3px;border:1px dashed var(--primary);border-radius:6px;padding:1px 6px;color:var(--primary-strong)}
 .disc-cta{display:flex;gap:12px;align-items:center;margin-bottom:16px;border-left:4px solid var(--primary)}
 .disc-cta>svg{color:var(--primary);flex:none}
@@ -548,6 +571,13 @@ body.privacy .money:hover{filter:none}
 .brief{display:flex;flex-direction:column;gap:10px}
 .brief-text{width:100%;min-height:260px;font-family:inherit;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-2);color:var(--text)}
 .setup-list{display:flex;flex-direction:column;margin-top:8px}
+.fresh-line .fresh-btn{margin-left:auto;padding:2px 10px}
+.setup-card.compact{padding-top:10px;padding-bottom:10px}
+.setup-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.setup-bar-ico{font-size:18px;line-height:1}
+.setup-bar-text{min-width:200px;font-size:14px}
+.setup-bar-prog{width:110px}
+@media (max-width:560px){.setup-bar-prog{display:none}}
 .setup-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)}
 .setup-mark{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--border-strong);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--on-primary)}
 .setup-item.ok .setup-mark{background:var(--green);border-color:var(--green)}
@@ -640,6 +670,7 @@ body.privacy .money:hover{filter:none}
   body.privacy .money::after{content:'•••';font-size:13px;letter-spacing:1px}
 }
 
+/* v1.21 — Tháp ưu tiên dòng tiền (CapitalWaterfall): xem phần engine sau DebtPlan và Pages.waterfallCard */
 /* v1.19 — Giao diện rực rỡ: menu gradient, icon theo màu từng trang, ô KPI có dải màu, nút gradient */
 :root{
   --primary:#3b4fd8; --primary-strong:#2f3fb8; --primary-50:#eef0ff; --primary-100:#dde2ff;
@@ -720,6 +751,62 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
   .kpi::before,.card-title::before{display:none}
   .kpi{background:#fff!important}
 }
+/* v1.23 — Báo cáo Interactive BI */
+.rpt-nav{margin:4px 0 12px}
+.rpt-groups{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.rpt-group{border:1px solid var(--border);background:var(--surface);color:var(--text-2);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.rpt-group.active{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.rpt-sub{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1px solid var(--border)}
+.rpt-subtab{background:none;border:0;border-bottom:2px solid transparent;padding:7px 10px;font-size:13.5px;color:var(--muted);cursor:pointer;white-space:nowrap;margin-bottom:-1px}
+.rpt-subtab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.rpt-toolbar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.rpt-tb-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rpt-tb-row>.grow{flex:1 1 0;min-width:0;display:block}
+.rpt-cmp-label{margin-top:8px;color:var(--text-2);font-weight:600}
+.pill-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-2);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.pill-toggle .pt-dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}
+.pill-toggle.on{background:var(--primary-50);border-color:var(--primary);color:var(--primary);font-weight:600}
+.pill-toggle.on .pt-dot{background:var(--primary);border-color:var(--primary)}
+.delta{white-space:nowrap;font-weight:600;font-size:12.5px}
+.delta.neg-text{color:#ea580c}
+.delta-new{display:inline-block;background:var(--surface-3);color:var(--text-2);border-radius:999px;padding:1px 8px;font-weight:600}
+.mini-bud{display:flex;align-items:center;gap:6px;margin-top:4px;max-width:200px}
+.mini-bud .mb-track{flex:1;height:5px;border-radius:4px;background:var(--surface-3);overflow:hidden}
+.mini-bud .mb-fill{height:100%;border-radius:4px}
+.mb-green{background:var(--green)}.mb-amber{background:var(--amber)}.mb-red{background:var(--red)}
+.mb-green-text{color:var(--green)}.mb-amber-text{color:var(--amber)}.mb-red-text{color:var(--red)}
+.rpt-select tr.row-click{cursor:pointer}
+.rpt-select tr.row-click:hover td{background:var(--surface-2)}
+.rpt-select tr.row-sel td{background:var(--primary-50)}
+.rpt-select tr.row-sel td:first-child{box-shadow:inset 3px 0 0 var(--primary)}
+.chart-svg .seg.pickable{cursor:pointer}
+.chart-svg .seg.dim{opacity:.3}
+.chart-svg .donut-center-value,.chart-svg .donut-center-label{pointer-events:none}
+.legend-list .li.pickable{cursor:pointer;border-radius:6px}
+.legend-list .li.pickable:hover{background:var(--surface-2)}
+.legend-list .li.sel{background:var(--primary-50);font-weight:600}
+.legend-list .li.dim{opacity:.5}
+.chart-svg .ref-line{stroke:var(--text-2);stroke-width:1.5;stroke-dasharray:5 4}
+.chart-svg .ref-label{font-size:11px;fill:var(--text-2);font-weight:600}
+.floor-line{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border)}
+.drill-panel{border-top:3px solid var(--drill,var(--primary))}
+.drill-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.drill-head .card-title{display:flex;align-items:center;gap:8px}
+.drill-head .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.drill-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+@media (max-width:1000px){.drill-grid{grid-template-columns:1fr}}
+.inline-cat{font-size:12.5px;padding:4px 6px;max-width:170px;min-height:0}
+.oneoff-btn{border:1px dashed var(--border-strong);background:none;border-radius:999px;font-size:11.5px;padding:2px 8px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.oneoff-btn.on{border-style:solid;border-color:var(--amber);color:var(--amber);font-weight:600}
+@media print{
+  .rpt-noprint,.page-head .btn-group,.card-head .btn-group,.drill-head .btn,.inline-cat,.oneoff-btn,#tooltip{display:none!important}
+  body,.card,.kpi,.table td,.table th{color:#000!important;background:#fff!important}
+  .card{border:1px solid #999!important}
+  .chart-svg text{fill:#000!important}
+  .delta.pos-text{color:#06603f!important}.delta.neg-text{color:#b42318!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-head{display:block!important}
+}
 </style>
 </head>
 <body>
@@ -749,7 +836,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 </div>
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
-<div id="tooltip" role="tooltip"></div>
+<div id="tooltip" role="tooltip" aria-hidden="true" hidden style="display:none"></div>
 <noscript><div style="padding:24px;font-family:sans-serif">FinPilot Offline cần bật JavaScript để hoạt động.</div></noscript>
 <script>
 (function () {
@@ -758,11 +845,14 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.19.0';
-const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
+const APP_VERSION = '1.23.0';
+const SCHEMA_VERSION = 8; // v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
+// v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
 const INTEREST_CAT_ID = 'cat_exp_interest';
+/** v1.23 — bản chất chi tiêu (tùy chọn trên danh mục chi; không đặt thì tự suy theo tên). */
+const EXP_NATURE = { essential: 'Thiết yếu / Định phí', flexible: 'Linh hoạt / Biến phí', financial: 'Chi phí tài chính' };
 const DIVIDEND_CAT_ID = 'cat_inc_dividend';
 /** Danh mục thu nhập "Cổ tức": id mặc định hoặc tên có chữ "cổ tức". */
 function isDividendCat(st, id) { if (!id) return false; if (id === DIVIDEND_CAT_ID) return true; const c = (st.categories || []).find(x => x.id === id); return !!c && c.kind === 'income' && /co tuc/.test(String(c.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')); }
@@ -781,7 +871,9 @@ const TXN_TYPES = {
   transfer:     { label: 'Chuyển tiền',     short: 'Chuyển' },
   debt_payment: { label: 'Trả nợ',          short: 'Trả nợ' },
   borrow:       { label: 'Nhận tiền vay',   short: 'Vay' },
-  adjustment:   { label: 'Điều chỉnh số dư', short: 'Điều chỉnh' }
+  adjustment:   { label: 'Điều chỉnh số dư', short: 'Điều chỉnh' },
+  // v1.22 — chuyển hóa tài sản Tiền ↔ Chứng khoán: đổi số dư tài khoản nhưng KHÔNG là chi sinh hoạt/ngân sách. direction: out = mua, in = bán.
+  investment:   { label: 'Đầu tư / Chứng khoán', short: 'Đầu tư' }
 };
 const ACCOUNT_TYPES = { cash: 'Tiền mặt', bank: 'Ngân hàng', ewallet: 'Ví điện tử', savings: 'Tiền gửi tiết kiệm', investment: 'Tài khoản đầu tư', other: 'Khác' };
 const ACCOUNT_ICONS = { cash: '💵', bank: '🏦', ewallet: '📱', savings: '🐖', investment: '📈', other: '💼' };
@@ -1407,8 +1499,10 @@ const Defaults = {
   layerPlan() { return { targets: {}, band: 5, reserveMonths: null, fxGoldMin: null, fxGoldMax: null, noFloatingDebt: false, includeUse: false, cashflowMin: null, lossLimitPct: null, hurdle: null }; },
   /** Giả định dự phóng 5 năm — mặc định không giả định tăng trưởng nào. */
   projection() { return { growth: {}, monthlyAdd: null, addLayer: '', rollover: false }; },
+  /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
+  waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), updatedAt: '' };
   },
   state() {
     return {
@@ -1437,7 +1531,7 @@ const Model = {
   },
   category(r) {
     r = Util.isObj(r) ? r : {};
-    return { id: this.s(r.id, 80), name: this.s(r.name, 40), kind: r.kind, color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#64748b', icon: this.s(r.icon, 8), active: r.active !== false, system: r.id === INTEREST_CAT_ID, passive: r.kind === 'income' && (r.passive === true || (r.passive === undefined && (r.id === 'cat_inc_invest' || r.id === 'cat_inc_dividend'))), updatedAt: this.ts(r.updatedAt) };
+    return { id: this.s(r.id, 80), name: this.s(r.name, 40), kind: r.kind, color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#64748b', icon: this.s(r.icon, 8), active: r.active !== false, system: r.id === INTEREST_CAT_ID, passive: r.kind === 'income' && (r.passive === true || (r.passive === undefined && (r.id === 'cat_inc_invest' || r.id === 'cat_inc_dividend'))), ...(r.kind === 'expense' && EXP_NATURE[r.expenseNature] ? { expenseNature: r.expenseNature } : {}), updatedAt: this.ts(r.updatedAt) };
   },
   account(r) {
     r = Util.isObj(r) ? r : {};
@@ -1459,15 +1553,17 @@ const Model = {
       debtId: (type === 'debt_payment' || type === 'borrow' || type === 'expense') ? this.s(r.debtId, 80) : '',
       principal: type === 'debt_payment' ? r.principal : 0,
       interest: type === 'debt_payment' ? r.interest : 0,
-      direction: type === 'adjustment' ? r.direction : '',
+      direction: type === 'adjustment' || type === 'investment' ? r.direction : '',
       goalId: type === 'transfer' ? this.s(r.goalId, 80) : '',
       goalDir: type === 'transfer' && r.goalId ? (r.goalDir === 'out' ? 'out' : 'in') : '',
       archivedGoalId: type === 'transfer' ? this.s(r.archivedGoalId, 80) : '',
       allocationId: type === 'transfer' ? this.s(r.allocationId, 140) : '',
-      symbol: type === 'income' ? this.s(r.symbol, 10).toUpperCase() : '',
+      symbol: type === 'income' || type === 'investment' ? this.s(r.symbol, 10).toUpperCase() : '',
       payee: this.s(r.payee, 120), note: this.s(r.note, 500), tags: this.tags(r.tags),
       reconciled: r.reconciled === true,
       recurringId: this.s(r.recurringId, 80), recurringDate: DateUtil.isISO(r.recurringDate) ? r.recurringDate : '',
+      // v1.23 — cờ "Khoản chi một lần / bất thường": chỉ lưu khi bật (bản ghi cũ không đổi cấu trúc)
+      ...(type === 'expense' && r.isOneOff === true ? { isOneOff: true } : {}),
       createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt)
     };
   },
@@ -1582,6 +1678,14 @@ const Model = {
     if (typeof p.hurdle === 'number' && Number.isFinite(p.hurdle) && p.hurdle > 0 && p.hurdle <= 50) out.hurdle = Math.round(p.hurdle * 100) / 100;
     return out;
   },
+  waterfall(w) {
+    const out = Defaults.waterfall(); w = Util.isObj(w) ? w : {};
+    if (typeof w.enabled === 'boolean') out.enabled = w.enabled;
+    if (Number.isFinite(w.minEmergencyMonths) && w.minEmergencyMonths >= 1 && w.minEmergencyMonths <= 6) out.minEmergencyMonths = Math.round(w.minEmergencyMonths * 10) / 10;
+    if (Number.isFinite(w.highInterestThreshold) && w.highInterestThreshold >= 0 && w.highInterestThreshold <= 100) out.highInterestThreshold = Math.round(w.highInterestThreshold * 10) / 10;
+    if (Util.isObj(w.override) && typeof w.override.at === 'string' && Array.isArray(w.override.refs)) out.override = { at: this.ts(w.override.at), refs: w.override.refs.filter(x => typeof x === 'string').slice(0, 50).map(x => this.s(x, 200)), decisionId: this.s(w.override.decisionId, 120) };
+    return out;
+  },
   settings(r) {
     const d = Defaults.settings(); r = Util.isObj(r) ? r : {};
     const out = { ...d };
@@ -1598,6 +1702,7 @@ const Model = {
     out.layerPlan = this.layerPlan(r.layerPlan);
     out.principles = this.principles(r.principles);
     out.projection = this.projection(r.projection);
+    out.waterfall = this.waterfall(r.waterfall);
     out.updatedAt = this.ts(r.updatedAt);
     return out;
   },
@@ -1662,7 +1767,7 @@ const Model = {
       settings: this.settings(d.settings),
       categories: (d.categories || []).map(x => this.category(x)),
       accounts: (d.accounts || []).map(x => this.account(x)),
-      transactions: (d.transactions || []).map(x => this.transaction(x)),
+      transactions: TxnMigrate.investment((d.transactions || []).map(x => this.transaction(x))),
       budgets: (d.budgets || []).map(x => this.budget(x)),
       assets: (d.assets || []).map(x => this.asset(x)),
       debts: (d.debts || []).map(x => this.debt(x)),
@@ -1747,6 +1852,7 @@ const Validation = {
       }
       case 'borrow': amount(); debt('debtId', t.debtId); acct('accountId', t.accountId, 'tài khoản nhận tiền'); break;
       case 'adjustment': amount(); acct('accountId', t.accountId, 'tài khoản'); if (t.direction !== 'in' && t.direction !== 'out') set('direction', 'Chọn hướng điều chỉnh.'); break;
+      case 'investment': amount(); acct('accountId', t.accountId, 'tài khoản'); if (t.direction !== 'in' && t.direction !== 'out') set('direction', 'Chọn Mua (tiền ra) hoặc Bán (tiền về).'); if (t.symbol && !/^[A-Z0-9]{2,10}$/.test(t.symbol)) set('symbol', 'Mã chứng khoán không hợp lệ.'); break;
     }
     if (typeof t.note === 'string' && t.note.length > 500) set('note', 'Ghi chú tối đa 500 ký tự.');
     return e;
@@ -1975,7 +2081,7 @@ const Ledger = {
           case 'transfer': add(t.accountId, -t.amount); add(t.toAccountId, t.amount); break;
           case 'debt_payment': add(t.accountId, -t.amount); break;
           case 'borrow': add(t.accountId, t.amount); break;
-          case 'adjustment': add(t.accountId, t.direction === 'in' ? t.amount : -t.amount); break;
+          case 'adjustment': case 'investment': add(t.accountId, t.direction === 'in' ? t.amount : -t.amount); break;
         }
       }
       return m;
@@ -2113,7 +2219,7 @@ const Ledger = {
   },
   /** Báo cáo dòng tiền tài khoản + đối chiếu với biến động số dư thực tế. */
   cashflow(st, from, to) {
-    const r = { income: 0, expenseCash: 0, expenseDebt: 0, interest: 0, principal: 0, debtPay: 0, borrowed: 0, adjIn: 0, adjOut: 0, transfers: 0, transferCount: 0, openingNew: 0 };
+    const r = { income: 0, expenseCash: 0, expenseDebt: 0, interest: 0, principal: 0, debtPay: 0, borrowed: 0, adjIn: 0, adjOut: 0, investIn: 0, investOut: 0, transfers: 0, transferCount: 0, openingNew: 0 };
     for (const t of this.txnsInRange(st, from, to)) {
       switch (t.type) {
         case 'income': r.income += t.amount; break;
@@ -2121,12 +2227,13 @@ const Ledger = {
         case 'debt_payment': r.debtPay += t.amount; r.principal += t.principal; r.interest += t.interest; break;
         case 'borrow': r.borrowed += t.amount; break;
         case 'adjustment': if (t.direction === 'in') r.adjIn += t.amount; else r.adjOut += t.amount; break;
+        case 'investment': if (t.direction === 'in') r.investIn += t.amount; else r.investOut += t.amount; break;
         case 'transfer': r.transfers += t.amount; r.transferCount++; break;
       }
     }
     for (const a of st.accounts) if (a.startDate >= from && a.startDate <= to) r.openingNew += a.openingBalance;
-    r.inflow = r.income + r.borrowed + r.adjIn + r.openingNew;
-    r.outflow = r.expenseCash + r.debtPay + r.adjOut;
+    r.inflow = r.income + r.borrowed + r.adjIn + r.investIn + r.openingNew;
+    r.outflow = r.expenseCash + r.debtPay + r.adjOut + r.investOut;
     r.computedChange = r.inflow - r.outflow;
     const sumMap = m => { let s = 0; for (const v of m.values()) s += v; return s; };
     r.balanceStart = sumMap(this.accountBalances(st, DateUtil.addDays(from, -1)));
@@ -2297,8 +2404,91 @@ const DebtPlan = {
     }
     const paidAll = Util.sum(Array.from(Ledger.debtStats(st).values()), x => x.principalPaid);
     const top = debts.filter(x => Number(x.d.interestRate) > 0).sort((a, b) => b.d.interestRate - a.d.interestRate)[0] || null;
-    return { remaining, count: debts.length, thisMonth, hist, pay, newDebt, pace, rate, noRate, months, freeDate: months ? DateUtil.addMonths(DateUtil.monthStart(mk), months, 1) : null, paidAll, top, interestMonthly: remaining * rate / 100 / 12 };
+    // netDebtChange3M: biến động dư nợ ròng bình quân/tháng (âm = nợ giảm, dương = nợ tăng do vay mới > trả).
+    return { remaining, count: debts.length, thisMonth, hist, pay, newDebt, pace, netDebtChange3M: -pace, rate, noRate, months, freeDate: months ? DateUtil.addMonths(DateUtil.monthStart(mk), months, 1) : null, paidAll, top, interestMonthly: remaining * rate / 100 / 12 };
+  },
+  /** v1.20 — Nguồn DUY NHẤT cho mốc hết nợ: thẻ "Trả nợ" và "Góc nhìn tài chính" cùng đọc từ đây. */
+  forecast(P) {
+    if (!P || !P.months) return null;
+    const [y, m] = DateUtil.monthKey(P.freeDate).split('-');
+    return { months: P.months, monthLabel: `Tháng ${Number(m)}/${y}`, duration: this.durationText(P.months) };
+  },
+  durationText(n) { if (n < 12) return `${n} tháng`; const y = Math.floor(n / 12), r = n % 12; return r ? `${y} năm ${r} tháng` : `${y} năm`; },
+  /** Nhãn biến động nợ ròng — không bao giờ ghép chữ "giảm" với dấu "−". */
+  netChangeLabel(v, fmt = x => Money.compact(x)) {
+    const a = Math.abs(Math.round(v));
+    if (!a) return { text: 'Không đổi', cls: '' };
+    return v < 0 ? { text: `Giảm ròng ${fmt(a)}/tháng`, cls: 'pos-text' } : { text: `Tăng ròng +${fmt(a)}/tháng`, cls: 'neg-text' };
   }
+};
+
+/* ==========================================================================
+   v1.21 — THÁP ƯU TIÊN DÒNG TIỀN (Capital Waterfall Engine)
+   Hàm thuần: chỉ đọc state, không ghi. Dòng tiền nhàn rỗi chảy qua 3 tầng theo thứ tự nghiêm ngặt:
+     Tầng 1 — Khiên sinh tồn:  emergencyMonths = quỹ dự phòng / chi tiêu tháng bình quân (3 tháng trọn gần nhất).
+               Nếu < minEmergencyMonths → ACTIVE, shortfall1 = minEmergencyMonths × chi tháng − quỹ hiện có.
+     Tầng 2 — Diệt nợ lãi cao: nợ còn dư và lãi ≥ highInterestThreshold, xếp lãi giảm dần (Avalanche).
+               Chỉ mở khi shortfall1 = 0; còn nợ lãi cao → ACTIVE, shortfall2 = tổng dư nợ lãi cao.
+     Tầng 3 — Tăng trưởng/DCA: UNLOCKED chỉ khi Tầng 1 và 2 đều PASSED.
+               safeDcaAmount = min(plannedDca, max(0, availableCash − shortfall1 − shortfall2)).
+   freeCashFlow = availableCash = tiền tự do − chi cố định sắp tới (cùng số với thẻ "Được phép chi").
+   ========================================================================== */
+const CapitalWaterfall = {
+  STATUS: { active: ['ĐANG KHÓA', 'red'], passed: ['HOÀN TẤT', 'green'], waiting: ['CHỜ TẦNG TRÊN', ''], unlocked: ['MỞ KHÓA', 'green'], locked: ['ĐÃ KHÓA BẢO VỆ', 'amber'], override: ['MỞ KHÓA THỦ CÔNG', 'amber'], nodata: ['THIẾU DỮ LIỆU', 'amber'], off: ['ĐANG TẮT', ''] },
+  cfg(st) { return Model.waterfall(st.settings && st.settings.waterfall); },
+  isDcaStep(st, step) { if (!step || step.goalId) return false; const a = st.accounts.find(x => x.id === step.toAccountId); return !!a && a.type === 'investment'; },
+  lineRef(o) { return o.info.alc.id + '|' + o.line.key; },
+  /** Lệnh DCA đang chờ: dòng phân bổ khóa ảo chưa chuyển vào tài khoản đầu tư; nếu không có thì lấy giao dịch định kỳ chuyển sang tài khoản đầu tư. */
+  dcaPlan(st) {
+    const lines = (typeof Discipline !== 'undefined' && Discipline.view(st).cfg) ? Discipline.openLines(st).filter(o => this.isDcaStep(st, o.line.step)) : [];
+    if (lines.length) return { source: 'alloc', lines, amount: Util.sum(lines, o => o.line.open), toAccountId: lines[0].line.step.toAccountId };
+    const inv = new Set(st.accounts.filter(a => a.active && a.type === 'investment').map(a => a.id));
+    const rec = st.recurring.filter(r => r.active && r.template.type === 'transfer' && inv.has(r.template.toAccountId));
+    return { source: rec.length ? 'recurring' : 'none', lines: [], amount: Util.sum(rec, r => Recurring.amount(r.template)), toAccountId: rec.length ? rec[0].template.toAccountId : '', recurring: rec };
+  },
+  compute(st, today = DateUtil.today()) {
+    return memo(st, 'waterfall:' + today + ':' + Math.floor(TrustedClock.now() / 15000), () => {
+      const cfg = this.cfg(st);
+      const cur = Ledger.current(st);
+      // ---- dòng tiền nhàn rỗi: dùng đúng số "Được phép chi" (tiền tự do − chi cố định sắp tới) nếu kỷ luật đã thiết lập
+      const sp = (typeof Discipline !== 'undefined' && Discipline.view(st).cfg) ? Discipline.spendable(st, today) : null;
+      const availableCash = sp ? sp.available : cur.liquid;
+      const freeCashFlow = Math.max(0, availableCash);
+      // ---- Tầng 1
+      const exp = Insights.avgMonthlyExpense(st); const monthly = exp ? exp.avg : 0;
+      const eg = st.goals.find(g => g.type === 'emergency' && g.status !== 'done' && g.status !== 'archived') || st.goals.find(g => g.type === 'emergency');
+      const fund = eg ? Goals.progress(st, eg, today).saved : cur.liquid;
+      const target1 = Math.round(cfg.minEmergencyMonths * monthly);
+      const months1 = monthly > 0 ? fund / monthly : null;
+      const shortfall1 = monthly > 0 ? Math.max(0, target1 - fund) : 0;
+      const t1 = { status: !monthly ? 'nodata' : shortfall1 > 0 ? 'active' : 'passed', fund, target: target1, months: months1, minMonths: cfg.minEmergencyMonths, monthly, shortfall: shortfall1, source: eg ? 'goal' : 'liquid', goal: eg || null };
+      // ---- Tầng 2 (Debt Avalanche)
+      const debts = st.debts.map(d => ({ d, bal: Math.max(0, cur.debtBalances.get(d.id) || 0), rate: Number(d.interestRate) || 0 }))
+        .filter(x => x.bal > 0 && x.d.interestRate !== null && x.d.interestRate !== undefined && x.rate >= cfg.highInterestThreshold)
+        .sort((a, b) => b.rate - a.rate || b.bal - a.bal);
+      const shortfall2 = Util.sum(debts, x => x.bal);
+      const t1ok = t1.status !== 'active';
+      const t2 = { status: !debts.length ? 'passed' : t1ok ? 'active' : 'waiting', debts, shortfall: shortfall2, threshold: cfg.highInterestThreshold, target: debts[0] || null };
+      // ---- Tầng 3
+      const plan = this.dcaPlan(st);
+      const afterGates = Math.max(0, availableCash - shortfall1 - shortfall2);
+      const safeDcaAmount = Math.min(plan.amount, afterGates);
+      const gatesOpen = t1ok && t2.status === 'passed';
+      const ov = cfg.override && plan.lines.length && plan.lines.some(o => cfg.override.refs.includes(this.lineRef(o))) ? cfg.override : null;
+      const t3 = { status: !cfg.enabled ? 'off' : gatesOpen ? 'unlocked' : ov ? 'override' : 'locked', plan, plannedDca: plan.amount, safeDcaAmount: gatesOpen ? safeDcaAmount : 0, override: ov };
+      // ---- định tuyến dòng tiền nhàn rỗi theo thứ tự nghiêm ngặt
+      let rest = freeCashFlow;
+      const toTier1 = Math.min(rest, shortfall1); rest -= toTier1;
+      const toTier2 = t1ok ? Math.min(rest, shortfall2) : 0; rest -= toTier2;
+      const toTier3 = gatesOpen ? Math.min(rest, plan.amount) : 0; rest -= toTier3;
+      const priority = !cfg.enabled ? 0 : t1.status === 'active' ? 1 : t2.status === 'active' ? 2 : 3;
+      const reason = priority === 1 ? (t2.debts.length ? `Tạm khóa để ưu tiên Quỹ dự phòng & Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%` : 'Tạm khóa để ưu tiên Quỹ dự phòng') : priority === 2 ? `Tạm khóa để ưu tiên trả Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%/năm` : '';
+      return { cfg, enabled: cfg.enabled, availableCash, freeCashFlow, t1, t2, t3, route: { toTier1, toTier2, toTier3, leftover: rest }, priority, reason,
+        /** Lệnh DCA bị hoãn theo tháp (không tính các dòng đã được mở khóa thủ công). */
+        deferred: o => cfg.enabled && !gatesOpen && this.isDcaStep(st, o.line.step) && !(cfg.override && cfg.override.refs.includes(this.lineRef(o))) };
+    });
+  },
+  priorityLabel(W) { return W.priority === 1 ? 'Đang ưu tiên Tầng 1 (Quỹ dự phòng)' : W.priority === 2 ? 'Đang ưu tiên Tầng 2 (Nợ lãi cao)' : 'Tầng 3 mở — được giải ngân DCA'; }
 };
 
 /* --------------------------- Bản chụp tài sản ròng --------------------------- */
@@ -2405,7 +2595,10 @@ const Insights = {
     const cur = Ledger.current(st);
     if (cur.liabilities > 0) {
       const dp = this.debtPace(st);
-      if (dp.avg > 0) out.push({ level: 'info', icon: 'trendDown', title: `Giảm nợ ~${Money.format(dp.avg)}/tháng`, text: `Với tốc độ trả gốc này, dư nợ ${Money.format(cur.liabilities)} cần khoảng ${Math.ceil(cur.liabilities / dp.avg)} tháng để tất toán.`, basis: `Trả gốc bình quân ${Period.rangeText(dp.from, dp.to)}` });
+      const DP = DebtPlan.compute(st), fc = DebtPlan.forecast(DP);
+      if (fc) { const nl = DebtPlan.netChangeLabel(DP.netDebtChange3M, x => Money.format(x)); out.push({ level: DP.netDebtChange3M > 0 ? 'warn' : 'info', icon: 'trendDown', title: `Dự kiến hết nợ ${fc.monthLabel.toLowerCase()} (còn ${fc.duration})`, text: `Dư nợ ${Money.format(DP.remaining)}; nếu giữ mức trả ${Money.format(Math.round(DP.pay))}/tháng (gốc + lãi, lãi suất bình quân ${DP.rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%/năm). Dư nợ ròng 3 tháng qua: ${nl.text.toLowerCase()}.`, basis: `Bình quân ${DP.hist.length} tháng trọn gần nhất · cùng công thức thẻ "Trả nợ"` }); }
+      else if (DP && DP.hist.length && DP.pay > 0) out.push({ level: 'warn', icon: 'alert', title: 'Mức trả nợ chưa đủ bù lãi và nợ mới', text: `Dư nợ ${Money.format(DP.remaining)}; trả bình quân ${Money.format(Math.round(DP.pay))}/tháng chưa đủ để dư nợ giảm dần.`, basis: `Bình quân ${DP.hist.length} tháng trọn gần nhất` });
+      else if (dp.avg > 0) out.push({ level: 'info', icon: 'trendDown', title: `Trả gốc ~${Money.format(dp.avg)}/tháng`, text: `Cần thêm ít nhất 1 tháng trọn có ghi trả nợ để ước tính ngày hết nợ.`, basis: `Trả gốc bình quân ${Period.rangeText(dp.from, dp.to)}` });
       else out.push({ level: 'warn', icon: 'alert', title: 'Chưa ghi nhận trả gốc gần đây', text: `Dư nợ hiện tại ${Money.format(cur.liabilities)}; 3 tháng gần nhất chưa có khoản trả gốc nào.`, basis: `${Period.rangeText(dp.from, dp.to)}` });
     }
     const rw = this.runway(st);
@@ -2422,7 +2615,7 @@ const Insights = {
     if (due) out.push({ level: 'warn', icon: 'repeat', title: `${due} giao dịch định kỳ chờ xác nhận`, text: 'Mở mục Giao dịch định kỳ để tạo hoặc bỏ qua.', basis: 'Tính đến hôm nay' });
     if (prefs && st.transactions.length >= 5) {
       const lb = prefs.lastBackupAt; const days = lb ? Math.floor((Date.now() - new Date(lb).getTime()) / 86400000) : null;
-      if (days === null || days >= 7) out.push({ level: 'warn', icon: 'download', title: days === null ? 'Chưa từng sao lưu ra file' : `Đã ${days} ngày chưa sao lưu ra file`, text: 'Hãy xuất file JSON để phòng mất dữ liệu trình duyệt.', basis: 'Thiết bị này' });
+      if (days === null || days >= 7) out.push({ level: 'warn', icon: 'download', title: days === null ? 'Chưa từng sao lưu ra file' : `Đã ${days} ngày chưa sao lưu ra file`, text: 'Hãy xuất file JSON để phòng mất dữ liệu trình duyệt.', basis: 'Thiết bị này', action: 'backup' });
     }
     return out;
   }
@@ -3906,9 +4099,14 @@ const Discipline = (() => {
           const handled = Recurring.handled(st, r);
           for (const d of Recurring.occurrences(r, DateUtil.addDays(pd.date, -1))) if (d >= today && !handled.has(d)) { const amt = Recurring.amount(t); fixed += amt; fixedItems.push({ rule: r, date: d, amount: amt }); }
         }
-        const value = free - open - fixed;
+        const value = free - open - fixed; // chặt: đã giữ đủ mọi khóa ảo
+        // v1.20 — "Được phép chi" trên Tổng quan: thanh khoản thực = tiền tự do − chi cố định sắp tới.
+        // Khóa ảo (gom vốn DCA/mục tiêu) hiển thị riêng dưới dạng tiến độ gom vốn, không trừ thẳng thành số âm.
+        const available = free - fixed;
+        const lockFunded = open > 0 ? Math.min(open, Math.max(0, available)) : 0;
+        const lockPct = open > 0 ? lockFunded / open * 100 : 100;
         const daysLeft = Math.max(1, DateUtil.diffDays(today, pd.date));
-        return { value, free, open, fixed, fixedItems, freeAccs, reserved, payday: pd, daysLeft, perDay: value > 0 ? Math.floor(value / daysLeft) : 0 };
+        return { value, available, lockFunded, lockPct, free, open, fixed, fixedItems, freeAccs, reserved, payday: pd, daysLeft, perDay: available > 0 ? Math.floor(available / daysLeft) : 0 };
       });
     },
 
@@ -3958,7 +4156,7 @@ const Discipline = (() => {
       const goalAccs = this.reservedAccounts(before, v.cfg);
       for (const [id, n] of dt) {
         if (bt.has(id) || !goalAccs.has(n.accountId)) continue;
-        const outflow = n.type === 'expense' || n.type === 'debt_payment' || (n.type === 'transfer' && !goalAccs.has(n.toAccountId)) || (n.type === 'adjustment' && n.direction === 'out');
+        const outflow = n.type === 'expense' || n.type === 'debt_payment' || (n.type === 'transfer' && !goalAccs.has(n.toAccountId)) || ((n.type === 'adjustment' || n.type === 'investment') && n.direction === 'out');
         if (outflow) warns.push({ kind: 'goalAccountOut', txn: n, amount: n.amount });
       }
       return { viol, warns, v };
@@ -5207,7 +5405,7 @@ const C = {
     return h('div', { class: 'progress ' + tone + (lg ? ' lg' : ''), role: 'progressbar', 'aria-valuenow': Math.round(w), 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('span', { style: { width: w + '%' } }));
   },
   callout(icon, content, tone = '') { return h('div', { class: 'callout ' + tone }, Icon(icon, 18), h('div', {}, content)); },
-  catChip(cat) { if (!cat) return h('span', { class: 'muted', text: '—' }); return h('span', { class: 'cat-chip' }, h('span', { class: 'dot', style: { background: cat.color } }), (cat.icon ? cat.icon + ' ' : '') + cat.name); },
+  catChip(cat) { if (!cat) return h('span', { class: 'muted', text: '—' }); const ic = CatIcon.of(cat); return h('span', { class: 'cat-chip' }, h('span', { class: 'dot', style: { background: cat.color } }), (ic ? ic + ' ' : '') + cat.name); },
   btn(label, onclick, { icon = null, cls = '', title = null, type = 'button', disabled = false } = {}) {
     return h('button', { class: 'btn ' + cls, type, title, disabled, onclick }, icon ? Icon(icon, 16) : null, label ? h('span', {}, label) : null);
   },
@@ -5230,8 +5428,12 @@ const Tooltip = {
       else this.hide();
     }, { passive: true });
     window.addEventListener('scroll', () => this.hide(), { passive: true });
+    // in ấn / rời tab: luôn ẩn (khi vẽ lại trang App.render cũng gọi hide)
+    window.addEventListener('beforeprint', () => this.hide()); window.addEventListener('blur', () => this.hide());
+    document.addEventListener('visibilitychange', () => this.hide());
+    this.hide();
   },
-  show(text, e) { this.el.textContent = text; this.el.classList.add('show'); this.pos(e); },
+  show(text, e) { this.el.hidden = false; this.el.style.display = ''; this.el.textContent = text; this.el.classList.add('show'); this.pos(e); },
   pos(e) {
     const pad = 14, w = this.el.offsetWidth, hh = this.el.offsetHeight;
     let x = e.clientX + pad, y = e.clientY + pad;
@@ -5239,7 +5441,9 @@ const Tooltip = {
     if (y + hh > window.innerHeight - 8) y = Math.max(8, e.clientY - hh - pad);
     this.el.style.transform = `translate(${x}px,${y}px)`;
   },
-  hide() { if (this.el) this.el.classList.remove('show'); }
+  // v1.20 — xóa hẳn nội dung + ẩn node: trước đây chữ của tooltip (vd "Tháng 08/2026 · TMP: 0 ₫") còn sót lại cuối trang sau khi đổi trang.
+  // v1.23 — thêm display:none nội tuyến: kể cả khi CSS chưa nạp / bị ghi đè (in ấn, chế độ đọc), nút tooltip không bao giờ lộ chữ ở chân trang.
+  hide() { if (!this.el) return; clearTimeout(this.hideTimer); this.el.classList.remove('show'); this.el.textContent = ''; this.el.hidden = true; this.el.style.display = 'none'; }
 };
 
 /* --------------------------- Biểu đồ SVG (không dùng thư viện ngoài) --------------------------- */
@@ -5267,7 +5471,7 @@ const Charts = {
     const dec = Math.min(3, Math.max(0, Math.ceil(-Math.log10(step / unit) - 1e-9)));
     return v => (v < 0 ? '−' : '') + (Math.abs(v) / unit).toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (v === 0 ? '' : suf);
   },
-  bars(container, { labels, series, height = 240, stacked = false, emptyText = null, tipLabels = null, fmt = null, values = true }) {
+  bars(container, { labels, series, height = 240, stacked = false, emptyText = null, tipLabels = null, fmt = null, values = true, refLine = null }) {
     const total = series.reduce((s, se) => s + se.values.reduce((a, v) => a + Math.abs(v || 0), 0), 0);
     if (!labels.length || total === 0) return this.empty(container, emptyText);
     const W = this.width(container), H = height, padL = 56, padR = 8, padB = 26;
@@ -5311,9 +5515,12 @@ const Charts = {
       const tip = [(tipLabels ? tipLabels[i] : lab)].concat(series.map(se => `${se.name}: ${(fmt || (v => Money.format(v)))(se.values[i] || 0)}`)).join('\n');
       const r = hs('rect', { x: padL + band * i, y: padT, width: band, height: ih, class: 'band' }); r.dataset.tip = tip; svg.append(r);
     });
+    // v1.23 — đường tham chiếu nét đứt (vd trung bình 6 kỳ)
+    if (refLine && Number.isFinite(refLine.value) && refLine.value >= sc.min && refLine.value <= sc.max) { const yy = y(refLine.value); svg.append(hs('line', { x1: padL, x2: W - padR, y1: yy, y2: yy, class: 'ref-line' }), hs('text', { x: padL + 4, y: yy - 5, 'text-anchor': 'start', class: 'ref-label' }, refLine.label || '')); }
     container.replaceChildren(svg, series.length > 1 || series[0].legend ? this.legend(series) : '');
   },
-  line(container, { labels, series, height = 240, emptyText = null, minPoints = 2, tipLabels = null, area = true }) {
+  /** xs (tùy chọn): tọa độ số thực của từng điểm (ví dụ số ngày) → trục X theo tỷ lệ thời gian thật thay vì cách đều. */
+  line(container, { labels, series, height = 240, emptyText = null, minPoints = 2, tipLabels = null, area = true, xs = null }) {
     if (labels.length < minPoints) return this.empty(container, emptyText);
     const W = this.width(container), H = height, padL = 56, padR = 12, padT = 12, padB = 26;
     const iw = W - padL - padR, ih = H - padT - padB;
@@ -5323,7 +5530,8 @@ const Charts = {
     const pad = (vmax - vmin) * 0.08 || Math.abs(vmax) * 0.1 || 1;
     const sc = this.niceScale(Math.min(vmin - pad, vmin >= 0 ? Math.max(0, vmin - pad) : vmin - pad), vmax + pad, 4);
     const n = labels.length;
-    const x = i => padL + (n === 1 ? iw / 2 : i * iw / (n - 1));
+    const useXs = Array.isArray(xs) && xs.length === n && n > 1 && xs[n - 1] > xs[0];
+    const x = useXs ? (i => padL + (xs[i] - xs[0]) / (xs[n - 1] - xs[0]) * iw) : (i => padL + (n === 1 ? iw / 2 : i * iw / (n - 1)));
     const y = v => padT + ih - (v - sc.min) / (sc.max - sc.min) * ih;
     const svg = hs('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'chart-svg', role: 'img' });
     const fa = this.axisFormatter(sc.ticks);
@@ -5337,16 +5545,20 @@ const Charts = {
       if (n <= 60) for (const p of pts) svg.append(hs('circle', { cx: p[0], cy: p[1], r: 3.2, class: 'pt', style: `fill:${se.color}` }));
     }
     const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / 64))));
+    // Trục thời gian thật: chọn nhãn theo khoảng cách pixel (≥ 64px), luôn giữ điểm đầu và cuối.
+    const show = new Set();
+    if (useXs) { let last = -Infinity; for (let i = 0; i < n; i++) if (x(i) - last >= 64) { show.add(i); last = x(i); } if (!show.has(n - 1)) { for (const i of Array.from(show)) if (x(n - 1) - x(i) < 64 && i !== 0) show.delete(i); show.add(n - 1); } }
     labels.forEach((lab, i) => {
-      if (i % every === 0 || i === n - 1) svg.append(hs('text', { x: x(i), y: H - 8, 'text-anchor': i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle', class: 'axis-label' }, lab));
-      const bw = n === 1 ? iw : iw / (n - 1);
-      const r = hs('rect', { x: x(i) - bw / 2, y: padT, width: bw, height: ih, class: 'band' });
+      if (useXs ? show.has(i) : (i % every === 0 || i === n - 1)) svg.append(hs('text', { x: x(i), y: H - 8, 'text-anchor': i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle', class: 'axis-label' }, lab));
+      const left = useXs ? (i ? (x(i - 1) + x(i)) / 2 : padL) : null, right = useXs ? (i < n - 1 ? (x(i) + x(i + 1)) / 2 : W - padR) : null;
+      const bw = useXs ? Math.max(1, right - left) : n === 1 ? iw : iw / (n - 1);
+      const r = hs('rect', { x: useXs ? left : x(i) - bw / 2, y: padT, width: bw, height: ih, class: 'band' });
       r.dataset.tip = [(tipLabels ? tipLabels[i] : lab)].concat(series.map(se => `${se.name}: ${se.values[i] === null ? '—' : Money.format(se.values[i])}`)).join('\n');
       svg.append(r);
     });
     container.replaceChildren(svg, series.length > 1 ? this.legend(series) : '');
   },
-  donut(container, { items, centerLabel = 'Tổng', emptyText = null, maxItems = 7, size = 170 }) {
+  donut(container, { items, centerLabel = 'Tổng', emptyText = null, maxItems = 7, size = 170, selected = null, onSelect = null }) {
     let data = items.filter(i => i.value > 0).sort((a, b) => b.value - a.value);
     const total = Util.sum(data, i => i.value);
     if (!data.length || total <= 0) return this.empty(container, emptyText);
@@ -5357,12 +5569,14 @@ const Charts = {
     let off = 0;
     for (const it of data) {
       const len = it.value / total * c;
-      const seg = hs('circle', { cx, cy: cx, r, fill: 'none', 'stroke-width': sw, 'stroke-dasharray': `${Math.max(len - (data.length > 1 ? 1.5 : 0), 0.5)} ${c}`, 'stroke-dashoffset': -off, transform: `rotate(-90 ${cx} ${cx})`, class: 'seg', style: `stroke:${it.color}` });
+      const pick = onSelect && it.key !== undefined; const isSel = selected && it.key === selected;
+      const seg = hs('circle', { cx, cy: cx, r, fill: 'none', 'stroke-width': isSel ? sw + 6 : sw, 'stroke-dasharray': `${Math.max(len - (data.length > 1 ? 1.5 : 0), 0.5)} ${c}`, 'stroke-dashoffset': -off, transform: `rotate(-90 ${cx} ${cx})`, class: 'seg' + (pick ? ' pickable' : '') + (selected && !isSel ? ' dim' : ''), style: `stroke:${it.color}` });
       seg.dataset.tip = `${it.label}\n${Money.format(it.value)} (${Util.fmtPct(it.value / total * 100)})`;
+      if (pick) seg.addEventListener('click', () => { Tooltip.hide(); onSelect(it.key); });
       svg.append(seg); off += len;
     }
     svg.append(hs('text', { x: cx, y: cx - 2, 'text-anchor': 'middle', class: 'donut-center-value' }, Money.compact(total)), hs('text', { x: cx, y: cx + 16, 'text-anchor': 'middle', class: 'donut-center-label' }, centerLabel));
-    const list = h('div', { class: 'legend-list' }, data.map(it => h('div', { class: 'li', dataset: { tip: `${it.label}\n${Money.format(it.value)}` } }, h('span', { class: 'dot', style: { background: it.color } }), h('span', { class: 'nm', text: it.label }), h('span', { class: 'money num small', text: Money.compact(it.value) }), h('span', { class: 'pc', text: Util.fmtPct(it.value / total * 100, 0) }))));
+    const list = h('div', { class: 'legend-list' }, data.map(it => h('div', { class: 'li' + (onSelect && it.key !== undefined ? ' pickable' : '') + (selected && it.key === selected ? ' sel' : selected ? ' dim' : ''), dataset: { tip: `${it.label}\n${Money.format(it.value)}` }, onclick: onSelect && it.key !== undefined ? () => { Tooltip.hide(); onSelect(it.key); } : null }, h('span', { class: 'dot', style: { background: it.color } }), h('span', { class: 'nm', text: it.label }), h('span', { class: 'money num small', text: Money.compact(it.value) }), h('span', { class: 'pc', text: Util.fmtPct(it.value / total * 100, 0) }))));
     container.replaceChildren(h('div', { class: 'donut-wrap' }, svg, list));
   },
   /** Thanh ngang (HTML) — ngân sách đã dùng / còn lại */
@@ -5385,16 +5599,209 @@ function lookups(st) {
   return memo(st, 'lookups', () => ({ acc: Util.byId(st.accounts), cat: Util.byId(st.categories), debt: Util.byId(st.debts), goal: Util.byId(st.goals), rec: Util.byId(st.recurring) }));
 }
 
+/** v1.22 — Chuẩn hóa dữ liệu cũ (idempotent, chạy mỗi lần nạp/nhập/đồng bộ — không đổi id, không thêm/bớt bản ghi):
+ *  giao dịch "Điều chỉnh số dư" có nội dung mua/bán chứng khoán ("Mua TBC × 100", "Bán VLB …") hoặc ghi chú do trang Danh mục sinh ra → "investment".
+ *  "Đối chiếu số dư" và mọi điều chỉnh khác giữ nguyên. */
+const TxnMigrate = {
+  RE: /^(mua|bán|ban)\s+([A-Z0-9]{2,5})\b/i,
+  NOTE_RE: /^(Tiền chuyển thành cổ phiếu|Cổ phiếu chuyển thành tiền)/,
+  investment(list) {
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i]; if (t.type !== 'adjustment') continue;
+      const m = this.RE.exec(String(t.payee || '').trim());
+      if (!m && !this.NOTE_RE.test(String(t.note || ''))) continue;
+      if (/đối chiếu/i.test(t.payee || '')) continue;
+      const dir = m ? (/^mua$/i.test(m[1]) ? 'out' : 'in') : t.direction;
+      // chỉ đổi loại khi hướng tiền khớp ý nghĩa (mua = tiền ra, bán = tiền về) — tránh đổi nhầm bút toán sửa sai
+      if (m && dir !== t.direction) continue;
+      list[i] = { ...t, type: 'investment', symbol: m ? m[2].toUpperCase() : '' };
+    }
+    return list;
+  }
+};
+
+/** v1.22 — Nhãn khoản nợ: luôn tra debt.name theo debtId; tên chỉ gồm chữ số (vd "450000000") → "Khoản vay 450 tr". */
+const DebtLabel = {
+  isRaw(s) { return /^\s*[\d.,\s]{4,}\s*$/.test(String(s || '')); },
+  of(debt) { if (!debt) return '(đã xóa)'; const n = String(debt.name || '').trim(); if (!n) return 'Khoản vay'; if (this.isRaw(n)) { const v = Number(n.replace(/[^\d]/g, '')); return v ? `Khoản vay ${Money.compact(v)}` : 'Khoản vay'; } return n; }
+};
+
+/** v1.22 — Dòng tiền 4 lớp + nhận diện vốn hóa lãi (dùng chung cho Sổ giao dịch). */
+const CashLayers = {
+  GROUPS: { income: 'Tổng thu', living: 'Chi sinh hoạt', interest: 'Trả lãi vay', capital: 'Trả nợ gốc & Đầu tư' },
+  /** Nhóm của một giao dịch (một giao dịch trả nợ có thể thuộc cả "interest" và "capital"). */
+  groupsOf(t) {
+    const g = [];
+    if (t.type === 'income') g.push('income');
+    else if (t.type === 'expense') g.push(t.categoryId === INTEREST_CAT_ID ? 'interest' : 'living');
+    else if (t.type === 'debt_payment') { if (t.interest > 0) g.push('interest'); if (t.principal > 0) g.push('capital'); }
+    else if (t.type === 'investment') g.push('capital');
+    return g;
+  },
+  /** Net Cashflow = Tổng thu − (Chi sinh hoạt + Trả lãi + Trả gốc + Đầu tư ròng). Đầu tư ròng = mua − bán. */
+  summarize(list) {
+    const r = { income: 0, living: 0, interest: 0, principal: 0, investOut: 0, investIn: 0, count: list.length };
+    for (const t of list) {
+      if (t.type === 'income') r.income += t.amount;
+      else if (t.type === 'expense') { if (t.categoryId === INTEREST_CAT_ID) r.interest += t.amount; else r.living += t.amount; }
+      else if (t.type === 'debt_payment') { r.interest += t.interest; r.principal += t.principal; }
+      else if (t.type === 'investment') { if (t.direction === 'out') r.investOut += t.amount; else r.investIn += t.amount; }
+    }
+    r.investNet = r.investOut - r.investIn;
+    r.capital = r.principal + r.investNet;
+    r.net = r.income - (r.living + r.interest + r.principal + r.investNet);
+    r.interestPct = r.income > 0 ? r.interest / r.income * 100 : null;
+    return r;
+  },
+  /** Cặp vốn hóa lãi: (trả lãi | chi danh mục "Trả lãi vay") + (nhận vay | ghi nợ mới) cùng số tiền, cách nhau ≤ 2 ngày, cùng khoản nợ hoặc cùng tài khoản. → Map txnId → txnId đối ứng. */
+  capitalized(st) {
+    return memo(st, 'capInt', () => {
+      const pairs = new Map(); const used = new Set();
+      const isInt = t => (t.type === 'debt_payment' && t.interest > 0 && t.principal === 0) || (t.type === 'expense' && t.categoryId === INTEREST_CAT_ID);
+      const isNew = t => t.type === 'borrow' || (t.type === 'expense' && t.debtId && t.categoryId !== INTEREST_CAT_ID);
+      const amt = t => t.type === 'debt_payment' ? t.interest : t.amount;
+      const news = st.transactions.filter(isNew);
+      for (const a of st.transactions) {
+        if (!isInt(a)) continue;
+        const b = news.find(n => !used.has(n.id) && n.amount === amt(a) && Math.abs(DateUtil.diffDays(a.date, n.date)) <= 2 && ((a.debtId && a.debtId === n.debtId) || (a.accountId && a.accountId === n.accountId) || (/thấu chi/i.test(a.note + ' ' + a.payee) && /thấu chi/i.test(n.note + ' ' + n.payee))));
+        if (b) { used.add(b.id); pairs.set(a.id, b.id); pairs.set(b.id, a.id); }
+      }
+      return pairs;
+    });
+  }
+};
+
+/** v1.22 — Bộ phân tích "Nhập nhanh" 1 dòng (tiếng Việt). Hàm thuần: parse(text, st, today) → bản nháp giao dịch + giải thích.
+ *  Số tiền: k/K/nghìn/ngàn ×1.000 · tr/TR/m/triệu ×1.000.000 · "1tr5" = 1,5 tr · thập phân "85.5k", "1,5tr" · "1.500.000" (phân cách nghìn) · số < 1.000 không hậu tố hiểu là nghìn ("cf 20" = 20k).
+ *  Loại: mặc định Chi tiêu; "+" trước số tiền hoặc từ khóa thu nhập (lương, thưởng, cổ tức, hoàn tiền, được cho…) → Thu nhập.
+ *  Tài khoản/thẻ: so khớp tên tài khoản và thẻ tín dụng (vd "visa", "mb", "vcb", "tiền mặt"). Ngày: "hôm qua", "hqua", "dd/mm". */
+const QuickAdd = {
+  AMT: /^([+-]?)(\d+(?:[.,]\d+)*)(k|ng(?:h|a)n|nghin|ngan|tr|trieu|m|d|vnd)?(\d{1,3})?$/i,
+  INCOME_WORDS: /\b(luong|thuong|co tuc|hoan tien|cashback|duoc cho|duoc tang|thu nhap|lai tiet kiem|lai tien gui|ban hang|tien ve)\b/,
+  // [mẫu từ khóa, danh mục mặc định, tên danh mục riêng của bạn nên ưu tiên (so khớp không dấu)]
+  CAT_HINTS: [
+    [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep)\b/, 'cat_exp_food', ['ca phe', 'tra sua', 'do uong', 'an uong']],
+    [/\b(an vat|banh trang|snack|kem)\b/, 'cat_exp_food', ['an vat', 'an uong']],
+    [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|shopeefood|di cho|sieu thi)\b/, 'cat_exp_food', ['an uong']],
+    [/\b(grab|be|xanh sm|taxi|xang|gui xe|ve xe|ve may bay|sua xe|rua xe)\b/, 'cat_exp_transport', ['di lai', 'xang']],
+    [/\b(dien|nuoc|internet|wifi|cuoc dt|dien thoai|hoa don|netflix|spotify)\b/, 'cat_exp_services', ['hoa don', 'dich vu']],
+    [/\b(thuoc|kham|benh vien|nha khoa)\b/, 'cat_exp_health', ['suc khoe']],
+    [/\b(phim|cinema|karaoke|game|du lich)\b/, 'cat_exp_entertain', ['giai tri']],
+    [/\b(quan ao|giay|shopee|lazada|tiki|mua sam|my pham)\b/, 'cat_exp_shopping', ['mua sam']],
+    [/\b(sach|hoc phi|khoa hoc)\b/, 'cat_exp_education', ['giao duc']],
+    [/\b(tien nha|thue nha|tien phong)\b/, 'cat_exp_housing', ['nha o']]
+  ],
+  INC_HINTS: [[/\b(luong)\b/, 'cat_inc_salary'], [/\b(thuong)\b/, 'cat_inc_bonus'], [/\b(co tuc)\b/, 'cat_inc_dividend']],
+  ALIAS: { mb: ['mb', 'mbbank', 'quan doi'], vcb: ['vcb', 'vietcombank'], tcb: ['tcb', 'techcombank'], acb: ['acb'], bidv: ['bidv'], vtb: ['vietinbank', 'vtb'], tpb: ['tpbank', 'tpb'], vpb: ['vpbank', 'vpb'], momo: ['momo'], zalopay: ['zalopay', 'zalo'], tm: ['tien mat', 'vi'], cash: ['tien mat'] },
+  /** "85.5k" → 85500 · "1,5tr" → 1500000 · "1tr5" → 1500000 · "1.500.000" → 1500000. Trả null nếu không phải số tiền. */
+  amount(tok) {
+    const m = this.AMT.exec(Util.norm(tok).replace(/\s+/g, '')); if (!m) return null;
+    let [, sign, num, unit, tail] = m; unit = (unit || '').toLowerCase();
+    const mult = /^(k|ngh|nga|ngan|nghin)/.test(unit) ? 1e3 : /^(tr|trieu|m)$/.test(unit) ? 1e6 : 1;
+    if (tail && mult === 1) return null;
+    let v;
+    const seps = num.match(/[.,]/g) || [];
+    if (seps.length > 1 || (seps.length === 1 && mult === 1 && /[.,]\d{3}$/.test(num))) v = Number(num.replace(/[.,]/g, '')); // phân cách nghìn
+    else v = Number(num.replace(',', '.'));
+    if (!Number.isFinite(v)) return null;
+    if (tail) v += Number(tail) / Math.pow(10, tail.length); // 1tr5 → 1.5
+    let amt = v * mult;
+    if (mult === 1 && !seps.length && v < 1000 && unit !== 'd' && unit !== 'vnd') amt = v * 1e3; // "cf 20" = 20.000
+    amt = Math.round(amt);
+    return amt > 0 && amt <= MAX_AMOUNT ? { amount: amt, plus: sign === '+', minus: sign === '-' } : null;
+  },
+  STOP: new Set(['tien', 'an', 'mua', 'tra', 'chi', 'thu', 'cho', 'di', 've', 'nha', 'the le', 'lai', 'goc', 'no']),
+  findAccount(st, words) {
+    const accs = st.accounts.filter(a => a.active), cards = st.debts.filter(d => d.type === 'credit_card');
+    const nm = x => Util.norm(x.name);
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i], two = i + 1 < words.length ? w + ' ' + words[i + 1] : null;
+      if (w.length < 2 || this.STOP.has(w)) continue;
+      const isCard = /^(visa|master|mastercard|the|credit|jcb|amex)$/.test(w);
+      const al = Object.values(this.ALIAS).find(list => list.includes(w) || (two && list.includes(two)));
+      const keys = [w].concat(al || []).concat(two ? [two] : []);
+      // từ ngắn (< 3 ký tự) chỉ khớp nguyên từ: tránh "mb"/"an" khớp nhầm vào giữa "Techcombank"
+      const hit = (x, k) => { const n = nm(x); return n === k || n.split(/\s+/).includes(k) || (k.length >= 3 && (` ${n}`).includes(' ' + k)); };
+      const twoHit = x => !!two && (` ${nm(x)} `).includes(` ${two} `);
+      const card = cards.find(d => keys.some(k => hit(d, k))) || (isCard && cards.length === 1 ? cards[0] : null);
+      if (card) return { debt: card, used: twoHit(card) ? 2 : 1, idx: i };
+      const acc = accs.find(a => keys.some(k => hit(a, k)));
+      if (acc) return { acc, used: twoHit(acc) ? 2 : 1, idx: i };
+    }
+    return null;
+  },
+  parse(text, st, today = DateUtil.today()) {
+    const raw = String(text || '').trim(); if (!raw) return null;
+    const toks = raw.split(/\s+/); let amt = null, amtIdx = -1;
+    for (let i = 0; i < toks.length; i++) { const a = this.amount(toks[i]); if (a && (!amt || /[a-z]/i.test(toks[i]))) { amt = a; amtIdx = i; if (/[a-z]/i.test(toks[i])) break; } }
+    const rest = toks.filter((_, i) => i !== amtIdx);
+    let date = today;
+    const restN = rest.map(w => Util.norm(w));
+    const dropIdx = new Set();
+    restN.forEach((w, i) => {
+      if (w === 'hqua' || (w === 'hom' && restN[i + 1] === 'qua')) { date = DateUtil.addDays(today, -1); dropIdx.add(i); if (w === 'hom') dropIdx.add(i + 1); }
+      else if (w === 'homnay' || (w === 'hom' && restN[i + 1] === 'nay')) { dropIdx.add(i); if (w === 'hom') dropIdx.add(i + 1); }
+      const dm = /^(\d{1,2})\/(\d{1,2})$/.exec(w); if (dm) { const y = Number(today.slice(0, 4)); const iso = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`; if (DateUtil.isISO(iso)) { date = iso > today ? `${y - 1}${iso.slice(4)}` : iso; dropIdx.add(i); } }
+    });
+    const words = restN.filter((_, i) => !dropIdx.has(i)); const orig = rest.filter((_, i) => !dropIdx.has(i));
+    const found = this.findAccount(st, words);
+    const descWords = orig.filter((_, i) => !found || i < found.idx || i >= found.idx + found.used);
+    const desc = descWords.join(' ').trim(); const descN = Util.norm(desc);
+    const income = !!(amt && amt.plus) || this.INCOME_WORDS.test(descN);
+    const type = income ? 'income' : 'expense';
+    const cats = st.categories.filter(c => c.kind === type && c.active);
+    let cat = cats.find(c => { const n = Util.norm(c.name); return n.length >= 3 && descN.includes(n); }) || null;
+    if (!cat) {
+      const hints = income ? this.INC_HINTS.map(([re, id]) => [re, id, []]) : this.CAT_HINTS;
+      for (const [re, id, names] of hints) {
+        if (!re.test(descN)) continue;
+        for (const n of names) { cat = cats.find(c => Util.norm(c.name).includes(n)) || null; if (cat) break; }
+        cat = cat || cats.find(c => c.id === id) || null; if (cat) break;
+      }
+    }
+    if (!cat) cat = cats.find(c => c.id === (income ? 'cat_inc_other' : 'cat_exp_other')) || cats[0] || null;
+    const defAcc = st.accounts.find(a => a.active && a.id === st.settings.defaultAccountId) || st.accounts.find(a => a.active && (a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet')) || st.accounts.find(a => a.active) || null;
+    const card = found && found.debt && type === 'expense' ? found.debt : null;
+    const acc = card ? null : (found && found.acc) || defAcc;
+    const SHORT = { cf: 'Cà phê', ts: 'Trà sữa' };
+    const payee = desc ? (SHORT[descN] || desc.charAt(0).toUpperCase() + desc.slice(1)) : '';
+    const draft = amt ? Model.transaction({ id: Util.uid('txn'), type, date, amount: amt.amount, accountId: acc ? acc.id : '', debtId: card ? card.id : '', categoryId: cat ? cat.id : '', payee, note: '', tags: [], createdAt: '', updatedAt: '' }) : null;
+    return { draft, amount: amt ? amt.amount : null, type, cat, acc, card, date, payee, error: !amt ? 'Chưa thấy số tiền — VD "cf 20k", "1,5tr", "+5tr".' : !cat ? 'Chưa có danh mục phù hợp.' : (!acc && !card) ? 'Chưa có tài khoản — tạo tài khoản trước.' : null };
+  }
+};
+
+/** v1.20 — Từ điển icon theo từ khóa (so khớp không dấu). Chỉ thay icon khi danh mục không có icon hoặc đang dùng icon chung 📦;
+ *  KHÔNG ghi đè dữ liệu danh mục đã lưu — chỉ ảnh hưởng hiển thị. */
+const CatIcon = {
+  GENERIC: new Set(['', '📦']),
+  RULES: [
+    [/\b(ca phe|cafe|coffee|highlands|starbucks|phuc long|cong caphe|katinat|tra sua|milk ?tea|tra chanh|tra da|gong cha|tocotoco|koi the|bubble tea|sinh to|nuoc ep)\b/, '☕'],
+    [/\b(an vat|an sang|an trua|an toi|an dem|an uong|an nhau|do an|bun|pho|com|banh mi|lau|nuong|quan an|nha hang|grabfood|shopeefood|baemin|food)\b/, '🍜'],
+    [/\b(sieu thi|di cho|thuc pham|winmart|bach hoa xanh|coopmart)\b/, '🛒'],
+    [/\b(xang|grab|taxi|gui xe|sua xe|ve may bay|di lai|gojek|xanh sm)\b/, '🚗'],
+    [/\b(tien dien|tien nuoc|internet|wifi|cuoc dien thoai|hoa don)\b/, '🧾'],
+    [/\b(thuoc|benh vien|kham benh|nha khoa|suc khoe)\b/, '💊'],
+    [/\b(xem phim|cinema|giai tri|karaoke|du lich)\b/, '🎬'],
+    [/\b(quan ao|giay dep|my pham|shopee|lazada|tiki|mua sam)\b/, '🛍️']
+  ],
+  guess(text) { const s = Util.norm(text); if (!s) return ''; for (const [re, ic] of this.RULES) if (re.test(s)) return ic; return ''; },
+  /** Icon hiển thị cho danh mục: icon riêng nếu có; nếu là icon chung thì đoán theo tên danh mục. */
+  of(cat) { if (!cat) return ''; if (!this.GENERIC.has(cat.icon || '')) return cat.icon; if (cat.id === 'cat_exp_other') return cat.icon || ''; return this.guess(cat.name) || cat.icon || ''; },
+  /** Icon cho một giao dịch: ưu tiên icon danh mục; danh mục chung (Chi khác/📦) thì đoán theo tên danh mục → người nhận → ghi chú. */
+  forTxn(t, cat, fallback) { const c = this.of(cat); if (c && !this.GENERIC.has(c)) return c; return this.guess(t.payee) || this.guess(t.note) || c || fallback; }
+};
+
 const TxnView = {
   info(t, L) {
     const acc = L.acc.get(t.accountId), to = L.acc.get(t.toAccountId), cat = L.cat.get(t.categoryId), debt = L.debt.get(t.debtId);
     const an = a => a ? a.name : '(đã xóa)';
     switch (t.type) {
-      case 'income': return { icon: cat && cat.icon || '💰', title: t.payee || (cat ? cat.name : 'Thu nhập'), cat, account: an(acc), amount: t.amount, sign: 1, tone: 'pos' };
-      case 'expense': return { icon: cat && cat.icon || '💸', title: t.payee || (cat ? cat.name : 'Chi tiêu'), cat, account: t.debtId ? '💳 ' + (debt ? debt.name : '(đã xóa)') : an(acc), amount: t.amount, sign: -1, tone: 'neg' };
+      case 'income': return { icon: CatIcon.of(cat) || '💰', title: t.payee || (cat ? cat.name : 'Thu nhập'), cat, account: an(acc), amount: t.amount, sign: 1, tone: 'pos' };
+      case 'expense': return { icon: CatIcon.forTxn(t, cat, '💸'), title: t.payee || (cat ? cat.name : 'Chi tiêu'), cat, account: t.debtId ? '💳 ' + (debt ? debt.name : '(đã xóa)') : an(acc), amount: t.amount, sign: -1, tone: 'neg' };
       case 'transfer': return { icon: '🔁', title: t.payee || `Chuyển sang ${an(to)}`, cat: null, account: `${an(acc)} → ${an(to)}`, amount: t.amount, sign: 0, tone: '' };
-      case 'debt_payment': return { icon: '🏦', title: t.payee || `Trả nợ: ${debt ? debt.name : '(đã xóa)'}`, sub: `Gốc ${Money.format(t.principal)} · Lãi ${Money.format(t.interest)}`, cat: t.interest > 0 ? L.cat.get(INTEREST_CAT_ID) : null, account: an(acc), amount: t.amount, sign: -1, tone: '' };
-      case 'borrow': return { icon: '📥', title: t.payee || `Nhận vay: ${debt ? debt.name : '(đã xóa)'}`, cat: null, account: an(acc), amount: t.amount, sign: 1, tone: '' };
+      case 'debt_payment': return { icon: '🏦', title: (!DebtLabel.isRaw(t.payee) && t.payee) || `Trả nợ: ${DebtLabel.of(debt)}`, sub: `Gốc ${Money.format(t.principal)} · Lãi ${Money.format(t.interest)}`, cat: t.interest > 0 ? L.cat.get(INTEREST_CAT_ID) : null, account: an(acc), amount: t.amount, sign: -1, tone: '' };
+      case 'borrow': return { icon: '📥', title: (!DebtLabel.isRaw(t.payee) && t.payee) || `Nhận vay: ${DebtLabel.of(debt)}`, cat: null, account: an(acc), amount: t.amount, sign: 1, tone: '' };
+      case 'investment': return { icon: '📈', title: t.payee || (t.direction === 'out' ? 'Mua chứng khoán' : 'Bán chứng khoán'), cat: null, account: an(acc), amount: t.amount, sign: t.direction === 'in' ? 1 : -1, tone: '' };
       case 'adjustment': return { icon: '⚖️', title: t.payee || 'Điều chỉnh số dư', cat: null, account: an(acc), amount: t.amount, sign: t.direction === 'in' ? 1 : -1, tone: '' };
     }
     return { icon: '•', title: '?', account: '', amount: t.amount, sign: 0, tone: '' };
@@ -5416,10 +5823,10 @@ const Forms = {
     return st.debts.filter(d => (d.active || includeIds.includes(d.id)) && (!filter || filter(d))).map(d => ({ value: d.id, label: `${d.name} · dư nợ ${Money.format(db.get(d.id) || 0)}` }));
   },
   categoryOptions(st, kind, includeIds = []) {
-    return st.categories.filter(c => c.kind === kind && (c.active || includeIds.includes(c.id))).map(c => ({ value: c.id, label: `${c.icon ? c.icon + ' ' : ''}${c.name}` }));
+    return st.categories.filter(c => c.kind === kind && (c.active || includeIds.includes(c.id))).map(c => ({ value: c.id, label: `${CatIcon.of(c) ? CatIcon.of(c) + ' ' : ''}${c.name}` }));
   },
   rawFromTxn(t) {
-    const raw = { amount: t.amount ? Money.num(t.amount) : '', date: t.date ? DateUtil.toVN(t.date) : DateUtil.toVN(DateUtil.today()), accountId: t.accountId || '', toAccountId: t.toAccountId || '', categoryId: t.categoryId || '', debtId: t.debtId || '', principal: t.principal ? Money.num(t.principal) : '', interest: t.interest ? Money.num(t.interest) : '', direction: t.direction || 'in', goalId: t.goalId || '', goalDir: t.goalDir || 'in', payee: t.payee || '', note: t.note || '', tags: (t.tags || []).join(', '), reconciled: !!t.reconciled };
+    const raw = { amount: t.amount ? Money.num(t.amount) : '', date: t.date ? DateUtil.toVN(t.date) : DateUtil.toVN(DateUtil.today()), accountId: t.accountId || '', toAccountId: t.toAccountId || '', categoryId: t.categoryId || '', debtId: t.debtId || '', principal: t.principal ? Money.num(t.principal) : '', interest: t.interest ? Money.num(t.interest) : '', direction: t.direction || 'in', goalId: t.goalId || '', goalDir: t.goalDir || 'in', payee: t.payee || '', note: t.note || '', tags: (t.tags || []).join(', '), reconciled: !!t.reconciled, isOneOff: !!t.isOneOff };
     if (t.type === 'expense' && t.debtId) raw.accountId = 'debt:' + t.debtId;
     raw.symbol = t.symbol || ((/^Cổ tức\s+([A-Za-z0-9]{2,10})\b/.exec(t.payee || '') || [])[1] || '').toUpperCase();
     return raw;
@@ -5462,6 +5869,7 @@ const Forms = {
         catSel.addEventListener('change', syncInt); if (srcSel) srcSel.addEventListener('change', syncInt);
         add(intField); syncInt();
         add(F.field('Chi cho / Nơi chi', F.input('payee', raw.payee, { placeholder: 'VD: Siêu thị, Grab…', maxlength: 120 }), { name: 'payee' }));
+        if (!forTemplate) add(h('div', { class: 'field', style: { alignSelf: 'end' } }, F.check('isOneOff', !!raw.isOneOff, 'Khoản chi một lần / bất thường'), h('div', { class: 'field-hint', text: 'Vẫn tính vào chi tiêu; Báo cáo có nút "Loại trừ khoản bất thường" để so sánh các kỳ công bằng hơn.' })));
         break;
       }
       case 'transfer':
@@ -5489,6 +5897,13 @@ const Forms = {
         add(F.field('Khoản nợ', F.select('debtId', [{ value: '', label: '— Chọn khoản nợ —' }].concat(this.debtOptions(st, { includeIds: original && original.debtId ? [original.debtId] : [] })), raw.debtId), { required: true, name: 'debtId', hint: 'Dư nợ tăng; tiền vào tài khoản — không phải thu nhập.' }));
         add(F.field('Tài khoản nhận tiền', F.select('accountId', accOpts, this.plainAcc(raw.accountId)), { required: true, name: 'accountId' }));
         add(F.field('Nội dung', F.input('payee', raw.payee, { maxlength: 120 }), { name: 'payee' }));
+        break;
+      case 'investment':
+        add(amountField('Số tiền (đã gồm phí, thuế)'), dateField());
+        add(F.field('Tài khoản', F.select('accountId', accOpts, this.plainAcc(raw.accountId)), { required: true, name: 'accountId' }));
+        add(F.field('Chiều', F.select('direction', [{ value: 'out', label: 'Mua — tiền chuyển thành cổ phiếu (−)' }, { value: 'in', label: 'Bán — cổ phiếu chuyển thành tiền (+)' }], original && original.type === 'investment' ? raw.direction : 'out'), { required: true, name: 'direction', hint: 'Chuyển hóa tài sản: đổi số dư tài khoản nhưng không tính vào chi sinh hoạt hay ngân sách. Muốn cập nhật khối lượng, ghi lệnh ở trang Danh mục chứng khoán.' }));
+        add(F.field('Mã chứng khoán', F.input('invSymbol', raw.symbol || '', { maxlength: 10, placeholder: 'VD: FPT' }), { name: 'symbol' }));
+        add(F.field('Nội dung', F.input('payee', raw.payee, { maxlength: 120, placeholder: 'VD: Mua FPT × 100' }), { name: 'payee' }));
         break;
       case 'adjustment':
         add(amountField('Số tiền điều chỉnh'), dateField());
@@ -5559,9 +5974,11 @@ const Forms = {
       else if (!SYMBOL_RE.test(sym)) errs.symbol = 'Mã cổ phiếu chỉ gồm 2–10 chữ cái/số, VD: FPT.';
       else o.symbol = sym;
     }
+    if (type === 'investment' && form.elements.invSymbol) { const sym = F.val(form, 'invSymbol').trim().toUpperCase(); if (sym && !SYMBOL_RE.test(sym)) errs.symbol = 'Mã cổ phiếu chỉ gồm 2–10 chữ cái/số, VD: FPT.'; else o.symbol = sym; }
     o.payee = F.val(form, 'payee'); o.note = F.val(form, 'note'); o.tags = F.val(form, 'tags');
-    if (o.symbol && !o.payee) o.payee = `Cổ tức ${o.symbol}`;
+    if (o.symbol && !o.payee) o.payee = type === 'investment' ? `${o.direction === 'out' ? 'Mua' : 'Bán'} ${o.symbol}` : `Cổ tức ${o.symbol}`;
     o.reconciled = form.elements.reconciled ? form.elements.reconciled.checked : false;
+    o.isOneOff = o.type === 'expense' && !!(form.elements.isOneOff && form.elements.isOneOff.checked);
     return { obj: o, errs };
   },
   openTxn({ txn = null, preset = {} } = {}) {
@@ -5574,7 +5991,7 @@ const Forms = {
     const form = h('form', { novalidate: true, autocomplete: 'off' });
     const grid = h('div', { class: 'form-grid' });
     const seg = h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Loại giao dịch' });
-    const types = ['expense', 'income', 'transfer', 'debt_payment', 'borrow', 'adjustment'];
+    const types = ['expense', 'income', 'transfer', 'debt_payment', 'borrow', 'investment', 'adjustment'];
     const canTrade = !editing && typeof Pages !== 'undefined' && Pages.tradeForm && st.accounts.some(a => a.active && a.type === 'investment');
     const tradeTab = canTrade ? h('button', { type: 'button', class: 'seg-btn seg-link', 'data-trade': '1', title: 'Ghi lệnh mua/bán cổ phiếu (mở form riêng)', onclick: () => { m.close(); Pages.tradeForm(); } }, 'Mua/bán CK') : null;
     const renderSeg = () => seg.replaceChildren(...types.map(k => h('button', { type: 'button', class: 'seg-btn' + (k === type ? ' active' : ''), role: 'tab', 'aria-selected': String(k === type), onclick: () => { if (k === type) return; this.captureRaw(form, raw); type = k; renderSeg(); this.txnFields(grid, type, raw, { original: txn }); } }, TXN_TYPES[k].label)), ...(tradeTab ? [tradeTab] : []));
@@ -5799,12 +6216,13 @@ const Forms = {
       F.field('Tên danh mục', F.input('name', cat ? cat.name : '', { maxlength: 40, autofocus: true }), { required: true, name: 'name' }),
       F.field('Loại', F.select('kind', [{ value: 'expense', label: 'Chi tiêu' }, { value: 'income', label: 'Thu nhập' }], kind, { disabled: editing }), { name: 'kind', hint: editing ? 'Không đổi loại danh mục đã tạo để bảo toàn dữ liệu.' : null }),
       h('div', { class: 'field full' }, F.check('passive', cat ? cat.passive : false, 'Thu nhập thụ động (cổ tức, lãi tiền gửi, tiền thuê…)'), h('div', { class: 'field-hint', text: 'Chỉ áp dụng cho danh mục thu nhập. Được cộng vào "Thu nhập thụ động" ở trang Quỹ & lớp tài sản.' })),
+      F.field('Bản chất chi tiêu', F.select('expenseNature', [{ value: '', label: 'Tự động theo tên' + (cat && cat.kind === 'expense' ? ` (hiện: ${EXP_NATURE[RBI.natureByName(cat)]})` : '') }].concat(Object.entries(EXP_NATURE).map(([v, l]) => ({ value: v, label: l }))), cat && cat.expenseNature ? cat.expenseNature : ''), { name: 'expenseNature', full: true, hint: 'Chỉ áp dụng cho danh mục chi. Dùng cho góc nhìn "Theo bản chất" ở trang Báo cáo.' }),
       F.field('Màu', colorRow, { full: true, name: 'color' }), F.field('Biểu tượng', emojiRow, { full: true, name: 'icon' }));
     form.append(grid, fe);
     let m;
     form.addEventListener('submit', async e => {
       e.preventDefault(); F.clearErrors(form);
-      const rec = Model.category({ ...(cat || {}), id: cat ? cat.id : Util.uid('cat'), name: F.val(form, 'name'), kind: editing ? cat.kind : F.val(form, 'kind'), color, icon, passive: !!(form.elements.passive && form.elements.passive.checked), active: cat ? cat.active : true });
+      const rec = Model.category({ ...(cat || {}), id: cat ? cat.id : Util.uid('cat'), name: F.val(form, 'name'), kind: editing ? cat.kind : F.val(form, 'kind'), color, icon, passive: !!(form.elements.passive && form.elements.passive.checked), expenseNature: form.elements.expenseNature ? F.val(form, 'expenseNature') : '', active: cat ? cat.active : true });
       const errs = Validation.category(rec, App.state); if (Object.keys(errs).length) return F.showErrors(form, errs);
       try { await App.commit(editing ? 'Sửa danh mục' : 'Thêm danh mục', d => { if (editing) { const i = d.categories.findIndex(x => x.id === rec.id); d.categories[i] = rec; } else d.categories.push(rec); }); Toast.show('Đã lưu danh mục', { type: 'success' }); m.close(); }
       catch (er) { fe.textContent = er.message; }
@@ -6213,7 +6631,7 @@ Pages.dashboard = function (view) {
   grid.append(C.card('Dòng tiền ròng theo tháng', c3, { sub: mSub, cls: 'span-6' }));
   grid.append(C.card(`Ngân sách ${DateUtil.monthLabel(bm).toLowerCase()}`, c4, { sub: bu.rows.length ? `Đã dùng ${Money.format(bu.spent)} / ${Money.format(bu.limit)} · còn ${Money.format(bu.remaining)}` : 'Đã dùng / hạn mức theo danh mục', cls: 'span-6', actions: [h('a', { class: 'btn btn-sm btn-ghost', href: '#/budgets' }, 'Quản lý')] }));
   const snaps = st.snapshots.filter(s => s.date <= p.to).slice(-90);
-  grid.append(C.card('Biến động tài sản ròng', c5, { sub: snaps.length ? `${snaps.length} bản chụp đến ${DateUtil.toVN(p.to < today ? p.to : today)} (tự chụp 2 tuần/lần)` : 'Dựa trên bản chụp số liệu đã lưu', cls: 'span-6' }));
+  grid.append(C.card('Biến động tài sản ròng', c5, { sub: snaps.length ? `${snaps.length} bản chụp đến ${DateUtil.toVN(p.to < today ? p.to : today)} · trục X theo ngày thực (tự chụp 2 tuần/lần)` : 'Dựa trên bản chụp số liệu đã lưu', cls: 'span-6' }));
   grid.append(C.card('Phân bổ tài sản', c6, { sub: 'Theo loại tài khoản và nhóm tài sản, hiện tại', cls: 'span-6' }));
   const insightsCard = C.card('Góc nhìn tài chính', Pages.insightsList(st, p), { sub: 'Nhận xét tự động dựa trên quy tắc tính toán từ dữ liệu của bạn (không dùng AI)', cls: 'span-6' });
   if (st.settings.showInsights) grid.append(insightsCard);
@@ -6222,11 +6640,11 @@ Pages.dashboard = function (view) {
   const cats = Util.byId(st.categories);
   lateRender(() => {
     Charts.safe(c1, () => Charts.bars(c1, { labels: bk.items.map(i => i.label), tipLabels: bk.items.map(i => Period.rangeText(i.from, i.to)), series: [{ name: 'Thu nhập', color: 'var(--green)', values: bk.items.map(i => i.income) }, { name: 'Chi tiêu', color: 'var(--red)', values: bk.items.map(i => i.expense) }], emptyText: 'Chưa có thu nhập hoặc chi tiêu trong kỳ' }));
-    Charts.safe(c2, () => Charts.donut(c2, { items: Array.from(Ledger.byCategory(st, 'expense', p.from, p.to)).map(([k, v]) => ({ label: (cats.get(k) || { name: '?' }).name, value: v.amount, color: (cats.get(k) || { color: '#94a3b8' }).color })), centerLabel: 'Tổng chi', emptyText: 'Chưa có chi tiêu trong kỳ' }));
+    Charts.safe(c2, () => Charts.donut(c2, { items: Array.from(Ledger.byCategory(st, 'expense', p.from, p.to)).map(([k, v]) => ({ label: (cats.get(k) || { name: '?' }).name, value: v.amount, color: RBI.colorOf(st, k) })), centerLabel: 'Tổng chi', emptyText: 'Chưa có chi tiêu trong kỳ' }));
     const ms = Ledger.monthly(st, months[0], months[months.length - 1]);
     Charts.safe(c3, () => Charts.bars(c3, { labels: ms.map(m => DateUtil.monthShort(m.month)), tipLabels: ms.map(m => DateUtil.monthLabel(m.month)), series: [{ name: 'Dòng tiền ròng', color: v => v >= 0 ? 'var(--green)' : 'var(--red)', values: ms.map(m => m.net) }], emptyText: 'Chưa có dữ liệu thu chi' }));
     Charts.safe(c4, () => Charts.budgetBars(c4, bu.rows.slice(0, 8)));
-    Charts.safe(c5, () => Charts.line(c5, { labels: snaps.map(s => DateUtil.shortVN(s.date)), tipLabels: snaps.map(s => DateUtil.toVN(s.date)), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: snaps.map(s => s.netWorth) }], emptyText: 'Cần ít nhất 2 bản chụp (2 ngày có dữ liệu) để vẽ biến động. Ứng dụng tự chụp số liệu mỗi ngày bạn sử dụng.' }));
+    Charts.safe(c5, () => Charts.line(c5, { labels: snaps.map(s => DateUtil.shortVN(s.date)), xs: snaps.map(s => DateUtil.diffDays(snaps[0].date, s.date)), tipLabels: snaps.map(s => DateUtil.toVN(s.date)), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: snaps.map(s => s.netWorth) }], emptyText: 'Cần ít nhất 2 bản chụp (2 ngày có dữ liệu) để vẽ biến động. Ứng dụng tự chụp số liệu mỗi ngày bạn sử dụng.' }));
     const alloc = [];
     for (const [t, v] of Object.entries(cur.byType)) alloc.push({ label: ACCOUNT_TYPES[t], value: v, color: { cash: '#0b8f63', bank: '#1d3f8f', ewallet: '#0891b2', savings: '#65a30d', investment: '#8b5cf6', other: '#64748b' }[t] });
     for (const [g, v] of Object.entries(cur.byGroup)) alloc.push({ label: ASSET_GROUPS[g], value: v, color: { realestate: '#d97706', vehicle: '#db2777', gold: '#ca8a04', foreign: '#0f766e', securities: '#4f46e5', other: '#94a3b8' }[g] });
@@ -6236,7 +6654,11 @@ Pages.dashboard = function (view) {
 Pages.insightsList = function (st, p) {
   const items = Insights.generate(st, p, App.prefs);
   if (!items.length) return h('div', { class: 'muted small', style: { padding: '12px 0' } }, 'Chưa đủ dữ liệu để đưa ra nhận xét. Hãy ghi nhận thêm thu nhập, chi tiêu và lập ngân sách.');
-  return h('div', {}, items.map(i => h('div', { class: 'insight ' + i.level }, h('div', { class: 'ic' }, Icon(i.icon, 16)), h('div', { class: 'grow' }, h('div', { class: 't', text: i.title }), h('div', { class: 'small' }, i.text), h('div', { class: 'basis', text: i.basis })))));
+  return h('div', {}, items.map(i => h('div', { class: 'insight ' + i.level }, h('div', { class: 'ic' }, Icon(i.icon, 16)), h('div', { class: 'grow' }, h('div', { class: 't', text: i.title }), h('div', { class: 'small' }, i.text), h('div', { class: 'basis', text: i.basis }), i.action === 'backup' ? Pages.quickBackupBtn() : null))));
+};
+/** v1.20 — nút "Sao lưu nhanh": 1 click tải ngay file JSON đầy đủ (cùng định dạng với trang Sao lưu & dữ liệu). */
+Pages.quickBackupBtn = function (extraCls = '') {
+  return C.btn('Sao lưu nhanh (1-click JSON)', () => Pages.exportBackup(false), { icon: 'download', cls: 'btn-sm btn-primary mt-8 ' + extraCls });
 };
 Pages.recentTxns = function (st) {
   const list = Ledger.sortedTxns(st).slice(-8).reverse();
@@ -6347,6 +6769,7 @@ Pages.filterTxns = function (st, f) {
     if (f.from && t.date < f.from) return false;
     if (f.to && t.date > f.to) return false;
     if (f.type && t.type !== f.type) return false;
+    if (f.group && !CashLayers.groupsOf(t).includes(f.group)) return false;
     if (f.accountId && t.accountId !== f.accountId && t.toAccountId !== f.accountId) return false;
     if (f.categoryId && !(t.categoryId === f.categoryId || (f.categoryId === INTEREST_CAT_ID && t.type === 'debt_payment' && t.interest > 0))) return false;
     if (q) {
@@ -6369,6 +6792,7 @@ Pages.transactions = function (view) {
     C.btn('Thêm giao dịch', () => Forms.quickTxn(), { icon: 'plus', cls: 'btn-primary hide-mobile' })]));
   if (!st.accounts.length) { view.append(C.card(null, C.empty('wallet', 'Chưa có tài khoản', 'Tạo ít nhất một tài khoản để bắt đầu ghi giao dịch.', [C.btn('Tạo tài khoản', () => Forms.openAccount(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
   const results = h('div', {});
+  const quick = Pages.quickAddBar(() => Pages.renderTxnResults(results));
   const search = h('input', { type: 'search', placeholder: 'Tìm nội dung, ghi chú, thẻ, số tiền…', value: f.q, 'aria-label': 'Tìm kiếm giao dịch', id: 'txn-search' });
   const fromI = F.date('from', f.from), toI = F.date('to', f.to);
   const typeS = F.select('type', [{ value: '', label: 'Mọi loại' }].concat(Object.entries(TXN_TYPES).map(([v, o]) => ({ value: v, label: o.label }))), f.type);
@@ -6382,20 +6806,63 @@ Pages.transactions = function (view) {
   for (const [el, key] of [[typeS, 'type'], [catS, 'categoryId'], [accS, 'accountId'], [sortS, 'sort']]) el.addEventListener('change', () => { f[key] = el.value; f.page = 1; update(); });
   const activeN = ['from', 'to', 'type', 'categoryId', 'accountId'].filter(k => f[k]).length;
   const filters = h('div', { class: 'filters' + (activeN ? ' open' : '') }, h('div', { class: 'search' }, Icon('search', 16), search), h('div', { class: 'f-more' }, fromI), h('div', { class: 'f-more' }, toI), h('div', { class: 'f-more' }, typeS), h('div', { class: 'f-more' }, catS), h('div', { class: 'f-more' }, accS));
+  view.append(quick);
   view.append(h('div', { class: 'mobile-only', style: { marginBottom: '8px' } }, C.btn(activeN ? `Bộ lọc (${activeN})` : 'Bộ lọc', () => filters.classList.toggle('open'), { icon: 'settings', cls: 'btn-sm' })), filters,
     h('div', { class: 'flex flex-wrap between mb-12' }, h('div', { class: 'flex' }, h('span', { class: 'small muted' }, 'Sắp xếp:'), h('div', { style: { width: '190px' } }, sortS)),
-      h('div', { class: 'flex' }, C.btn('Tháng này', () => { const k = DateUtil.monthKey(DateUtil.today()); f.from = DateUtil.monthStart(k); f.to = DateUtil.monthEnd(k); f.page = 1; App.render(); }, { cls: 'btn-sm btn-ghost' }), C.btn('Xóa bộ lọc', () => { Object.assign(f, { q: '', from: '', to: '', type: '', categoryId: '', accountId: '', sort: 'date_desc', page: 1 }); App.render(); }, { cls: 'btn-sm btn-ghost', icon: 'x' }))),
+      h('div', { class: 'flex' }, C.btn('Tháng này', () => { const k = DateUtil.monthKey(DateUtil.today()); f.from = DateUtil.monthStart(k); f.to = DateUtil.monthEnd(k); f.page = 1; App.render(); }, { cls: 'btn-sm btn-ghost' }), C.btn('Xóa bộ lọc', () => { Object.assign(f, { q: '', from: '', to: '', type: '', group: '', categoryId: '', accountId: '', sort: 'date_desc', page: 1 }); App.render(); }, { cls: 'btn-sm btn-ghost', icon: 'x' }))),
     results);
   update();
+};
+/** v1.22 — Thanh Nhập nhanh 1 dòng: gõ → xem trước ngay → Enter để lưu (Esc để xóa). */
+Pages.quickAddBar = function (onSaved) {
+  const inp = h('input', { type: 'text', class: 'qa-input', autocomplete: 'off', placeholder: 'Nhập nhanh: "cf 20k", "ăn trưa 85k visa", "+5tr thưởng mb" rồi nhấn Enter...', 'aria-label': 'Nhập nhanh giao dịch' });
+  const prev = h('div', { class: 'qa-prev small', 'aria-live': 'polite' });
+  let parsed = null;
+  const draw = () => {
+    parsed = QuickAdd.parse(inp.value, App.state);
+    if (!parsed) return prev.replaceChildren(h('span', { class: 'muted tiny', text: 'Mẹo: "+" trước số tiền là khoản thu · thêm tên tài khoản/thẻ (vcb, mb, visa, tiền mặt) · "hôm qua" hoặc "12/11" để đổi ngày.' }));
+    const P = parsed;
+    prev.replaceChildren(
+      C.badge(TXN_TYPES[P.type].label, P.type === 'income' ? 'green' : 'red'),
+      P.amount ? h('b', { class: 'money ' + (P.type === 'income' ? 'pos' : 'neg'), text: (P.type === 'income' ? '+' : '−') + Money.format(P.amount) }) : null,
+      P.cat ? C.catChip(P.cat) : null,
+      h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name : '' }),
+      h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }),
+      P.payee ? h('span', { text: '“' + P.payee + '”' }) : null,
+      P.error ? h('span', { class: 'neg', text: P.error }) : h('span', { class: 'tiny muted', text: '↵ Enter để lưu' }));
+  };
+  const save = async () => {
+    draw(); const P = parsed; if (!P || P.error || !P.draft) return Toast.show(P && P.error || 'Nhập nội dung và số tiền', { type: 'warn' });
+    const now = Util.nowISO(); const t = Model.transaction({ ...P.draft, createdAt: now, updatedAt: now });
+    try {
+      await App.commit('Nhập nhanh', d => { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError(Validation.first(e)); d.transactions.push(t); });
+      Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${P.cat ? ' · ' + P.cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } } });
+      inp.value = ''; draw(); inp.focus(); if (onSaved) onSaved();
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  };
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { inp.value = ''; draw(); } });
+  draw();
+  return h('div', { class: 'qa-bar' }, inp, prev);
 };
 Pages.renderTxnResults = function (box) {
   const st = App.state; const f = App.ui.txnFilter; const L = lookups(st);
   const list = Pages.filterTxns(st, f);
-  let inc = 0, exp = 0, trf = 0;
-  for (const t of list) { if (t.type === 'income') inc += t.amount; else if (t.type === 'expense') exp += t.amount; else if (t.type === 'debt_payment') exp += t.interest; else if (t.type === 'transfer') trf += t.amount; }
   const size = st.settings.pageSize || 25; const pages = Math.max(1, Math.ceil(list.length / size)); f.page = Math.min(f.page, pages);
   const slice = list.slice((f.page - 1) * size, f.page * size);
-  const strip = h('div', { class: 'summary-strip' }, h('span', {}, 'Số giao dịch: ', h('b', {}, Money.num(list.length))), h('span', {}, 'Tổng thu: ', h('b', { class: 'money pos' }, Money.format(inc))), h('span', {}, 'Tổng chi (gồm lãi vay): ', h('b', { class: 'money neg' }, Money.format(exp))), h('span', {}, 'Chênh lệch: ', h('b', { class: 'money' }, Money.format(inc - exp, { sign: true }))), trf ? h('span', { class: 'muted' }, 'Chuyển nội bộ: ', h('b', { class: 'money' }, Money.format(trf))) : null);
+  const cap = CashLayers.capitalized(st);
+  // v1.22 — Dòng tiền 4 lớp: bấm thẻ để lọc bảng theo nhóm (bấm lại để bỏ lọc). Số tính trên danh sách đang lọc, bỏ qua bộ lọc nhóm.
+  const R = CashLayers.summarize(f.group ? Pages.filterTxns(st, { ...f, group: '' }) : list);
+  const tile = (key, label, value, sub, tone) => h('button', { type: 'button', class: 'cl-tile ' + tone + (f.group === key ? ' active' : ''), 'aria-pressed': String(f.group === key), title: f.group === key ? 'Bấm để bỏ lọc' : 'Bấm để lọc bảng theo nhóm này', onclick: () => { f.group = f.group === key ? '' : key; f.page = 1; Pages.renderTxnResults(box); } },
+    h('span', { class: 'cl-k', text: label }), h('b', { class: 'money cl-v', text: Money.format(value) }), h('span', { class: 'cl-s', text: sub }));
+  const strip = h('div', { class: 'cash-layers' },
+    h('div', { class: 'cl-grid' },
+      tile('income', 'Tổng thu', R.income, 'thu nhập thực nhận', 'pos'),
+      tile('living', 'Chi sinh hoạt', R.living, 'không gồm lãi, gốc, đầu tư', 'neg'),
+      tile('interest', 'Trả lãi vay', R.interest, R.interestPct === null ? 'chưa có thu nhập' : `${Money.compact(R.interest)} · ${Util.fmtPct(R.interestPct)} thu nhập`, 'warn'),
+      tile('capital', 'Trả nợ gốc & Đầu tư', R.capital, `gốc ${Money.compact(R.principal)} · đầu tư ròng ${Money.compact(R.investNet)}`, 'info')),
+    h('div', { class: 'cl-net small' }, h('span', {}, 'Thay đổi tiền mặt ròng: ', h('b', { class: 'money ' + (R.net >= 0 ? 'pos' : 'neg'), text: Money.format(R.net, { sign: true }) })),
+      h('span', { class: 'muted', text: ` = Tổng thu − (Chi sinh hoạt + Trả lãi + Trả gốc + Đầu tư ròng) · ${Money.num(list.length)} giao dịch${f.group ? ' · đang lọc: ' + CashLayers.GROUPS[f.group] : ''}` })));
   if (!list.length) { box.replaceChildren(strip, C.card(null, C.empty('search', st.transactions.length ? 'Không có giao dịch phù hợp bộ lọc' : 'Chưa có giao dịch nào', st.transactions.length ? 'Thử thay đổi hoặc xóa bộ lọc.' : 'Ghi khoản thu chi đầu tiên của bạn.', st.transactions.length ? null : [C.btn('Thêm giao dịch', () => Forms.quickTxn(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
   const table = h('table', { class: 'table responsive' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', {}, 'Loại'), h('th', {}, 'Danh mục'), h('th', {}, 'Tài khoản'), h('th', { class: 'num' }, 'Số tiền'), h('th', {}, ''))),
@@ -6404,7 +6871,7 @@ Pages.renderTxnResults = function (box) {
       return h('tr', {},
         h('td', { dataset: { label: 'Ngày' }, class: 'num' }, DateUtil.toVN(t.date)),
         h('td', { class: 'td-main' }, h('div', { class: 'flex' }, h('div', { class: 'txn-ico', text: info.icon, style: { width: '30px', height: '30px', fontSize: '14px' } }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: info.title }), info.sub || t.note || (t.tags && t.tags.length) ? h('div', { class: 'cell-sub' }, info.sub ? info.sub + ' ' : '', t.note && info.title !== t.note ? t.note.slice(0, 80) : '', (t.tags || []).map(x => h('span', { class: 'tag', text: '#' + x }))) : null))),
-        h('td', { dataset: { label: 'Loại' } }, C.badge(TXN_TYPES[t.type].label, t.type === 'income' ? 'green' : t.type === 'expense' ? 'red' : 'blue'), t.recurringId ? h('span', { title: 'Từ lịch định kỳ', style: { marginLeft: '4px' } }, '🔁') : null, t.reconciled ? h('span', { title: 'Đã đối soát', style: { marginLeft: '4px' } }, '✓') : null),
+        h('td', { dataset: { label: 'Loại' } }, C.badge(TXN_TYPES[t.type].label, t.type === 'income' ? 'green' : t.type === 'expense' ? 'red' : t.type === 'investment' ? 'amber' : 'blue'), cap.has(t.id) ? h('span', { class: 'badge cap-badge', title: 'Bút toán nhập lãi vào gốc: khoản trả lãi và khoản ghi nợ mới cùng số tiền, cách nhau ≤ 2 ngày' }, '🔗 Vốn hóa lãi') : null, t.recurringId ? h('span', { title: 'Từ lịch định kỳ', style: { marginLeft: '4px' } }, '🔁') : null, t.reconciled ? h('span', { title: 'Đã đối soát', style: { marginLeft: '4px' } }, '✓') : null),
         h('td', { dataset: { label: 'Danh mục' } }, C.catChip(info.cat)),
         h('td', { dataset: { label: 'Tài khoản' }, class: 'small' }, info.account),
         h('td', { class: 'num', dataset: { label: 'Số tiền' } }, TxnView.amountEl(t, info)),
@@ -6877,23 +7344,271 @@ Pages.copyBudgets = async function (month, source) {
 };
 
 /* ======================= 5. BÁO CÁO ======================= */
-const REPORT_TABS = { 'income-expense': 'Thu nhập & chi tiêu', cashflow: 'Dòng tiền', category: 'Chi theo danh mục', monthly: 'So sánh theo tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & mục tiêu', dividends: 'Cổ tức theo mã', list: 'Danh sách giao dịch' };
+/** v1.23 — Interactive BI cho trang Báo cáo: so sánh kỳ chuẩn (PTD / trọn kỳ / TB 3 kỳ), bộ lọc nhiễu,
+ *  bản chất chi tiêu, bảng màu 12 màu cố định theo danh mục, xuất CSV. Không ghi gì vào dữ liệu người dùng.
+ *  Chuẩn kế toán Phần 3: chỉ "Chi tiêu" + phần LÃI của "Trả nợ" là chi phí; investment / transfer / borrow / adjustment không bao giờ là chi tiêu. */
+const RBI = {
+  PALETTE: ['#4f46e5', '#059669', '#d97706', '#e11d48', '#0891b2', '#7c3aed', '#0d9488', '#c026d3', '#2563eb', '#65a30d', '#ea580c', '#64748b'],
+  NATURE_COLOR: { essential: '#4f46e5', flexible: '#d97706', financial: '#e11d48' },
+  BASELINES: { ptd: 'Cùng tiến độ kỳ trước', full: 'Trọn kỳ trước', avg3: 'TB 3 kỳ gần nhất' },
+  /** Màu cố định theo categoryId: thứ tự danh mục cùng loại trong danh sách (không phụ thuộc số liệu kỳ) → không trùng màu khi ≤ 12 danh mục. */
+  colorOf(st, id) {
+    const m = memo(st, 'rbiColors', () => { const r = new Map(); const n = { income: 0, expense: 0 }; for (const c of st.categories) { r.set(c.id, this.PALETTE[n[c.kind] % this.PALETTE.length]); n[c.kind]++; } return r; });
+    return m.get(id) || '#94a3b8';
+  },
+  natureByName(cat) {
+    if (!cat) return 'flexible';
+    if (cat.id === INTEREST_CAT_ID) return 'financial';
+    const n = Util.norm(cat.name);
+    if (/lai vay|tra lai|phi the|phi tin dung|phi ngan hang|lai the|phi tre han|phat cham/.test(n)) return 'financial';
+    if (/an vat|ca phe|cafe|tra sua|nha hang|giai tri|mua sam|du lich|qua tang|hieu hi|quan he|lam dep|the thao|so thich|game|phim|chi khac|khac$/.test(n)) return 'flexible';
+    if (/nha o|thue nha|tien nha|hoa don|dien|nuoc|internet|dich vu|an uong|di cho|thuc pham|y te|suc khoe|thuoc|giao duc|hoc phi|di lai|xang|gui xe|gia dinh|con cai|bao hiem|tra gop/.test(n)) return 'essential';
+    return 'flexible';
+  },
+  natureOf(cat) { return cat && EXP_NATURE[cat.expenseNature] ? cat.expenseNature : this.natureByName(cat); },
+
+  /* ---------- Bộ lọc nhiễu ---------- */
+  flags() { const p = App.prefs || {}; return { exInt: !!p.rptExInterest, exOne: !!p.rptExOneOff }; },
+  fkey() { const f = this.flags(); return (f.exInt ? 'I' : '') + (f.exOne ? 'O' : ''); },
+  expenseEntries(st) {
+    const f = this.flags(); const all = Ledger.expenseEntries(st);
+    if (!f.exInt && !f.exOne) return all;
+    return memo(st, 'rbiE:' + this.fkey(), () => all.filter(x => !(f.exInt && x.categoryId === INTEREST_CAT_ID) && !(f.exOne && x.txn.isOneOff)));
+  },
+  entries(st, kind, from, to) { return sliceRange(kind === 'income' ? Ledger.incomeEntries(st) : this.expenseEntries(st), from, to); },
+  totals(st, from, to) {
+    return memo(st, `rbiT:${this.fkey()}:${from}:${to}`, () => {
+      const income = Util.sum(this.entries(st, 'income', from, to), x => x.amount), expense = Util.sum(this.entries(st, 'expense', from, to), x => x.amount);
+      const net = income - expense; return { income, expense, net, savingsRate: income > 0 ? net / income * 100 : null };
+    });
+  },
+  byCategory(st, kind, from, to) {
+    if (kind === 'income') return Ledger.byCategory(st, 'income', from, to);
+    return memo(st, `rbiC:${this.fkey()}:${from}:${to}`, () => { const m = new Map(); for (const x of this.entries(st, 'expense', from, to)) { const o = m.get(x.categoryId) || { amount: 0, count: 0 }; o.amount += x.amount; o.count++; m.set(x.categoryId, o); } return m; });
+  },
+  byNature(st, from, to) {
+    const cats = Util.byId(st.categories); const m = new Map(Object.keys(EXP_NATURE).map(k => [k, { amount: 0, count: 0, cats: new Map() }]));
+    for (const [id, v] of this.byCategory(st, 'expense', from, to)) { const k = this.natureOf(cats.get(id) || { id, name: '' }); const o = m.get(k); o.amount += v.amount; o.count += v.count; o.cats.set(id, v.amount); }
+    return m;
+  },
+  buckets(st, from, to, want) { const b = Ledger.buckets(st, from, to, want); return { mode: b.mode, items: b.items.map(i => ({ ...i, ...this.totals(st, i.from, i.to) })) }; },
+  monthly(st, fromKey, toKey) { const out = []; let k = fromKey, g = 0; while (k <= toKey && g++ < 1300) { out.push({ month: k, ...this.totals(st, DateUtil.monthStart(k), DateUtil.monthEnd(k)) }); k = DateUtil.addMonthKey(k, 1); } return out; },
+  oneOffCount(st, from, to) { return Ledger.expenseEntries(st).filter(x => x.txn.isOneOff && x.date >= from && x.date <= to).length; },
+
+  /* ---------- Động cơ so sánh kỳ (thuần — nhận `today` để kiểm thử) ---------- */
+  unitOf(p) { return ({ month: 'month', lastMonth: 'month', quarter: 'quarter', year: 'year', week: 'week', today: 'day', custom: 'span' })[p.key] || null; },
+  /** Kỳ trọn vẹn thứ k trước kỳ p (k = 1 là kỳ liền trước). */
+  shift(p, unit, k) {
+    const mk = DateUtil.monthKey(p.from);
+    switch (unit) {
+      case 'month': { const x = DateUtil.addMonthKey(mk, -k); return { from: DateUtil.monthStart(x), to: DateUtil.monthEnd(x) }; }
+      case 'quarter': { const x = DateUtil.addMonthKey(mk, -3 * k); return { from: DateUtil.monthStart(x), to: DateUtil.monthEnd(DateUtil.addMonthKey(x, 2)) }; }
+      case 'year': { const y = Number(p.from.slice(0, 4)) - k; return { from: `${y}-01-01`, to: `${y}-12-31` }; }
+      case 'week': { const f = DateUtil.addDays(p.from, -7 * k); return { from: f, to: DateUtil.addDays(f, 6) }; }
+      default: { const L = DateUtil.diffDays(p.from, p.to) + 1; const f = DateUtil.addDays(p.from, -L * k); return { from: f, to: DateUtil.addDays(f, L - 1) }; }
+    }
+  },
+  /** → { mode, cur:{from,to}, base:[{from,to}…], label, partial } hoặc mode 'none'. */
+  compare(p, mode, today) {
+    today = today || DateUtil.today(); mode = this.BASELINES[mode] ? mode : 'ptd';
+    const unit = this.unitOf(p);
+    if (!unit) return { mode: 'none', cur: { from: p.from, to: p.to }, base: [], label: 'Kỳ "Toàn bộ thời gian" không có kỳ trước để so sánh.' };
+    const inProgress = p.from <= today && today < p.to;
+    const yr = r => r.from.slice(0, 4);
+    const fmt = (rs) => { const multiYear = rs.some(r => yr(r) !== yr(rs[0]) || r.to.slice(0, 4) !== yr(rs[0])) || yr(rs[0]) !== today.slice(0, 4); return r => { const d = x => `${x.slice(8, 10)}/${x.slice(5, 7)}${multiYear ? '/' + x.slice(2, 4) : ''}`; return r.from === r.to ? d(r.from) : `${d(r.from)}–${d(r.to)}`; }; };
+    if (mode === 'ptd' && inProgress && unit !== 'day') {
+      const D = DateUtil.diffDays(p.from, today) + 1; const prev = this.shift(p, unit, 1);
+      const Lp = DateUtil.diffDays(prev.from, prev.to) + 1;
+      const base = [{ from: prev.from, to: DateUtil.addDays(prev.from, Math.min(D, Lp) - 1) }]; const cur = { from: p.from, to: today };
+      const f = fmt([cur, base[0]]);
+      return { mode, cur, base, partial: true, day: D, label: `So sánh cùng tiến độ: ${f(cur)} vs ${f(base[0])}` };
+    }
+    if (mode === 'avg3') {
+      const base = [1, 2, 3].map(k => this.shift(p, unit, k)); const cur = { from: p.from, to: p.to }; const f = fmt([cur].concat(base));
+      return { mode, cur, base, partial: false, label: `So với trung bình 3 kỳ trọn vẹn: ${f(base[2])} → ${f(base[0])}${inProgress ? ' (kỳ này chưa kết thúc)' : ''}` };
+    }
+    const base = [this.shift(p, unit, 1)]; const cur = { from: p.from, to: p.to }; const f = fmt([cur, base[0]]);
+    return { mode: mode === 'ptd' ? 'ptd' : 'full', cur, base, partial: false, label: `So sánh trọn kỳ: ${f(cur)} vs ${f(base[0])}${mode === 'ptd' && !inProgress ? ' (kỳ đã kết thúc → so với trọn kỳ trước)' : ''}` };
+  },
+  /** Giá trị mốc so sánh = trung bình các kỳ mốc (1 kỳ với PTD / trọn kỳ). */
+  baseValue(cmp, fn) { if (!cmp || !cmp.base.length) return null; return Util.sum(cmp.base, r => fn(r.from, r.to)) / cmp.base.length; },
+  baseMap(cmp, fn) {
+    if (!cmp || !cmp.base.length) return null; const out = new Map();
+    for (const r of cmp.base) for (const [k, v] of fn(r.from, r.to)) out.set(k, (out.get(k) || 0) + v.amount / cmp.base.length);
+    return out;
+  },
+  /** Chênh lệch có màu ngữ nghĩa. kind 'expense': tăng = xấu (cam/đỏ); 'income': tăng = tốt. Không bao giờ sinh NaN% / Infinity%. */
+  delta(cur, base, kind = 'expense') {
+    if (base === null || base === undefined || !Number.isFinite(base) || !Number.isFinite(cur)) return null;
+    cur = Math.round(cur); base = Math.round(base);
+    if (base <= 0 && cur <= 0) return { text: '—', cls: 'muted', pct: null };
+    if (base <= 0) return { text: `Mới (+${Money.compact(cur)})`, cls: 'delta-new', pct: null, isNew: true };
+    const diff = cur - base; const pct = diff / base * 100;
+    if (diff === 0) return { text: '= 0%', cls: 'muted', pct: 0 };
+    const up = diff > 0; const good = kind === 'income' ? up : !up;
+    const p = Math.abs(pct).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return { text: `${up ? '▲ +' : '▼ −'}${p}% (${up ? '+' : '−'}${Money.compact(Math.abs(diff))})`, cls: good ? 'pos-text' : 'neg-text', pct };
+  },
+  deltaEl(d) { return d ? h('span', { class: 'delta ' + d.cls, text: d.text }) : h('span', { class: 'muted', text: '—' }); },
+  /** 6 kỳ gần nhất (kỳ đang xem + 5 kỳ trước) cho biểu đồ xu hướng. */
+  trendRanges(p, n = 6) {
+    let unit = this.unitOf(p); let anchor = p;
+    if (!unit || unit === 'span' || unit === 'day') { unit = 'month'; const k = DateUtil.monthKey(p.to); anchor = { from: DateUtil.monthStart(k), to: DateUtil.monthEnd(k) }; }
+    const out = []; for (let k = n - 1; k >= 1; k--) out.push(this.shift(anchor, unit, k)); out.push({ from: anchor.from, to: anchor.to });
+    const lab = r => unit === 'month' ? DateUtil.monthShort(DateUtil.monthKey(r.from)) : unit === 'quarter' ? `Q${Math.floor((Number(r.from.slice(5, 7)) - 1) / 3) + 1}/${r.from.slice(2, 4)}` : unit === 'year' ? r.from.slice(0, 4) : DateUtil.shortVN(r.from);
+    return out.map(r => ({ ...r, label: lab(r) }));
+  },
+
+  /* ---------- Xuất CSV từ các bảng đang hiển thị ---------- */
+  csvFromTables(root, sep = ',') {
+    const esc = v => { let s = String(v === null || v === undefined ? '' : v); if (typeof v !== 'number' && /^[=+@\t\r]|^-(?!\d)/.test(s)) s = "'" + s; return (s.includes(sep) || /["\r\n]/.test(s)) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const txt = c => { const x = c.cloneNode(true); x.querySelectorAll('.mini-bud,.noexport,select,button').forEach(e => e.remove()); return x.textContent.replace(/\s+/g, ' ').trim(); };
+    const num = td => { const t = txt(td); const m = /^([−-])?\s*([\d.]+)\s*₫$/.exec(t); return m ? (m[1] ? -1 : 1) * Number(m[2].replace(/\./g, '')) : t; };
+    const lines = [];
+    for (const tb of root.querySelectorAll('table')) {
+      const card = tb.closest('.card'); const title = card && card.querySelector('.card-title') ? card.querySelector('.card-title').textContent.trim() : '';
+      if (lines.length) lines.push('');
+      if (title) lines.push(esc(title));
+      const head = tb.querySelector('thead tr'); const skip = new Set();
+      if (head) Array.from(head.children).forEach((c, i) => { if (!c.textContent.trim() || c.classList.contains('noexport') || c.classList.contains('actions')) skip.add(i); });
+      for (const tr of tb.querySelectorAll('tr')) {
+        const cells = Array.from(tr.children).filter((c, i) => !skip.has(i) && !c.classList.contains('actions') && !c.classList.contains('noexport'));
+        if (!cells.length) continue;
+        lines.push(cells.map(c => esc(c.tagName === 'TD' ? num(c) : txt(c))).join(sep));
+      }
+    }
+    return lines.length ? '﻿' + lines.join('\r\n') + '\r\n' : '';
+  },
+  periodSlug(p) {
+    if (p.from.slice(0, 7) === p.to.slice(0, 7) && p.from === DateUtil.monthStart(DateUtil.monthKey(p.from)) && p.to === DateUtil.monthEnd(DateUtil.monthKey(p.to))) return p.from.slice(0, 7);
+    if (p.from.endsWith('-01-01') && p.to.endsWith('-12-31') && p.from.slice(0, 4) === p.to.slice(0, 4)) return p.from.slice(0, 4);
+    return `${p.from}_${p.to}`;
+  }
+};
+const REPORT_TABS = { 'income-expense': 'Thu chi', cashflow: 'Dòng tiền', category: 'Cơ cấu danh mục', monthly: 'So sánh tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & Nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & Mục tiêu', dividends: 'Cổ tức & Hiệu suất theo mã' };
+/** v1.23 — điều hướng 2 tầng: 3 cụm + tab con (thay 10 tab dàn phẳng bị tràn). "Danh sách giao dịch" thay bằng drill-down + liên kết sang Sổ giao dịch. */
+const REPORT_GROUPS = [
+  { key: 'flow', label: '📊 Dòng tiền & Chi tiêu', tabs: ['income-expense', 'cashflow', 'category', 'monthly', 'budget'] },
+  { key: 'balance', label: '🏦 Bảng cân đối', tabs: ['assets-debts', 'networth', 'goals'] },
+  { key: 'invest', label: '📈 Đầu tư', tabs: ['dividends'] }
+];
+const RPT_CMP_TABS = ['income-expense', 'category', 'monthly'];
 Pages.reports = function (view) {
-  const st = App.state; const p = App.period(); const tab = REPORT_TABS[App.ui.reportTab] ? App.ui.reportTab : 'income-expense';
-  view.append(C.pageHead('Báo cáo & phân tích', `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, null));
-  view.append(h('div', { class: 'tabs', role: 'tablist' }, Object.entries(REPORT_TABS).map(([k, l]) => h('button', { class: 'tab' + (k === tab ? ' active' : ''), role: 'tab', type: 'button', onclick: () => { App.ui.reportTab = k; App.render(); } }, l))));
-  const body = h('div', {}); view.append(body);
+  const st = App.state;
+  // v1.23 — lần đầu mở Báo cáo trong phiên: kỳ mặc định "Tháng này" (thay vì "Tuần này"/"Hôm nay").
+  if (!App.ui.rptPeriodInit) {
+    App.ui.rptPeriodInit = true; const k = (App.prefs.period || {}).key;
+    if (k === 'week' || k === 'today') { App.setPref('period', { key: 'month', custom: null }); const sel = document.getElementById('period-select'); if (sel) sel.value = 'month'; const ps = document.getElementById('page-sub'); if (ps) ps.textContent = App.period().range; }
+  }
+  const p = App.period();
+  if (App.ui.reportTab === 'list') App.ui.reportTab = 'category';
+  const tab = REPORT_TABS[App.ui.reportTab] ? App.ui.reportTab : 'income-expense';
+  const grp = REPORT_GROUPS.find(g => g.tabs.includes(tab));
+  const body = h('div', { class: 'rpt-body' });
+  const exportCsv = () => {
+    const csv = RBI.csvFromTables(body);
+    if (!csv) return Toast.show('Tab này không có bảng số liệu để xuất.', { type: 'warn' });
+    Util.download(csv, `finpilot-report-${tab}-${RBI.periodSlug(p)}.csv`, 'text/csv;charset=utf-8');
+    Toast.show('Đã xuất CSV (UTF-8 có BOM — mở thẳng bằng Excel)', { type: 'success' });
+  };
+  const doPrint = () => { Tooltip.hide(); try { window.print(); } catch (e) { Toast.show('Trình duyệt không mở được hộp in. Dùng lệnh In của trình duyệt.', { type: 'error' }); } };
+  view.append(C.pageHead('Báo cáo & phân tích', `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, [C.btn('Xuất CSV', exportCsv, { icon: 'download', cls: 'btn-sm' }), C.btn('In / Lưu PDF', doPrint, { icon: 'printer', cls: 'btn-sm' })]));
+  view.append(h('div', { class: 'print-only print-head' }, h('div', { class: 'ph-title', text: `FinPilot · Báo cáo ${REPORT_TABS[tab]}` }), h('div', { class: 'small', text: `Kỳ báo cáo: ${p.label} · Xuất ngày ${DateUtil.toVN(DateUtil.today())} ${new Date().toTimeString().slice(0, 5)}` })));
+  view.append(h('nav', { class: 'rpt-nav rpt-noprint', 'aria-label': 'Nhóm báo cáo' },
+    h('div', { class: 'rpt-groups', role: 'tablist' }, REPORT_GROUPS.map(g => h('button', { type: 'button', role: 'tab', 'aria-selected': String(g === grp), class: 'rpt-group' + (g === grp ? ' active' : ''), onclick: () => { if (g === grp) return; App.ui.reportTab = g.tabs[0]; App.render(); } }, g.label))),
+    grp.tabs.length > 1 ? h('div', { class: 'rpt-sub', role: 'tablist' }, grp.tabs.map(k => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === tab), class: 'rpt-subtab' + (k === tab ? ' active' : ''), onclick: () => { if (k === tab) return; App.ui.reportTab = k; App.render(); } }, REPORT_TABS[k]))) : null));
+  if (RPT_CMP_TABS.includes(tab)) view.append(Pages.reportToolbar(st, p, tab));
+  view.append(body);
   try { Reports[tab](body, st, p); }
   catch (e) { console.error(e); body.replaceChildren(C.callout('alert', 'Không thể tạo báo cáo: ' + e.message, 'danger')); }
 };
+Pages.openLedgerFor = function (p, extra = {}) {
+  Object.assign(App.ui.txnFilter, { q: '', from: p.from, to: p.to, type: '', group: '', categoryId: '', accountId: '', page: 1 }, extra);
+  App.navigate('transactions');
+};
+/** Thanh điều khiển: mốc so sánh + bộ lọc nhiễu + chú thích kỳ so sánh. */
+Pages.reportToolbar = function (st, p, tab) {
+  const pr = App.prefs; const cmp = RBI.compare(p, pr.rptBaseline || 'ptd');
+  const pill = (key, label, on, hint) => h('button', { type: 'button', class: 'pill-toggle' + (on ? ' on' : ''), 'aria-pressed': String(on), title: hint, onclick: () => { App.setPref(key, !on); App.render(); } }, h('span', { class: 'pt-dot' }), label);
+  const n1 = RBI.oneOffCount(st, p.from, p.to);
+  const seg = tab === 'monthly' ? null : h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Mốc so sánh', style: { marginBottom: '0', display: 'inline-flex' } }, Object.entries(RBI.BASELINES).map(([k, l]) => { const on = (pr.rptBaseline || 'ptd') === k; return h('button', { type: 'button', class: 'seg-btn btn-sm' + (on ? ' active' : ''), role: 'tab', 'aria-selected': String(on), onclick: () => { if (on) return; App.setPref('rptBaseline', k); App.render(); } }, l); }));
+  return h('div', { class: 'rpt-toolbar rpt-noprint' },
+    h('div', { class: 'rpt-tb-row' }, seg,
+      h('span', { class: 'rpt-tb-legend small muted' }, 'Chi tiêu gồm cả "Trả lãi vay" (phần lãi của trả nợ).'),
+      pill('rptExInterest', 'Loại trừ Lãi vay', !!pr.rptExInterest, 'Ẩn bút toán trả lãi vay khỏi mọi biểu đồ chi tiêu để nhìn chi phí sinh hoạt thuần'),
+      pill('rptExOneOff', `Loại trừ Khoản bất thường / Một lần${n1 ? ` (${n1})` : ''}`, !!pr.rptExOneOff, 'Bỏ các khoản chi đánh dấu "Khoản chi một lần" (đánh dấu trong form giao dịch hoặc ở khung chi tiết danh mục)'),
+      h('span', { class: 'grow' }),
+      C.btn('Mở toàn bộ sổ giao dịch →', () => Pages.openLedgerFor(p), { cls: 'btn-sm btn-ghost' })),
+    tab !== 'monthly' ? h('div', { class: 'rpt-cmp-label small', text: cmp.label }) : null);
+};
 const note = text => h('p', { class: 'small muted', style: { marginTop: '10px' } }, text);
-const catTable = (map, total, cats, prevMap) => {
+/** Bảng chi tiết theo danh mục: màu cố định, so sánh có màu ngữ nghĩa, thanh ngân sách mini, chọn dòng để drill-down. */
+const catTable = (map, total, st, o = {}) => {
+  const cats = Util.byId(st.categories); const kind = o.kind || 'expense';
   const rows = Array.from(map).sort((a, b) => b[1].amount - a[1].amount);
   if (!rows.length) return C.empty('pie', 'Không có dữ liệu', null);
-  return h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
-    h('thead', {}, h('tr', {}, h('th', {}, 'Danh mục'), h('th', { class: 'num' }, 'Số tiền'), h('th', { class: 'num' }, 'Tỷ trọng'), h('th', { class: 'num' }, 'Số khoản'), h('th', { class: 'num' }, 'TB/khoản'), prevMap ? h('th', { class: 'num' }, 'So với kỳ trước') : null)),
-    h('tbody', {}, rows.map(([k, v]) => { const pv = prevMap ? (prevMap.get(k) || { amount: 0 }).amount : null; return h('tr', {}, h('td', { class: 'td-main' }, C.catChip(cats.get(k))), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(v.amount)), h('td', { class: 'num', dataset: { label: 'Tỷ trọng' } }, Util.fmtPct(v.amount / total * 100)), h('td', { class: 'num', dataset: { label: 'Số khoản' } }, String(v.count)), h('td', { class: 'num', dataset: { label: 'TB/khoản' } }, C.money(Math.round(v.amount / v.count))), prevMap ? h('td', { class: 'num', dataset: { label: 'Kỳ trước' } }, pv > 0 ? h('span', { class: v.amount > pv ? 'neg' : 'pos' }, (v.amount >= pv ? '+' : '−') + Util.fmtPct(Math.abs(v.amount - pv) / pv * 100)) : h('span', { class: 'muted' }, 'mới')) : null); })),
-    h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(total)), h('td', { class: 'num' }, '100%'), h('td', { class: 'num' }, String(Util.sum(rows, r => r[1].count))), h('td', {}), prevMap ? h('td', {}) : null))));
+  const bu = o.budgetMonth ? Budget.usage(st, o.budgetMonth) : null;
+  const budOf = id => bu ? bu.rows.find(r => r.budget.categoryId === id) : null;
+  const hasCmp = !!o.baseMap;
+  return h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' + (o.onSelect ? ' rpt-select' : '') },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Danh mục'), h('th', { class: 'num' }, 'Số tiền'), h('th', { class: 'num' }, 'Tỷ trọng'), h('th', { class: 'num' }, 'Số khoản'), hasCmp ? null : h('th', { class: 'num' }, 'TB/khoản'), hasCmp ? h('th', { class: 'num' }, o.cmpHead || 'So với kỳ trước') : null)),
+    h('tbody', {}, rows.map(([k, v]) => {
+      const c = cats.get(k); const b = kind === 'expense' ? budOf(k) : null; const sel = o.selected === k;
+      const curV = o.curMap ? ((o.curMap.get(k) || { amount: 0 }).amount) : v.amount;
+      const bud = b && b.pct !== null ? (() => { const pc = b.pct === Infinity ? 999 : b.pct; const tone = pc > 100 ? 'red' : pc >= 80 ? 'amber' : 'green'; return h('div', { class: 'mini-bud', title: `Đã chi ${Money.format(b.spent)} / hạn mức ${Money.format(b.limit)} (${DateUtil.monthLabel(o.budgetMonth)})` }, h('div', { class: 'mb-track' }, h('div', { class: 'mb-fill mb-' + tone, style: { width: Math.min(100, pc) + '%' } })), h('span', { class: 'tiny mb-' + tone + '-text', text: `${Util.fmtPct(b.pct, 0)} ngân sách` })); })() : null;
+      return h('tr', { class: (o.onSelect ? 'row-click' : '') + (sel ? ' row-sel' : ''), tabindex: o.onSelect ? '0' : null, 'aria-selected': o.onSelect ? String(sel) : null, onclick: o.onSelect ? () => o.onSelect(k) : null, onkeydown: o.onSelect ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onSelect(k); } } : null },
+        h('td', { class: 'td-main' }, h('span', { class: 'cat-chip' }, h('span', { class: 'dot', style: { background: RBI.colorOf(st, k) } }), (c ? ((CatIcon.of(c) ? CatIcon.of(c) + ' ' : '') + c.name) : '?')), bud),
+        h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(v.amount)), h('td', { class: 'num', dataset: { label: 'Tỷ trọng' } }, Util.fmtPct(total > 0 ? v.amount / total * 100 : null)), h('td', { class: 'num', dataset: { label: 'Số khoản' } }, String(v.count)), hasCmp ? null : h('td', { class: 'num', dataset: { label: 'TB/khoản' } }, C.money(Math.round(v.amount / v.count))),
+        hasCmp ? h('td', { class: 'num', dataset: { label: 'So sánh' } }, RBI.deltaEl(RBI.delta(curV, o.baseMap.get(k) || 0, kind))) : null);
+    })),
+    h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(total)), h('td', { class: 'num' }, '100%'), h('td', { class: 'num' }, String(Util.sum(rows, r => r[1].count))), hasCmp ? null : h('td', {}), hasCmp ? h('td', { class: 'num' }, RBI.deltaEl(RBI.delta(o.curTotal !== undefined ? o.curTotal : total, o.baseTotal, kind))) : null))));
+};
+/** v1.23 — Đổi danh mục 1 chạm (dùng ở khung drill-down Báo cáo). Lãi của giao dịch "Trả nợ" không đổi được ở đây. */
+Pages.inlineCatSelect = function (t) {
+  const st = App.state;
+  if (t.type !== 'expense' && t.type !== 'income') return h('span', { class: 'small muted', text: t.type === 'debt_payment' ? 'Lãi khoản nợ' : '—' });
+  const sel = F.select('cat_' + t.id, Forms.categoryOptions(st, t.type, [t.categoryId]), t.categoryId);
+  sel.classList.add('inline-cat'); sel.setAttribute('aria-label', 'Đổi danh mục');
+  sel.addEventListener('click', e => e.stopPropagation());
+  sel.addEventListener('change', async () => {
+    const to = sel.value; if (!to || to === t.categoryId) return;
+    const clean = Model.transaction({ ...t, categoryId: to, updatedAt: Util.nowISO() });
+    const errs = Validation.transaction(clean, st, { editingId: t.id, original: t });
+    if (Object.keys(errs).length) { Toast.show(Object.values(errs)[0], { type: 'error' }); sel.value = t.categoryId; return; }
+    try { await App.commit('Đổi danh mục', d => { const i = d.transactions.findIndex(x => x.id === t.id); if (i < 0) throw new AppError('Giao dịch không còn tồn tại.'); d.transactions[i] = clean; }, { undoLabel: 'Đã đổi danh mục' }); const c = Util.byId(App.state.categories).get(to); Toast.show(`Đã chuyển sang "${c ? c.name : ''}"`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); }
+    catch (e) { Toast.show(e.message, { type: 'error' }); sel.value = t.categoryId; }
+  });
+  return sel;
+};
+Pages.toggleOneOff = async function (t) {
+  if (t.type !== 'expense') return;
+  const clean = Model.transaction({ ...t, isOneOff: !t.isOneOff, updatedAt: Util.nowISO() });
+  try { await App.commit(clean.isOneOff ? 'Đánh dấu khoản chi một lần' : 'Bỏ đánh dấu khoản chi một lần', d => { const i = d.transactions.findIndex(x => x.id === t.id); if (i >= 0) d.transactions[i] = clean; }, { undoLabel: 'Đã đổi đánh dấu' }); }
+  catch (e) { Toast.show(e.message, { type: 'error' }); }
+};
+/** Khung đào sâu 1 danh mục: xu hướng 6 kỳ (đường TB nét đứt) + giao dịch cấu thành (đổi danh mục 1 chạm). */
+Pages.reportDrill = function (st, p, catId) {
+  const cats = Util.byId(st.categories); const c = cats.get(catId); const color = RBI.colorOf(st, catId);
+  const close = () => { App.ui.rptDrill = ''; App.render(); };
+  const rs = RBI.trendRanges(p); const vals = rs.map(r => { const x = RBI.byCategory(st, 'expense', r.from, r.to).get(catId); return x ? x.amount : 0; });
+  const avg = Math.round(Util.sum(vals, v => v) / vals.length);
+  const ch = chartBox(220);
+  const list = RBI.entries(st, 'expense', p.from, p.to).filter(x => x.categoryId === catId).slice().reverse();
+  const L = lookups(st);
+  const rows = list.slice(0, 300).map(x => { const t = x.txn; const i = TxnView.info(t, L);
+    return h('tr', {}, h('td', { dataset: { label: 'Ngày' } }, DateUtil.toVN(t.date)), h('td', { class: 'td-main' }, h('div', { class: 'cell-main', text: t.type === 'debt_payment' ? `Lãi · ${i.title}` : i.title }), h('div', { class: 'cell-sub', text: i.account || '' })),
+      h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(x.amount)),
+      h('td', { class: 'noexport', dataset: { label: 'Danh mục' } }, Pages.inlineCatSelect(t)),
+      h('td', { class: 'actions' }, t.type === 'expense' ? h('button', { type: 'button', class: 'oneoff-btn' + (t.isOneOff ? ' on' : ''), title: t.isOneOff ? 'Đang đánh dấu: khoản chi một lần / bất thường — bấm để bỏ' : 'Đánh dấu khoản chi một lần / bất thường', onclick: () => Pages.toggleOneOff(t) }, t.isOneOff ? '1 lần ✓' : '1 lần') : null, C.iconBtn('edit', 'Sửa', () => Forms.openTxn({ txn: t })))); });
+  const panel = h('section', { class: 'card drill-panel', style: { '--drill': color }, 'aria-label': 'Chi tiết danh mục' },
+    h('div', { class: 'drill-head' }, h('div', {}, h('div', { class: 'card-title' }, h('span', { class: 'dot', style: { background: color } }), `Chi tiết: ${c ? c.name : '?'}`), h('div', { class: 'small muted', text: `${list.length} khoản · ${Money.format(Util.sum(list, x => x.amount))} trong ${p.range}` })),
+      h('div', { class: 'flex flex-wrap', style: { gap: '6px' } }, C.btn('Mở trong sổ giao dịch →', () => Pages.openLedgerFor(p, { categoryId: catId }), { cls: 'btn-sm btn-ghost' }), C.btn('× Đóng chi tiết', close, { cls: 'btn-sm' }))),
+    h('div', { class: 'drill-grid' },
+      h('div', { class: 'drill-trend' }, h('div', { class: 'small mb-8', style: { fontWeight: '600' }, text: 'Xu hướng 6 kỳ gần nhất' }), ch, h('div', { class: 'tiny muted', text: `Đường nét đứt: trung bình 6 kỳ ${Money.format(avg)}` })),
+      h('div', { class: 'drill-list' }, h('div', { class: 'small mb-8', style: { fontWeight: '600' }, text: 'Giao dịch cấu thành' }), list.length ? h('div', { class: 'table-wrap', style: { maxHeight: '360px' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', { class: 'num' }, 'Số tiền'), h('th', { class: 'noexport' }, 'Danh mục'), h('th', {}, ''))), h('tbody', {}, rows))) : C.empty('list', 'Không có giao dịch trong kỳ', null),
+        list.length > 300 ? note('Hiển thị 300 khoản gần nhất.') : null)));
+  lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: rs.map(r => r.label), tipLabels: rs.map(r => Period.rangeText(r.from, r.to)), series: [{ name: c ? c.name : '?', color, values: vals }], refLine: { value: avg, label: 'TB ' + Money.compact(avg) }, emptyText: 'Danh mục chưa có chi tiêu trong 6 kỳ gần nhất' })));
+  return panel;
 };
 /** v1.14.3 — Cổ tức đã nhận, gom theo mã cổ phiếu. */
 const DivReport = {
@@ -6907,12 +7622,19 @@ const DivReport = {
 };
 const Reports = {
   'income-expense'(box, st, p) {
-    const t = Ledger.totals(st, p.from, p.to); const cats = Util.byId(st.categories);
-    const ch = chartBox(); const bk = Ledger.buckets(st, p.from, p.to, App.ui.bucketMode);
-    box.append(h('div', { class: 'kpi-grid mb-12' }, C.kpi({ label: 'Tổng thu nhập', value: C.money(t.income, { tone: 'pos' }) }), C.kpi({ label: 'Tổng chi tiêu', value: C.money(t.expense, { tone: 'neg' }) }), C.kpi({ label: 'Dòng tiền ròng', value: C.money(t.net, { sign: true, tone: 'auto' }) }), C.kpi({ label: 'Tỷ lệ tiết kiệm', value: Util.fmtPct(t.savingsRate) })),
+    const t = RBI.totals(st, p.from, p.to); const cmp = RBI.compare(p, App.prefs.rptBaseline || 'ptd'); const hasCmp = cmp.mode !== 'none';
+    const ct = hasCmp ? RBI.totals(st, cmp.cur.from, cmp.cur.to) : t;
+    const bInc = RBI.baseValue(cmp, (f, x) => RBI.totals(st, f, x).income), bExp = RBI.baseValue(cmp, (f, x) => RBI.totals(st, f, x).expense);
+    const ch = chartBox(); const bk = RBI.buckets(st, p.from, p.to, App.ui.bucketMode);
+    const sub = d => d ? h('span', {}, RBI.deltaEl(d), h('span', { class: 'muted', text: ' so với mốc' })) : null;
+    const incMap = Ledger.byCategory(st, 'income', p.from, p.to), expMap = RBI.byCategory(st, 'expense', p.from, p.to);
+    const fx = RBI.flags();
+    box.append(h('div', { class: 'kpi-grid mb-12' }, C.kpi({ label: 'Tổng thu nhập', value: C.money(t.income, { tone: 'pos' }), sub: hasCmp ? sub(RBI.delta(ct.income, bInc, 'income')) : null }), C.kpi({ label: 'Tổng chi tiêu' + (fx.exInt || fx.exOne ? ' (đã lọc)' : ''), value: C.money(t.expense, { tone: 'neg' }), sub: hasCmp ? sub(RBI.delta(ct.expense, bExp, 'expense')) : null }), C.kpi({ label: 'Dòng tiền ròng', value: C.money(t.net, { sign: true, tone: 'auto' }) }), C.kpi({ label: 'Tỷ lệ tiết kiệm', value: Util.fmtPct(t.savingsRate) })),
       C.card('Diễn biến thu chi', ch, { sub: `${p.range} · theo ${({ day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' })[bk.mode]}`, actions: Pages.bucketSeg(p, bk.mode) }),
-      h('div', { class: 'grid-12', style: { marginTop: '16px' } }, C.card('Thu nhập theo danh mục', catTable(Ledger.byCategory(st, 'income', p.from, p.to), t.income, cats), { cls: 'span-6' }), C.card('Chi tiêu theo danh mục', catTable(Ledger.byCategory(st, 'expense', p.from, p.to), t.expense, cats), { cls: 'span-6' })),
-      note('Cách tính: Thu nhập = giao dịch loại Thu nhập. Chi tiêu = giao dịch loại Chi tiêu + phần lãi của giao dịch Trả nợ. Không tính chuyển tiền nội bộ, tiền gốc trả nợ, tiền nhận vay và điều chỉnh số dư.'));
+      h('div', { class: 'grid-12', style: { marginTop: '16px' } },
+        C.card('Thu nhập theo danh mục', catTable(incMap, t.income, st, { kind: 'income', baseMap: hasCmp ? RBI.baseMap(cmp, (f, x) => Ledger.byCategory(st, 'income', f, x)) : null, curMap: hasCmp ? Ledger.byCategory(st, 'income', cmp.cur.from, cmp.cur.to) : null, baseTotal: bInc, curTotal: ct.income }), { cls: 'span-6' }),
+        C.card('Chi tiêu theo danh mục', catTable(expMap, t.expense, st, { kind: 'expense', baseMap: hasCmp ? RBI.baseMap(cmp, (f, x) => RBI.byCategory(st, 'expense', f, x)) : null, curMap: hasCmp ? RBI.byCategory(st, 'expense', cmp.cur.from, cmp.cur.to) : null, baseTotal: bExp, curTotal: ct.expense, onSelect: k => { App.ui.rptDrill = k; App.ui.reportTab = 'category'; App.render(); } }), { cls: 'span-6', sub: 'Bấm một danh mục để xem chi tiết' })),
+      note('Cách tính: Thu nhập = giao dịch loại Thu nhập. Chi tiêu = giao dịch loại Chi tiêu + phần lãi của giao dịch Trả nợ. Không tính chuyển tiền nội bộ, mua/bán chứng khoán, tiền gốc trả nợ, tiền nhận vay và điều chỉnh số dư.'));
     lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: bk.items.map(i => i.label), tipLabels: bk.items.map(i => Period.rangeText(i.from, i.to)), series: [{ name: 'Thu nhập', color: 'var(--green)', values: bk.items.map(i => i.income) }, { name: 'Chi tiêu', color: 'var(--red)', values: bk.items.map(i => i.expense) }] })));
   },
   cashflow(box, st, p) {
@@ -6921,26 +7643,50 @@ const Reports = {
     box.append(h('div', { class: 'grid-12' },
       C.card('Dòng tiền vào / ra tài khoản', h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('tbody', {},
         row('Số dư đầu kỳ (tất cả tài khoản)', r.balanceStart, '', `Cuối ngày ${DateUtil.toVN(DateUtil.addDays(p.from, -1))}`),
-        row('+ Thu nhập', r.income, 'pos'), row('+ Nhận tiền vay', r.borrowed, '', 'Tăng nợ, không phải thu nhập'), row('+ Điều chỉnh tăng', r.adjIn), row('+ Số dư ban đầu của tài khoản mở trong kỳ', r.openingNew),
-        row('− Chi tiêu trả từ tài khoản', r.expenseCash, 'neg'), row('− Trả nợ (gốc + lãi)', r.debtPay, 'neg', `Gốc ${Money.format(r.principal)} · Lãi ${Money.format(r.interest)}`), row('− Điều chỉnh giảm', r.adjOut, 'neg'),
+        row('+ Thu nhập', r.income, 'pos'), row('+ Nhận tiền vay', r.borrowed, '', 'Tăng nợ, không phải thu nhập'), row('+ Điều chỉnh tăng', r.adjIn), r.investIn ? row('+ Bán chứng khoán', r.investIn, '', 'Chuyển hóa tài sản, không phải thu nhập') : null, row('+ Số dư ban đầu của tài khoản mở trong kỳ', r.openingNew),
+        row('− Chi tiêu trả từ tài khoản', r.expenseCash, 'neg'), row('− Trả nợ (gốc + lãi)', r.debtPay, 'neg', `Gốc ${Money.format(r.principal)} · Lãi ${Money.format(r.interest)}`), r.investOut ? row('− Mua chứng khoán', r.investOut, '', 'Chuyển hóa tài sản, không phải chi tiêu') : null, row('− Điều chỉnh giảm', r.adjOut, 'neg'),
         row('= Biến động tính theo nghiệp vụ', r.computedChange), row('Số dư cuối kỳ', r.balanceEnd, '', `Cuối ngày ${DateUtil.toVN(p.to)}`)))), { cls: 'span-7', sub: p.range }),
       C.card('Đối chiếu', h('div', {}, r.matches ? C.callout('check', h('div', {}, h('b', {}, 'Khớp. '), `Biến động số dư thực tế (${Money.format(r.actualChange, { sign: true })}) bằng tổng các nghiệp vụ trong kỳ.`), 'good') : C.callout('alert', `Chênh lệch ${Money.format(r.actualChange - r.computedChange)} giữa biến động số dư và nghiệp vụ — vui lòng kiểm tra dữ liệu.`, 'danger'),
         h('dl', { class: 'kv', style: { marginTop: '14px' } }, h('dt', {}, 'Chuyển tiền nội bộ'), h('dd', { class: 'money' }, `${Money.format(r.transfers)} (${r.transferCount} lần)`), h('dt', {}, 'Chi bằng thẻ / ghi nợ'), h('dd', { class: 'money' }, Money.format(r.expenseDebt)), h('dt', {}, 'Tổng tiền vào'), h('dd', { class: 'money pos' }, Money.format(r.inflow)), h('dt', {}, 'Tổng tiền ra'), h('dd', { class: 'money neg' }, Money.format(r.outflow))),
         note('Chuyển tiền nội bộ làm giảm tài khoản nguồn và tăng tài khoản nhận với cùng số tiền nên không thay đổi tổng số dư. Chi bằng thẻ tín dụng làm tăng nợ, không trừ tiền tài khoản cho tới khi trả nợ.')), { cls: 'span-5' })));
   },
   category(box, st, p) {
-    const t = Ledger.totals(st, p.from, p.to); const cats = Util.byId(st.categories); const prev = Period.previous(p);
+    const t = RBI.totals(st, p.from, p.to); const cats = Util.byId(st.categories);
+    const cmp = RBI.compare(p, App.prefs.rptBaseline || 'ptd'); const hasCmp = cmp.mode !== 'none';
+    const view = App.ui.rptCatView === 'nature' ? 'nature' : 'category';
+    const map = RBI.byCategory(st, 'expense', p.from, p.to);
+    let drill = view === 'category' && App.ui.rptDrill && map.has(App.ui.rptDrill) ? App.ui.rptDrill : '';
+    if (App.ui.rptDrill && !drill && view === 'category' && cats.has(App.ui.rptDrill)) drill = App.ui.rptDrill; // danh mục vừa trống sau khi đổi loại vẫn giữ khung
+    const select = k => { App.ui.rptDrill = App.ui.rptDrill === k ? '' : k; App.render(); if (App.ui.rptDrill) setTimeout(() => { const el = document.querySelector('.drill-panel'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60); };
+    const nat = RBI.byNature(st, p.from, p.to); const ess = nat.get('essential').amount;
+    const seg = h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Góc nhìn', style: { marginBottom: '0', display: 'inline-flex' } }, [['category', 'Theo danh mục'], ['nature', 'Theo bản chất']].map(([k, l]) => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === view ? ' active' : ''), role: 'tab', 'aria-selected': String(k === view), onclick: () => { if (k === view) return; App.ui.rptCatView = k; App.render(); } }, l)));
+    const floor = h('div', { class: 'floor-line small' }, h('b', {}, 'Mức sàn chi thiết yếu kỳ này: '), C.money(ess), h('span', { class: 'muted', text: ` (${Util.fmtPct(t.expense > 0 ? ess / t.expense * 100 : null)} tổng chi)` }));
     const ch = chartBox(200);
-    box.append(h('div', { class: 'grid-12' }, C.card('Cơ cấu chi tiêu', ch, { cls: 'span-5', sub: p.range }), C.card('Chi tiết theo danh mục', catTable(Ledger.byCategory(st, 'expense', p.from, p.to), t.expense, cats, prev ? Ledger.byCategory(st, 'expense', prev.from, prev.to) : null), { cls: 'span-7', sub: prev ? `So với ${Period.rangeText(prev.from, prev.to)}` : null })), note('Phần lãi của giao dịch trả nợ được tính vào danh mục "Trả lãi vay".'));
-    lateRender(() => Charts.safe(ch, () => Charts.donut(ch, { items: Array.from(Ledger.byCategory(st, 'expense', p.from, p.to)).map(([k, v]) => ({ label: (cats.get(k) || { name: '?' }).name, value: v.amount, color: (cats.get(k) || { color: '#999' }).color })), maxItems: 9, centerLabel: 'Tổng chi' })));
+    const chartCard = C.card('Cơ cấu chi tiêu', h('div', {}, h('div', { class: 'mb-12' }, seg), ch, floor), { cls: 'span-5', sub: p.range + (view === 'category' ? ' · bấm lát cắt để xem chi tiết' : '') });
+    let table;
+    if (view === 'category') {
+      table = C.card('Chi tiết theo danh mục', catTable(map, t.expense, st, { kind: 'expense', baseMap: hasCmp ? RBI.baseMap(cmp, (f, x) => RBI.byCategory(st, 'expense', f, x)) : null, curMap: hasCmp ? RBI.byCategory(st, 'expense', cmp.cur.from, cmp.cur.to) : null, baseTotal: RBI.baseValue(cmp, (f, x) => RBI.totals(st, f, x).expense), curTotal: hasCmp ? RBI.totals(st, cmp.cur.from, cmp.cur.to).expense : t.expense, cmpHead: cmp.mode === 'avg3' ? 'So với TB 3 kỳ' : cmp.mode === 'ptd' && cmp.partial ? 'So với cùng tiến độ' : 'So với kỳ trước', budgetMonth: p.from.slice(0, 7) === p.to.slice(0, 7) ? DateUtil.monthKey(p.from) : null, onSelect: select, selected: drill }), { cls: 'span-7', sub: hasCmp ? cmp.label : null });
+    } else {
+      const bN = hasCmp ? Object.keys(EXP_NATURE).map(k => [k, RBI.baseValue(cmp, (f, x) => RBI.byNature(st, f, x).get(k).amount)]) : [];
+      const cN = hasCmp ? RBI.byNature(st, cmp.cur.from, cmp.cur.to) : nat;
+      table = C.card('Chi tiêu theo bản chất', h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Nhóm'), h('th', { class: 'num' }, 'Số tiền'), h('th', { class: 'num' }, 'Tỷ trọng'), h('th', {}, 'Gồm các danh mục'), hasCmp ? h('th', { class: 'num' }, 'So sánh') : null)),
+        h('tbody', {}, Object.keys(EXP_NATURE).map((k, i) => { const v = nat.get(k); return h('tr', {}, h('td', { class: 'td-main' }, h('span', { class: 'cat-chip' }, h('span', { class: 'dot', style: { background: RBI.NATURE_COLOR[k] } }), EXP_NATURE[k])), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, C.money(v.amount)), h('td', { class: 'num', dataset: { label: 'Tỷ trọng' } }, Util.fmtPct(t.expense > 0 ? v.amount / t.expense * 100 : null)), h('td', { class: 'small', dataset: { label: 'Danh mục' } }, Array.from(v.cats).sort((a, b) => b[1] - a[1]).map(([id]) => (cats.get(id) || { name: '?' }).name).join(', ') || '—'), hasCmp ? h('td', { class: 'num', dataset: { label: 'So sánh' } }, RBI.deltaEl(RBI.delta(cN.get(k).amount, bN[i][1], 'expense'))) : null); })),
+        h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(t.expense)), h('td', { class: 'num' }, '100%'), h('td', {}), hasCmp ? h('td', {}) : null)))), { cls: 'span-7', sub: 'Bản chất lấy từ cài đặt danh mục; chưa đặt thì tự suy theo tên (sửa ở Danh mục → Bản chất chi tiêu).' });
+    }
+    box.append(h('div', { class: 'grid-12' }, chartCard, table));
+    if (drill) box.append(h('div', { style: { height: '16px' } }), Pages.reportDrill(st, p, drill));
+    box.append(note('Phần lãi của giao dịch trả nợ được tính vào danh mục "Trả lãi vay". Mua/bán chứng khoán và chuyển khoản nội bộ không phải chi tiêu nên không có trong cơ cấu. Màu mỗi danh mục cố định trên mọi biểu đồ báo cáo.'));
+    const items = view === 'category' ? Array.from(map).map(([k, v]) => ({ key: k, label: (cats.get(k) || { name: '?' }).name, value: v.amount, color: RBI.colorOf(st, k) })) : Object.keys(EXP_NATURE).map(k => ({ key: k, label: EXP_NATURE[k], value: nat.get(k).amount, color: RBI.NATURE_COLOR[k] }));
+    lateRender(() => Charts.safe(ch, () => Charts.donut(ch, { items, maxItems: 12, centerLabel: 'Tổng chi', selected: view === 'category' ? drill : null, onSelect: view === 'category' ? select : null })));
   },
   monthly(box, st, p) {
     let months = DateUtil.monthsInRange(p.from, p.to); let sub = p.range;
     if (months.length < 2) { const end = DateUtil.monthKey(p.to); months = []; for (let i = 11; i >= 0; i--) months.push(DateUtil.addMonthKey(end, -i)); sub = '12 tháng đến ' + DateUtil.monthLabel(end).toLowerCase() + ' (kỳ đang chọn ngắn hơn 2 tháng)'; }
     if (months.length > 60) months = months.slice(-60);
-    const ms = Ledger.monthly(st, months[0], months[months.length - 1]); const ch = chartBox(260);
+    const ms = RBI.monthly(st, months[0], months[months.length - 1]); const ch = chartBox(260);
     box.append(C.card('Thu chi theo tháng', ch, { sub }), h('div', { style: { height: '16px' } }), C.card('Bảng so sánh', h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Tháng'), h('th', { class: 'num' }, 'Thu nhập'), h('th', { class: 'num' }, 'Chi tiêu'), h('th', { class: 'num' }, 'Dòng tiền ròng'), h('th', { class: 'num' }, 'Tỷ lệ tiết kiệm'), h('th', { class: 'num' }, 'Chi so với tháng trước'))),
-      h('tbody', {}, ms.map((m, i) => { const pe = i ? ms[i - 1].expense : null; return h('tr', {}, h('td', { class: 'td-main' }, DateUtil.monthLabel(m.month)), h('td', { class: 'num', dataset: { label: 'Thu' } }, C.money(m.income)), h('td', { class: 'num', dataset: { label: 'Chi' } }, C.money(m.expense)), h('td', { class: 'num', dataset: { label: 'Ròng' } }, C.money(m.net, { sign: true, tone: 'auto' })), h('td', { class: 'num', dataset: { label: 'Tiết kiệm' } }, Util.fmtPct(m.savingsRate)), h('td', { class: 'num', dataset: { label: 'So tháng trước' } }, pe > 0 ? h('span', { class: m.expense > pe ? 'neg' : 'pos' }, (m.expense >= pe ? '+' : '−') + Util.fmtPct(Math.abs(m.expense - pe) / pe * 100)) : '—')); })),
+      h('tbody', {}, ms.map((m, i) => { const pe = i ? ms[i - 1].expense : null; return h('tr', {}, h('td', { class: 'td-main' }, DateUtil.monthLabel(m.month)), h('td', { class: 'num', dataset: { label: 'Thu' } }, C.money(m.income)), h('td', { class: 'num', dataset: { label: 'Chi' } }, C.money(m.expense)), h('td', { class: 'num', dataset: { label: 'Ròng' } }, C.money(m.net, { sign: true, tone: 'auto' })), h('td', { class: 'num', dataset: { label: 'Tiết kiệm' } }, Util.fmtPct(m.savingsRate)), h('td', { class: 'num', dataset: { label: 'So tháng trước' } }, pe === null ? '—' : RBI.deltaEl(RBI.delta(m.expense, pe, 'expense')))); })),
       h('tfoot', {}, h('tr', {}, h('td', {}, 'Tổng'), h('td', { class: 'num' }, C.money(Util.sum(ms, m => m.income))), h('td', { class: 'num' }, C.money(Util.sum(ms, m => m.expense))), h('td', { class: 'num' }, C.money(Util.sum(ms, m => m.net), { sign: true })), h('td', {}), h('td', {})))))));
     lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: ms.map(m => DateUtil.monthShort(m.month)), tipLabels: ms.map(m => DateUtil.monthLabel(m.month)), series: [{ name: 'Thu nhập', color: 'var(--green)', values: ms.map(m => m.income) }, { name: 'Chi tiêu', color: 'var(--red)', values: ms.map(m => m.expense) }] })));
   },
@@ -6969,7 +7715,7 @@ const Reports = {
       C.card('Lịch sử tài sản ròng', ch, { sub: `${snaps.length} bản chụp trong kỳ · ${pts.length} mốc theo ${mode === 'month' ? 'tháng' : 'tuần'} · bản tự động tiếp theo: ${DateUtil.toVN(Snapshots.nextAutoDate(st))}`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' })] }), h('div', { style: { height: '16px' } }),
       C.card('Bảng bản chụp', snaps.length ? h('div', { class: 'table-wrap', style: { maxHeight: '420px' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', { class: 'num' }, 'Tài khoản'), h('th', { class: 'num' }, 'Tài sản khác'), h('th', { class: 'num' }, 'Tổng nợ'), h('th', { class: 'num' }, 'Tài sản ròng'), h('th', {}, ''))), h('tbody', {}, snaps.slice().reverse().map(s => h('tr', {}, h('td', { class: 'td-main' }, DateUtil.toVN(s.date), s.source === 'manual' ? ' ' : '', s.source === 'manual' ? C.badge('thủ công', 'blue') : null), h('td', { class: 'num', dataset: { label: 'Tài khoản' } }, C.money(s.cash)), h('td', { class: 'num', dataset: { label: 'Tài sản khác' } }, C.money(s.otherAssets)), h('td', { class: 'num', dataset: { label: 'Nợ' } }, C.money(s.liabilities)), h('td', { class: 'num', dataset: { label: 'Ròng' } }, C.money(s.netWorth)), h('td', { class: 'actions' }, C.iconBtn('trash', 'Xóa bản chụp', () => Pages.deleteSnapshot(s), 'danger'))))))) : C.empty('camera', 'Chưa có bản chụp trong kỳ', null)),
       note('Ứng dụng tự chụp tổng tài sản và nợ 2 tuần một lần (bản chụp mới khi đã cách bản gần nhất 14 ngày); bấm "Chụp số liệu hôm nay" để chụp thêm bất cứ lúc nào. Biểu đồ gom theo tuần/tháng, mỗi mốc lấy bản chụp cuối cùng của tuần/tháng đó. Sửa giao dịch quá khứ không làm thay đổi các bản chụp cũ; ứng dụng không tự dựng lại lịch sử giả.'));
-    lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }, { name: 'Tổng nợ', color: 'var(--red)', values: pts.map(x => x.snap.liabilities) }], emptyText: mode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — chọn kỳ dài hơn hoặc xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp trong kỳ để vẽ biểu đồ.' })));
+    lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), xs: Pages.nwXs(pts), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }, { name: 'Tổng nợ', color: 'var(--red)', values: pts.map(x => x.snap.liabilities) }], emptyText: mode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — chọn kỳ dài hơn hoặc xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp trong kỳ để vẽ biểu đồ.' })));
   },
   goals(box, st, p) {
     const months = DateUtil.monthsInRange(p.from, p.to).slice(-24); const ms = Ledger.monthly(st, months[0], months[months.length - 1]);
@@ -7020,20 +7766,6 @@ const Reports = {
         : C.empty('coins', 'Không có khoản cổ tức trong kỳ', 'Đổi kỳ báo cáo ở thanh tiêu đề để xem giai đoạn khác.')),
       note('Tính các khoản thu thuộc danh mục "Cổ tức" (số tiền thực nhận đã ghi, thường đã trừ thuế 5%). Khoản cũ chưa có mã được nhận diện từ nội dung dạng "Cổ tức FPT". Cổ tức bằng cổ phiếu không phát sinh tiền nên không nằm trong báo cáo này.'));
     lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: months.map(k => DateUtil.monthShort(k)), tipLabels: months.map(k => DateUtil.monthLabel(k)), series, stacked: true, emptyText: 'Không có cổ tức trong giai đoạn này' })));
-  },
-  list(box, st, p) {
-    const typeS = F.select('t', [{ value: '', label: 'Mọi loại' }].concat(Object.entries(TXN_TYPES).map(([v, o]) => ({ value: v, label: o.label }))), App.ui.reportListType || '');
-    const holder = h('div', {});
-    const draw = () => {
-      App.ui.reportListType = typeS.value;
-      const list = Ledger.txnsInRange(st, p.from, p.to).filter(t => !typeS.value || t.type === typeS.value).slice().reverse();
-      const L = lookups(st);
-      holder.replaceChildren(h('div', { class: 'flex between flex-wrap mb-12' }, h('span', { class: 'small muted' }, `${Money.num(list.length)} giao dịch trong kỳ`), C.btn('Xuất CSV', () => Pages.exportCsvDialog(list), { icon: 'download', cls: 'btn-sm' })),
-        list.length ? h('div', { class: 'table-wrap', style: { maxHeight: '60vh' } }, h('table', { class: 'table responsive' }, h('thead', {}, h('tr', {}, h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', {}, 'Loại'), h('th', {}, 'Tài khoản'), h('th', { class: 'num' }, 'Số tiền'))), h('tbody', {}, list.slice(0, 1000).map(t => { const i = TxnView.info(t, L); return h('tr', {}, h('td', { dataset: { label: 'Ngày' } }, DateUtil.toVN(t.date)), h('td', { class: 'td-main' }, i.title), h('td', { dataset: { label: 'Loại' } }, TXN_TYPES[t.type].label), h('td', { dataset: { label: 'Tài khoản' }, class: 'small' }, i.account), h('td', { class: 'num', dataset: { label: 'Số tiền' } }, TxnView.amountEl(t, i))); })))) : C.empty('list', 'Không có giao dịch trong kỳ', null),
-        list.length > 1000 ? note('Hiển thị 1.000 giao dịch đầu tiên; file CSV chứa đầy đủ.') : '');
-    };
-    typeS.addEventListener('change', draw);
-    box.append(h('div', { style: { maxWidth: '240px', marginBottom: '12px' } }, typeS), holder); draw();
   }
 };
 /** v1.14.5 — nút chọn khung thời gian (Ngày/Tuần/Tháng/Năm) cho biểu đồ thu chi. */
@@ -7046,9 +7778,9 @@ Pages.bucketSeg = function (p, current) {
 Pages.debtCard = function (st) {
   const P = DebtPlan.compute(st); if (!P) return null;
   const tm = P.thisMonth; const pct = P.paidAll > 0 ? P.paidAll / (P.paidAll + P.remaining) * 100 : 0;
-  const mLabel = k => { const [y, m] = k.split('-'); return `${Number(m)}/${y}`; };
-  const free = P.months
-    ? h('div', {}, h('div', { class: 'dc-k' }, 'Dự kiến hết nợ'), h('div', { class: 'dc-v' }, `Tháng ${mLabel(DateUtil.monthKey(P.freeDate))}`), h('div', { class: 'dc-s' }, `còn ${P.months >= 12 ? `${Math.floor(P.months / 12)} năm ${P.months % 12 ? (P.months % 12) + ' tháng' : ''}`.trim() : P.months + ' tháng'} nếu giữ mức trả ${Money.compact(Math.round(P.pay))}/tháng`))
+  const fc = DebtPlan.forecast(P), nl = DebtPlan.netChangeLabel(P.netDebtChange3M);
+  const free = fc
+    ? h('div', {}, h('div', { class: 'dc-k' }, 'Dự kiến hết nợ'), h('div', { class: 'dc-v' }, fc.monthLabel), h('div', { class: 'dc-s' }, `còn ${fc.duration} nếu giữ mức trả ${Money.compact(Math.round(P.pay))}/tháng`))
     : h('div', {}, h('div', { class: 'dc-k' }, 'Dự kiến hết nợ'), h('div', { class: 'dc-v warn-text' }, P.hist.length ? 'Chưa ước tính được' : 'Cần thêm dữ liệu'), h('div', { class: 'dc-s' }, P.hist.length ? (P.pay > 0 ? 'Mức trả hiện tại chưa đủ bù lãi và nợ mới phát sinh.' : 'Chưa ghi khoản trả nợ nào trong 3 tháng qua.') : 'Cần ít nhất 1 tháng trọn có ghi trả nợ.'));
   const red = tm.reduction;
   const body = h('div', {},
@@ -7059,12 +7791,14 @@ Pages.debtCard = function (st) {
     h('div', { style: { margin: '12px 0 6px' } }, C.progress(pct, 'green'), h('div', { class: 'dc-s', style: { marginTop: '4px' } }, `Đã trả gốc ${Money.compact(P.paidAll)} · ${Util.fmtPct(pct, 0)} tổng nợ đã ghi nhận`)),
     h('div', { class: 'dc-grid' },
       h('div', {}, h('div', { class: 'dc-k' }, 'Tháng này đã trả'), h('div', { class: 'dc-m' }, Money.format(tm.principal + tm.interest)), h('div', { class: 'dc-s' }, `gốc ${Money.compact(tm.principal)} · lãi ${Money.compact(tm.interest)}`)),
-      h('div', {}, h('div', { class: 'dc-k' }, `Bình quân ${P.hist.length || 0} tháng`), h('div', { class: 'dc-m' }, P.hist.length ? `giảm ${Money.compact(Math.round(P.pace))}/tháng` : '—'), h('div', { class: 'dc-s' }, P.hist.length ? `trả ${Money.compact(Math.round(P.pay))}${P.newDebt > 0 ? ` · nợ mới ${Money.compact(Math.round(P.newDebt))}` : ''}` : '')),
+      h('div', {}, h('div', { class: 'dc-k' }, `Bình quân ${P.hist.length || 0} tháng`), h('div', { class: 'dc-m ' + (P.hist.length ? nl.cls : '') }, P.hist.length ? nl.text : '—'), h('div', { class: 'dc-s' }, P.hist.length ? `trả ${Money.compact(Math.round(P.pay))}${P.newDebt > 0 ? ` · nợ mới ${Money.compact(Math.round(P.newDebt))}` : ''}` : '')),
       h('div', {}, h('div', { class: 'dc-k' }, 'Lãi phải chịu'), h('div', { class: 'dc-m' }, P.rate > 0 ? `≈ ${Money.compact(Math.round(P.interestMonthly))}/tháng` : '—'), h('div', { class: 'dc-s' }, P.rate > 0 ? `lãi suất bình quân ${P.rate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%/năm` : 'chưa có lãi suất'))),
     P.top ? h('div', { class: 'dc-tip' }, '💡 Ưu tiên trả thêm vào ', h('b', {}, P.top.d.name), ` (${P.top.d.interestRate.toLocaleString('vi-VN')}%/năm — lãi cao nhất).`) : null,
     P.noRate.length ? h('div', { class: 'dc-tip warn' }, `⚠️ ${P.noRate.length} khoản chưa có lãi suất (${P.noRate.slice(0, 3).map(x => x.d.name).join(', ')}${P.noRate.length > 3 ? '…' : ''}) — ngày hết nợ đang tính như 0%. `, h('a', { href: '#/assets' }, 'Điền lãi suất →')) : null);
   return h('div', { class: 'mb-12' }, C.card('Trả nợ', body, { cls: 'debt-card', actions: [C.btn('Trả nợ', () => Forms.openTxn({ preset: { type: 'debt_payment' } }), { icon: 'plus', cls: 'btn-sm btn-primary' }), h('a', { class: 'btn btn-sm btn-ghost', href: '#/assets' }, 'Các khoản nợ')] }));
 };
+/** v1.20 — tọa độ X (số ngày từ điểm đầu) cho biểu đồ tài sản ròng đã gom tuần/tháng → khoảng cách tỷ lệ với thời gian thật. */
+Pages.nwXs = function (pts) { const d = k => k.length === 7 ? k + '-01' : k; return pts.length ? pts.map(x => DateUtil.diffDays(d(pts[0].key), d(x.key))) : null; };
 Pages.nwMode = function () { return App.ui.nwGroup === 'month' ? 'month' : 'week'; };
 Pages.nwModeSeg = function () {
   const mode = Pages.nwMode();
@@ -7132,7 +7866,7 @@ Pages.assets = function (view) {
   const unl = Pages.unlinkedInterestCard(st); if (unl) view.append(h('div', { style: { height: '16px' } }), unl);
   const ch = chartBox(220); const nwMode = Pages.nwMode(); const pts = Snapshots.group(st.snapshots, nwMode).slice(nwMode === 'month' ? -36 : -104);
   view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu · tự chụp 2 tuần/lần`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
-  lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }], emptyText: nwMode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — thử xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp để vẽ biểu đồ.' })));
+  lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), xs: Pages.nwXs(pts), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }], emptyText: nwMode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — thử xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp để vẽ biểu đồ.' })));
 };
 // Gắn các khoản chi "Trả lãi vay" cũ vào khoản nợ: chuyển thành giao dịch "Trả nợ" với gốc 0, lãi = số tiền.
 // Tổng chi tiêu, số dư tài khoản và dư nợ KHÔNG đổi — chỉ thêm liên kết để khoản nợ hiện đúng số lãi đã trả.
@@ -7814,26 +8548,133 @@ Pages.allocSheet = function (alcId, { direct = false } = {}) {
         const capped = Alloc.share(alc.incomeAmount, l.step) > l.amount;
         return h('div', { class: 'alloc-row locked' }, h('span', { class: 'nm', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'small muted', text: DiscUI.shareText(l.step) + (capped ? ' · chạm trần, phần dư chảy xuống' : '') }), h('span', { class: 'money num', text: Money.format(l.amount) }));
       }), h('div', { class: 'alloc-row spend' }, h('span', { class: 'nm', text: 'Được phép chi từ khoản này' }), h('span', {}), h('span', { class: 'money num', text: Money.format(info.spend) }))));
+      { const W = CapitalWaterfall.compute(st); const hold = info.lines.filter(l => l.open > 0 && W.deferred({ info, line: l })); if (hold.length) kids.push(C.callout('info', h('span', {}, h('b', {}, `${Money.format(Util.sum(hold, l => l.open))} DCA sẽ tạm hoãn theo Tháp ưu tiên. `), `${W.reason} — xem ở trang Kỷ luật tài chính.`))); }
       kids.push(h('button', { class: 'btn btn-primary btn-lg btn-block', type: 'button', onclick: () => { phase = 2; draw(); } }, Icon('lock', 18), `Khóa ${Money.format(info.locked)} cho tương lai`));
       kids.push(h('p', { class: 'tiny muted center', text: 'Khoản khóa là "khóa ảo": tiền vẫn ở ngân hàng của bạn. Bước tiếp theo: chuyển thật trong app ngân hàng rồi đánh dấu "Đã chuyển".' }));
     } else {
       kids.push(h('div', { class: 'small', text: 'Chuyển thật trong app ngân hàng, rồi đánh dấu từng dòng. Có thể xác nhận từng phần.' }));
       kids.push(h('div', { class: 'xfer-list' }, info.lines.map(l => {
-        const chk = h('input', { type: 'checkbox', checked: l.status === 'done', disabled: l.status === 'released' || info.orphan, 'aria-label': 'Đã chuyển ' + DiscUI.stepLabel(st, l.step) });
+        const wfHold = (l.status === 'open' || l.status === 'partial') && CapitalWaterfall.compute(st).deferred({ info, line: l });
+        const chk = h('input', { type: 'checkbox', checked: l.status === 'done', disabled: l.status === 'released' || info.orphan || wfHold, 'aria-label': 'Đã chuyển ' + DiscUI.stepLabel(st, l.step) });
         chk.addEventListener('change', async () => { chk.disabled = true; await DiscActions.confirmLine(Discipline.allocInfo(App.state, (App.state.allocations || []).find(x => x.id === alcId)), l, chk.checked); draw(); });
         const copy = C.btn('Sao chép số tiền', async () => { try { await navigator.clipboard.writeText(String(l.open || l.amount)); Toast.show('Đã sao chép ' + Money.num(l.open || l.amount), { type: 'success', timeout: 1800 }); } catch (e) { Toast.show(Money.num(l.open || l.amount), { type: 'info' }); } }, { icon: 'copy', cls: 'btn-sm btn-ghost' });
         const stTxt = { open: 'Chờ chuyển', partial: `Đã chuyển ${Money.format(l.doneAmt)} / ${Money.format(l.amount)}`, done: 'Đã chuyển', released: 'Đã bỏ qua (được duyệt)' }[l.status];
         return h('div', { class: 'xfer ' + l.status },
-          h('label', { class: 'xfer-main' }, chk, h('span', { class: 'grow' }, h('span', { class: 'cell-main', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'cell-sub', text: `→ ${DiscUI.accName(st, l.step.toAccountId)} · ${stTxt}` })), h('span', { class: 'money num', text: Money.format(l.amount) })),
-          l.status === 'open' || l.status === 'partial' ? h('div', { class: 'xfer-actions' }, copy, C.btn('Không chuyển dòng này', () => DiscActions.releaseLine(Discipline.allocInfo(App.state, alc), l).then(draw), { cls: 'btn-sm btn-ghost' })) : null);
+          h('label', { class: 'xfer-main' }, chk, h('span', { class: 'grow' }, h('span', { class: 'cell-main', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'cell-sub', text: `→ ${DiscUI.accName(st, l.step.toAccountId)} · ${wfHold ? 'Đang tạm hoãn theo Tháp ưu tiên' : stTxt}` })), h('span', { class: 'money num', text: Money.format(l.amount) })),
+          wfHold ? h('div', { class: 'xfer-actions' }, h('a', { class: 'btn btn-sm btn-ghost', href: '#/discipline', onclick: () => m.close() }, 'Xem phân bổ vốn →')) : null,
+          (l.status === 'open' || l.status === 'partial') && !wfHold ? h('div', { class: 'xfer-actions' }, copy, C.btn('Không chuyển dòng này', () => DiscActions.releaseLine(Discipline.allocInfo(App.state, alc), l).then(draw), { cls: 'btn-sm btn-ghost' })) : null);
       })));
       const sp = Discipline.spendable(st);
-      kids.push(h('div', { class: 'alloc-row spend' }, h('span', { class: 'nm', text: 'Được phép chi (toàn bộ, hôm nay)' }), h('span', {}), h('span', { class: 'money num', text: Money.format(sp.value) })));
+      kids.push(h('div', { class: 'alloc-row spend' }, h('span', { class: 'nm', text: 'Được phép chi nếu giữ đủ khóa ảo (hôm nay)' }), h('span', {}), h('span', { class: 'money num', text: Money.format(Math.max(0, sp.value)) })));
     }
     box.replaceChildren(...kids);
   };
   const m = Modal.open({ title: 'Trả cho mình trước', body: box, size: 'md', footer: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Đóng')], onClose: () => App.render() });
   draw();
+};
+
+/* ---------------------- v1.21 — Tháp ưu tiên dòng tiền: thao tác & giao diện ---------------------- */
+const WaterfallActions = {
+  fmtM(x) { return x === null || x === undefined ? '—' : (Math.floor(x * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }); },
+  /** Lưu cấu hình; mọi thay đổi ngưỡng được ghi vào Nhật ký quyết định (loại "Đổi nguyên tắc") để hậu kiểm. */
+  async save(patch, reasonText) {
+    const old = CapitalWaterfall.cfg(App.state); const next = Model.waterfall({ ...old, ...patch });
+    const L = { enabled: ['Tháp ưu tiên tự động', v => v ? 'Bật' : 'Tắt'], minEmergencyMonths: ['Quỹ dự phòng tối thiểu (tháng)', v => String(v).replace('.', ',')], highInterestThreshold: ['Ngưỡng lãi nợ ưu tiên (%/năm)', v => String(v).replace('.', ',')] };
+    const changes = Object.keys(L).filter(k => old[k] !== next[k]).map(k => ({ key: 'waterfall.' + k, label: L[k][0], from: L[k][1](old[k]), to: L[k][1](next[k]) }));
+    if (!changes.length) return Toast.show('Không có thay đổi', { type: 'info' });
+    try {
+      await App.commit('Tháp ưu tiên dòng tiền', d => { d.settings.waterfall = next; d.settings.updatedAt = Util.nowISO(); Pages.pushRuleLog(d, changes, reasonText || 'Điều chỉnh Tháp ưu tiên dòng tiền.'); });
+      Toast.show('Đã lưu Tháp ưu tiên — đã ghi vào Nhật ký quyết định', { type: 'success' });
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  },
+  /** Mở khóa thủ công 1 lần: cho phép xác nhận các lệnh DCA đang hoãn + tạo bản ghi nháp trong Nhật ký quyết định. */
+  async override() {
+    const st = App.state; const W = CapitalWaterfall.compute(st);
+    const lines = W.t3.plan.lines.filter(o => W.deferred(o));
+    if (!lines.length) return Toast.show('Không có lệnh DCA nào đang bị tạm hoãn.', { type: 'info' });
+    const m1 = this.fmtM(W.t1.months), top = W.t2.debts[0];
+    const thesis = `Quyết định giải ngân DCA khi Quỹ dự phòng mới đạt ${m1} tháng (ngưỡng ${String(W.t1.minMonths).replace('.', ',')} tháng)` + (top ? ` và còn nợ lãi suất ${top.rate.toLocaleString('vi-VN')}%/năm (${top.d.name}, dư nợ ${Money.format(top.bal)}).` : ' và không còn nợ lãi cao.');
+    const amount = Util.sum(lines, o => o.line.open);
+    const ok = await Modal.confirm({ title: 'Mở khóa thủ công 1 lần?', message: `Cho phép giải ngân ${Money.format(amount)} DCA dù Tháp ưu tiên chưa mở Tầng 3.\n\nỨng dụng sẽ tạo bản ghi nháp trong Nhật ký quyết định:\n"${thesis}"\n\nHẹn xem lại sau 30 ngày để hậu kiểm kỷ luật.`, confirmText: 'Mở khóa & ghi nhật ký' });
+    if (!ok) return;
+    const now = Util.nowISO(); const today = DateUtil.today(); const decId = Util.uid('dec');
+    const checks = [
+      { id: 'wf_t1', status: W.t1.status === 'active' ? 'out' : W.t1.status === 'nodata' ? 'nodata' : 'ok', label: `Tầng 1 — Quỹ dự phòng ≥ ${String(W.t1.minMonths).replace('.', ',')} tháng`, detail: `Đạt ${m1} tháng · thiếu ${Money.format(W.t1.shortfall)}` },
+      { id: 'wf_t2', status: W.t2.debts.length ? 'out' : 'ok', label: `Tầng 2 — Không còn nợ lãi ≥ ${String(W.t2.threshold).replace('.', ',')}%/năm`, detail: W.t2.debts.length ? W.t2.debts.slice(0, 3).map(x => `${x.d.name} ${x.rate.toLocaleString('vi-VN')}%: ${Money.format(x.bal)}`).join('; ') : 'Không còn' }];
+    try {
+      await App.commit('Mở khóa thủ công Tháp ưu tiên', d => {
+        const rec = Model.decision({ id: decId, date: today, kind: 'other', amount, fromRef: 'waterfall_override', thesis, wrongIf: 'Phải rút đầu tư ra để chi khẩn cấp hoặc trả nợ lãi cao trong 6 tháng tới.', reviewDate: DateUtil.addDays(today, 30), checks, createdAt: now, updatedAt: now });
+        const e = Validation.decision(rec); if (Object.keys(e).length) throw new AppError(Validation.first(e));
+        d.decisions = d.decisions || []; d.decisions.push(rec);
+        d.settings.waterfall = Model.waterfall({ ...CapitalWaterfall.cfg(d), override: { at: now, refs: lines.map(o => CapitalWaterfall.lineRef(o)), decisionId: decId } });
+      });
+      Toast.show('Đã mở khóa 1 lần và tạo bản ghi trong Nhật ký quyết định', { type: 'success', timeout: 6000, action: { label: 'Mở nhật ký', fn: () => App.navigate('journal') } });
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  },
+  async cancelOverride() {
+    try { await App.commit('Hủy mở khóa thủ công', d => { d.settings.waterfall = Model.waterfall({ ...CapitalWaterfall.cfg(d), override: null }); }); Toast.show('Đã khóa lại theo Tháp ưu tiên', { type: 'success' }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  }
+};
+
+/** Trang Kỷ luật: bảng cấu hình + sơ đồ 3 tầng nối bằng mũi tên dòng chảy vốn. */
+Pages.waterfallCard = function (st) {
+  const W = CapitalWaterfall.compute(st); const S = CapitalWaterfall.STATUS; const fm = WaterfallActions.fmtM;
+  const badge = (txt, tone) => C.badge(txt, tone);
+  // --- cấu hình
+  const en = F.check('wf_enabled', W.cfg.enabled, 'Bật Tháp ưu tiên tự động');
+  en.querySelector('input').addEventListener('change', e => WaterfallActions.save({ enabled: e.target.checked }, e.target.checked ? 'Bật Tháp ưu tiên dòng tiền.' : 'Tắt Tháp ưu tiên dòng tiền.'));
+  const mIn = F.input('wf_months', String(W.cfg.minEmergencyMonths).replace('.', ','), { inputmode: 'decimal', style: 'max-width:110px' });
+  const rIn = F.input('wf_rate', String(W.cfg.highInterestThreshold).replace('.', ','), { inputmode: 'decimal', style: 'max-width:110px' });
+  const num = el => Number(String(el.value).replace(',', '.'));
+  const saveBtn = C.btn('Lưu ngưỡng', () => {
+    const m = num(mIn), r = num(rIn);
+    if (!Number.isFinite(m) || m < 1 || m > 6) return Toast.show('Quỹ dự phòng tối thiểu phải từ 1 đến 6 tháng.', { type: 'error' });
+    if (!Number.isFinite(r) || r < 0 || r > 100) return Toast.show('Ngưỡng lãi suất phải từ 0 đến 100 %/năm.', { type: 'error' });
+    WaterfallActions.save({ minEmergencyMonths: m, highInterestThreshold: r });
+  }, { cls: 'btn-sm btn-primary' });
+  const settings = h('div', { class: 'wf-settings' }, en,
+    h('label', { class: 'wf-field' }, h('span', { class: 'small', text: 'Quỹ dự phòng tối thiểu (tháng chi tiêu, 1–6)' }), mIn),
+    h('label', { class: 'wf-field' }, h('span', { class: 'small', text: 'Ngưỡng lãi nợ phải tất toán trước khi đầu tư (%/năm)' }), rIn),
+    saveBtn);
+  // --- Tầng 1
+  const t1 = W.t1;
+  const t1Badge = t1.status === 'active' ? badge('ĐANG ƯU TIÊN SỐ 1', 'red') : badge(...S[t1.status]);
+  const tier1 = h('div', { class: 'wf-tier ' + t1.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '1' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: 'Tầng 1 — Quỹ dự phòng sinh tồn' }), h('div', { class: 'tiny muted', text: t1.source === 'goal' ? `Theo mục tiêu "${t1.goal.name}"` : 'Theo tiền thanh khoản (chưa có mục tiêu Quỹ dự phòng)' })), t1Badge),
+    t1.status === 'nodata' ? h('p', { class: 'small muted', text: 'Cần ít nhất 1 tháng trọn có chi tiêu để tính số tháng dự phòng — tầng này tạm không chặn.' }) : h('div', {},
+      C.progress(t1.target ? t1.fund / t1.target * 100 : 100, t1.status === 'passed' ? 'green' : 'red'),
+      h('div', { class: 'flex between small mt-8' }, h('span', {}, h('b', { class: 'money', text: `${Money.compact(t1.fund)} / ${Money.compact(t1.target)}` }), ` — ${fm(t1.months)} / ${String(t1.minMonths).replace('.', ',')} tháng`), h('span', { class: 'muted', text: `chi TB ${Money.compact(t1.monthly)}/tháng` })),
+      t1.shortfall > 0 ? h('div', { class: 'small mt-8' }, 'Cần bù thêm ', h('b', { class: 'money neg', text: Money.format(t1.shortfall) }), '. ', h('a', { href: '#/goals' }, 'Mở Mục tiêu →')) : null));
+  // --- Tầng 2
+  const t2 = W.t2;
+  const t2Badge = t2.status === 'waiting' ? badge('CHỜ TẦNG 1', '') : t2.status === 'active' ? badge('ĐANG XỬ LÝ', 'red') : badge(...S.passed);
+  const tier2 = h('div', { class: 'wf-tier ' + t2.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '2' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: `Tầng 2 — Tất toán nợ lãi cao (≥ ${String(t2.threshold).replace('.', ',')}%/năm)` }), h('div', { class: 'tiny muted', text: 'Avalanche: lãi suất cao nhất trả trước' })), t2Badge),
+    t2.debts.length ? h('div', {},
+      h('div', { class: 'wf-debts' }, t2.debts.map((x, i) => h('div', { class: 'wf-debt' }, h('span', {}, i === 0 ? '🎯 ' : '', h('b', { text: x.d.name }), ` · ${x.rate.toLocaleString('vi-VN')}%/năm`), h('span', { class: 'money num', text: Money.format(x.bal) })))),
+      h('div', { class: 'small mt-8' }, 'Cần dồn trả ', h('b', { class: 'money', text: Money.format(t2.shortfall) }), t2.status === 'active' ? ` — đề xuất trả gốc bổ sung vào ${t2.target.d.name} trước.` : ' — mở khi Tầng 1 đạt chuẩn.'),
+      t2.status === 'active' ? h('div', { class: 'btn-group mt-8' }, C.btn(`Trả thêm ${t2.target.d.name}`, () => Forms.openTxn({ preset: { type: 'debt_payment', debtId: t2.target.d.id } }), { icon: 'plus', cls: 'btn-sm' })) : null)
+      : h('p', { class: 'small muted', text: `Không còn khoản nợ nào có lãi ≥ ${String(t2.threshold).replace('.', ',')}%/năm.` }));
+  // --- Tầng 3
+  const t3 = W.t3; const pl = t3.plan;
+  const t3Badge = badge(...S[t3.status]);
+  const planTxt = pl.amount > 0 ? `${Money.format(pl.amount)} → ${DiscUI.accName(st, pl.toAccountId)}${pl.source === 'recurring' ? ' (định kỳ mỗi kỳ)' : ''}` : 'Chưa có lệnh DCA nào đang chờ';
+  const tier3 = h('div', { class: 'wf-tier ' + t3.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '3' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: 'Tầng 3 — Giải ngân DCA Chứng khoán' }), h('div', { class: 'tiny muted', text: planTxt })), t3Badge),
+    t3.status === 'unlocked' ? h('div', { class: 'small' }, 'Được giải ngân an toàn: ', h('b', { class: 'money pos', text: Money.format(Math.min(pl.amount, Math.max(0, W.availableCash))) }), pl.amount > W.availableCash ? ` (tiền khả dụng chỉ còn ${Money.format(Math.max(0, W.availableCash))})` : '') : null,
+    t3.status === 'locked' && pl.amount > 0 ? h('div', {}, h('p', { class: 'small', text: W.reason + '.' }),
+      pl.lines.length ? h('div', { class: 'btn-group' }, C.btn('Mở khóa thủ công 1 lần (Override)', () => WaterfallActions.override(), { icon: 'lock', cls: 'btn-sm' })) : h('p', { class: 'tiny muted', text: 'Lệnh định kỳ vẫn chạy theo lịch — cân nhắc tạm dừng ở trang Giao dịch định kỳ.' })) : null,
+    t3.status === 'override' ? h('div', {}, h('p', { class: 'small' }, `Đã mở khóa thủ công lúc ${DateUtil.dateTimeVN(t3.override.at)} — đã ghi vào `, h('a', { href: '#/journal' }, 'Nhật ký quyết định'), '.'), C.btn('Khóa lại theo Tháp', () => WaterfallActions.cancelOverride(), { cls: 'btn-sm btn-ghost' })) : null,
+    t3.status === 'off' ? h('p', { class: 'small muted', text: 'Tháp ưu tiên đang tắt — lệnh DCA không bị tạm hoãn.' }) : null);
+  const r = W.route;
+  const arrow = (txt) => h('div', { class: 'wf-arrow', 'aria-hidden': 'true' }, h('span', { text: '↓' }), h('span', { class: 'tiny muted', text: txt }));
+  const pipe = h('div', { class: 'wf-pipe' + (W.enabled ? '' : ' off') },
+    h('div', { class: 'wf-source small' }, 'Dòng tiền nhàn rỗi (tiền tự do − chi cố định sắp tới): ', h('b', { class: 'money', text: Money.format(W.availableCash) })),
+    arrow(`vào Tầng 1: ${Money.compact(r.toTier1)}`), tier1,
+    arrow(`vào Tầng 2: ${Money.compact(r.toTier2)}`), tier2,
+    arrow(`vào Tầng 3: ${Money.compact(r.toTier3)}`), tier3,
+    h('p', { class: 'tiny muted mt-8', text: `Còn lại sau 3 tầng: ${Money.format(r.leftover)}. Công thức: safeDCA = min(DCA dự kiến, tiền khả dụng − thiếu hụt Tầng 1 − thiếu hụt Tầng 2).` }));
+  return C.card('Tháp ưu tiên dòng tiền', h('div', {}, settings, pipe), { sub: W.enabled ? CapitalWaterfall.priorityLabel(W) : 'Đang tắt', cls: 'wf-card' });
 };
 
 /* ---------------------- Thẻ "Được phép chi" trên Tổng quan ---------------------- */
@@ -7847,20 +8688,30 @@ Pages.disciplineHero = function (st) {
   const sp = Discipline.spendable(st); const open = Discipline.openLines(st);
   const ripe = v.requests.filter(r => r.status === 'ripe');
   const wrap = h('div', { class: 'disc-hero-wrap' });
-  const tone = sp.value < 0 ? 'neg' : '';
+  const tone = sp.available < 0 ? 'neg' : '';
+  const dcaOnly = open.length > 0 && open.every(o => DiscUI.isDca(st, o.line.step));
+  const W = CapitalWaterfall.compute(st); const held = open.filter(o => W.deferred(o));
+  const lockBox = sp.open > 0 ? h('div', { class: 'lock-progress' },
+    h('div', { class: 'flex between small' }, h('span', {}, Icon('lock', 12), ` ${dcaOnly ? 'Gom vốn DCA' : 'Gom vốn khóa ảo'}: `, h('b', { class: 'money', text: `${Money.compact(sp.lockFunded)} / ${Money.compact(sp.open)}` }), ` (${Util.fmtPct(sp.lockPct, 1)})`),
+      held.length && held.length === open.length ? C.badge('Đang tạm hoãn theo Tháp ưu tiên', 'blue') : C.badge(sp.lockPct >= 100 ? 'Đủ vốn — chuyển ngay' : 'Chờ đủ ngưỡng giải ngân', sp.lockPct >= 100 ? 'green' : 'amber')),
+    C.progress(sp.lockPct, sp.lockPct >= 100 ? 'green' : 'amber'),
+    h('div', { class: 'tiny muted', text: sp.lockPct >= 100 ? `Tiền tự do đã đủ cho khóa ảo; sau khi chuyển còn ${Money.format(Math.max(0, sp.value))} được phép chi.` : `Khóa ảo là khoản gom dần, không trừ thẳng vào "Được phép chi". Còn thiếu ${Money.compact(sp.open - sp.lockFunded)} để đủ ngưỡng.` })) : null;
   wrap.append(h('section', { class: 'card disc-hero ' + tone, 'aria-live': 'polite' },
-    h('div', { class: 'flex between' }, h('div', { class: 'kpi-label' }, Icon('wallet', 15), 'Được phép chi'), v.inTrial ? C.badge('Chạy thử đến ' + DateUtil.whenVN(new Date(v.trialEnd).toISOString()), 'amber') : C.badge('Kỷ luật đang bật', 'green')),
-    h('div', { class: 'hero-value money', text: Money.format(sp.value) }),
-    h('div', { class: 'small', text: sp.value > 0 ? `~${Money.format(sp.perDay)}/ngày · còn ${sp.daysLeft} ngày${sp.payday.source === 'recurring' ? ' đến kỳ lương ' + DateUtil.toVN(sp.payday.date) : ' đến hết tháng'}` : 'Đã dùng hết phần được phép chi — các khoản đã khóa vẫn được giữ.' }),
+    h('div', { class: 'flex between' }, h('div', { class: 'kpi-label' }, Icon('wallet', 15), 'Được phép chi'), h('div', { class: 'flex flex-wrap', style: { gap: '6px', justifyContent: 'flex-end' } }, W.enabled && W.priority < 3 ? C.badge('Kỷ luật Tháp vốn: ' + CapitalWaterfall.priorityLabel(W), 'blue') : null, v.inTrial ? C.badge('Chạy thử đến ' + DateUtil.whenVN(new Date(v.trialEnd).toISOString()), 'amber') : W.enabled && W.priority < 3 ? null : C.badge('Kỷ luật đang bật', 'green'))),
+    h('div', { class: 'hero-value money', text: Money.format(sp.available) }),
+    h('div', { class: 'small', text: sp.available > 0 ? `~${Money.format(sp.perDay)}/ngày · còn ${sp.daysLeft} ngày${sp.payday.source === 'recurring' ? ' đến kỳ lương ' + DateUtil.toVN(sp.payday.date) : ' đến hết tháng'}` : 'Đã dùng hết phần được phép chi — các khoản đã khóa vẫn được giữ.' }),
     h('div', { class: 'hero-break small' },
       h('span', {}, 'Tiền tự do ', h('b', { class: 'money', text: Money.compact(sp.free) })), ' − ',
-      h('span', { class: 'earmark' }, Icon('lock', 12), ' Khóa ảo chờ chuyển ', h('b', { class: 'money', text: Money.compact(sp.open) })), ' − ',
       h('span', {}, 'Chi cố định sắp tới ', h('b', { class: 'money', text: Money.compact(sp.fixed) }))),
+    lockBox,
     h('div', { class: 'btn-group mt-12' },
-      open.length ? C.btn(`${open.length} lệnh chuyển chờ xác nhận`, () => Pages.allocSheet(open[0].info.alc.id, { direct: true }), { cls: 'btn-sm btn-primary', icon: 'swap' }) : null,
+      open.length > held.length ? C.btn(`${open.length - held.length} lệnh chuyển chờ xác nhận`, () => Pages.allocSheet((open.find(o => !W.deferred(o)) || open[0]).info.alc.id, { direct: true }), { cls: 'btn-sm btn-primary', icon: 'swap' }) : null,
+      held.length ? h('a', { class: 'btn btn-sm', href: '#/discipline' }, `${held.length} lệnh DCA tạm hoãn · Xem phân bổ vốn →`) : null,
       h('a', { class: 'btn btn-sm btn-ghost', href: '#/discipline' }, 'Chi tiết kỷ luật'))));
   const dca = open.filter(o => DiscUI.isDca(st, o.line.step));
-  if (dca.length) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)}` }), h('div', { class: 'small', text: 'DCA hiệu quả nhờ mua đều cả lúc thị trường xấu. Chuyển tiền rồi đánh dấu "Đã chuyển"; ghi khối lượng mua ở trang Danh mục.' })), C.btn('Mở', () => Pages.allocSheet(dca[0].info.alc.id, { direct: true }), { cls: 'btn-sm' })));
+  const dcaHeld = dca.length && dca.every(o => W.deferred(o));
+  if (dcaHeld) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title' }, `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)} `, C.badge('Đang tạm hoãn theo Tháp ưu tiên', 'blue')), h('div', { class: 'small', text: `${W.reason}. Tiền vẫn nằm ở tài khoản của bạn; DCA tự mở khi Tầng 1 và Tầng 2 đạt chuẩn.` })), h('a', { class: 'btn btn-sm', href: '#/discipline' }, 'Xem phân bổ vốn →')));
+  else if (dca.length) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)}` }), h('div', { class: 'small', text: 'DCA hiệu quả nhờ mua đều cả lúc thị trường xấu. Chuyển tiền rồi đánh dấu "Đã chuyển"; ghi khối lượng mua ở trang Danh mục.' })), C.btn('Mở', () => Pages.allocSheet(dca[0].info.alc.id, { direct: true }), { cls: 'btn-sm' })));
   if (ripe.length) wrap.append(h('div', { class: 'banner warn' }, Icon('clock'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${ripe.length} yêu cầu nới lỏng đã đến hạn` }), h('div', { class: 'small', text: 'Không tự áp dụng — hãy xem lại khi bình tĩnh rồi quyết định.' })), h('a', { class: 'btn btn-sm', href: '#/discipline' }, 'Xem')));
   if (v.inTrial && v.trialEnd - v.now < 86400000) wrap.append(h('div', { class: 'banner warn' }, Icon('lock'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: 'Khóa sẽ bắt đầu sau chưa đầy 24 giờ' }), h('div', { class: 'small', text: `Từ ${DateUtil.whenVN(new Date(v.trialEnd).toISOString())}, mọi thay đổi nới lỏng phải chờ 72 giờ.` }))));
   return wrap;
@@ -7870,6 +8721,7 @@ Pages.disciplineHero = function (st) {
 Pages.discipline = function (view) {
   const st = App.state; const v = Discipline.view(st);
   view.append(C.pageHead('Kỷ luật tài chính', 'Khi lương/thưởng về, ứng dụng tự chia tiền vào mục tiêu theo thứ tự ưu tiên ("trả cho mình trước"). Siết chặt có hiệu lực ngay; nới lỏng phải chờ 72 giờ và xác nhận lại. Đây là cam kết tự nguyện với chính bạn — tiền vẫn nằm ở ngân hàng của bạn.', v.cfg ? [C.btn('Chỉnh quy tắc', () => Pages.disciplineConfig(), { icon: 'edit', cls: 'btn-primary' })] : null));
+  view.append(h('div', { class: 'mb-12' }, Pages.waterfallCard(st)));
   if (v.skewBad) view.append(C.callout('alert', 'Đồng hồ thiết bị lệch quá 10 phút so với máy chủ Google. Yêu cầu nới lỏng sẽ chưa "chín" cho tới khi bạn bật "Đặt giờ tự động" và đồng bộ lại.', 'warn'));
   if (!v.cfg) {
     const introSteps = [['Đặt thứ tự ưu tiên', 'Quỹ dự phòng → mục tiêu → đầu tư định kỳ. Mục tiêu đầy thì phần dư tự chảy xuống mục tiêu kế.'], ['Lương về là chia ngay', 'Ghi khoản thu Lương/Thưởng là có ngay bảng phân bổ và con số "Được phép chi".'], ['Chuyển thật, đánh dấu', 'Chuyển trong app ngân hàng rồi tích "Đã chuyển" — 1 chạm mỗi dòng.'], ['Nới lỏng phải chờ', 'Giảm %, rút quỹ, tắt kỷ luật: chờ 72 giờ và xác nhận lại. Khẩn cấp từ quỹ dự phòng: 2 chạm.']];
@@ -8685,7 +9537,19 @@ Pages.setupCard = function (st) {
   if (App.prefs.setupHidden) return null;
   const ev = SetupData.evaluate(st, App.prefs);
   if (ev.complete) return null;
-  const open = Pages._setupOpen !== false;
+  // v1.20 — mặc định là thanh 1 dòng; danh sách 8 bước chỉ hiện khi người dùng mở rộng (lưu prefs.isOnboardingExpanded).
+  const open = App.prefs.isOnboardingExpanded === true;
+  const toggle = () => { App.setPref('isOnboardingExpanded', !open); App.render(); };
+  const bar = h('div', { class: 'setup-bar' },
+    h('span', { class: 'setup-bar-ico', 'aria-hidden': 'true', text: '⚡' }),
+    h('div', { class: 'setup-bar-text grow' },
+      h('b', {}, 'Hoàn thiện thiết lập FinPilot: '), `${ev.done}/${ev.total} bước`,
+      ev.next ? h('span', {}, ' — Tiếp theo: ', h('a', { href: '#/' + ev.next.route }, ev.next.title + ' →')) : null),
+    h('div', { class: 'setup-bar-prog', 'aria-hidden': 'true' }, C.progress(ev.done / ev.total * 100, '', false)),
+    h('div', { class: 'btn-group' },
+      (b => (b.setAttribute('aria-expanded', String(open)), b))(C.btn(open ? 'Thu gọn' : 'Mở rộng', toggle, { cls: 'btn-sm btn-ghost btn-touch' })),
+      C.btn('Ẩn', async () => { App.setPref('setupHidden', true); App.render(); Toast.show('Đã ẩn checklist trên thiết bị này. Hiện lại trong Sao lưu & dữ liệu.', { type: 'info' }); }, { cls: 'btn-sm btn-ghost btn-touch' })));
+  if (!open) return h('section', { class: 'card setup-card compact', 'aria-label': 'Thiết lập FinPilot' }, bar);
   const list = h('div', { class: 'setup-list' }, ev.items.map(it => h('div', { class: 'setup-item' + (it.ok ? ' ok' : '') },
     h('span', { class: 'setup-mark', 'aria-hidden': 'true', text: it.ok ? '✓' : '' }),
     h('div', { class: 'setup-body' },
@@ -8693,29 +9557,24 @@ Pages.setupCard = function (st) {
       h('div', { class: 'tiny muted', text: 'Xong khi: ' + it.done }),
       !it.ok ? h('details', { class: 'setup-stuck' }, h('summary', {}, 'Kẹt ở đâu?'), h('p', { class: 'small', text: it.stuck })) : null),
     !it.ok ? C.btn('Làm ngay', () => App.navigate(it.route), { cls: 'btn-sm btn-touch' }) : null)));
-  return C.card(`Thiết lập FinPilot · ${ev.done}/${ev.total}`, h('div', {},
-    C.progress(ev.done / ev.total * 100, '', false),
-    ev.next ? h('p', { class: 'small mt-8' }, 'Bước tiếp theo: ', h('b', {}, ev.next.title), '. ', h('a', { href: '#/' + ev.next.route }, 'Làm ngay →')) : null,
-    open ? list : null),
-  { sub: 'Tự đánh dấu theo dữ liệu thật của bạn — không cần tick tay.', cls: 'setup-card', actions: h('div', { class: 'btn-group' },
-    C.btn(open ? 'Thu gọn' : 'Xem các bước', () => { Pages._setupOpen = !open; App.render(); }, { cls: 'btn-sm btn-ghost btn-touch' }),
-    C.btn('Ẩn', async () => { App.setPref('setupHidden', true); App.render(); Toast.show('Đã ẩn checklist trên thiết bị này. Hiện lại trong Sao lưu & dữ liệu.', { type: 'info' }); }, { cls: 'btn-sm btn-ghost btn-touch' })) });
+  return h('section', { class: 'card setup-card', 'aria-label': 'Thiết lập FinPilot' }, bar,
+    h('p', { class: 'tiny muted mt-8', text: 'Tự đánh dấu theo dữ liệu thật của bạn — không cần tick tay.' }), list);
 };
 
 /** v1.9.1 — Dòng "độ tươi dữ liệu" ngay dưới Hiện tại: đồng bộ/sao lưu lần cuối và ngày cập nhật tài sản nhập tay. */
 Pages.freshness = function (st) {
   const today = DateUtil.today(); const ago = iso => { if (!iso) return null; const d = DateUtil.diffDays(DateUtil.isoDateVN(iso), today); return d <= 0 ? 'hôm nay' : `${d} ngày trước`; };
   const age = iso => iso ? DateUtil.diffDays(DateUtil.isoDateVN(iso), today) : Infinity;
-  const items = []; let warn = false;
+  const items = []; let warn = false, quick = false;
   const sync = typeof SyncService !== 'undefined' && SyncService.isEnabled();
   if (sync) { const last = SyncService.cfg.lastSyncAt; const a = age(last); if (a > 7) warn = true; items.push(h('span', { class: a > 7 ? 'neg' : '' }, 'Đồng bộ Drive: ', h('b', {}, ago(last) || 'chưa có'))); }
-  else { const last = App.prefs.lastBackupAt; const a = age(last); if (a > 30) warn = true; items.push(h('span', { class: a > 30 ? 'neg' : '' }, 'Sao lưu: ', h('b', {}, last ? ago(last) : 'chưa có'), a > 30 ? ' — ' : '', a > 30 ? h('a', { href: '#/data' }, 'sao lưu ngay') : '')); }
+  else { const last = App.prefs.lastBackupAt; const a = age(last); if (a > 30) warn = true; items.push(h('span', { class: a > 30 ? 'neg' : '' }, 'Sao lưu: ', h('b', {}, last ? ago(last) : 'chưa có'), a > 30 ? ' — ' : '', a > 30 ? h('a', { href: '#/data' }, 'mở trang sao lưu') : '')); if (a > 30) quick = true; }
   let oldest = null;
   for (const as of st.assets || []) { const l = Ledger.assetLatest(as); if (!l || !(l.value > 0)) continue; if (!oldest || l.date < oldest) oldest = l.date; }
   if (oldest) { const d = DateUtil.diffDays(oldest, today); const stale = d > 90; if (stale) warn = true; items.push(h('span', { class: stale ? 'neg' : '' }, 'Tài sản nhập tay cập nhật: ', h('b', {}, DateUtil.toVN(oldest)), stale ? ' — ' : '', stale ? h('a', { href: '#/assets' }, 'định giá lại') : '')); }
   if (!items.length) return null;
   const out = []; items.forEach((x, i) => { if (i) out.push(h('span', { class: 'muted', 'aria-hidden': 'true', text: ' · ' })); out.push(x); });
-  return h('div', { class: 'fresh-line small' + (warn ? ' warn' : '') }, Icon(warn ? 'alert' : 'clock', 14), h('span', {}, ...out));
+  return h('div', { class: 'fresh-line small' + (warn ? ' warn' : '') }, Icon(warn ? 'alert' : 'clock', 14), h('span', {}, ...out), quick ? C.btn('Sao lưu nhanh (1-click JSON)', () => Pages.exportBackup(false), { icon: 'download', cls: 'btn-sm btn-primary fresh-btn' }) : null);
 };
 
 /* ==========================================================================
@@ -9088,7 +9947,7 @@ Pages.tradeForm = function (pre = {}) {
         if (i >= 0) d.holdings[i] = rec; else d.holdings.push(rec);
         if (withCash) {
           const fees = [v.fee ? `phí ${Money.num(v.fee)}` : '', v.tax ? `thuế ${Money.num(v.tax)}` : ''].filter(Boolean).join(', ');
-          const t = Model.transaction({ id: Util.uid('txn'), type: 'adjustment', direction: v.side === 'buy' ? 'out' : 'in', date, amount: r.total, accountId: v.acc, payee: desc, note: (v.side === 'buy' ? 'Tiền chuyển thành cổ phiếu' : 'Cổ phiếu chuyển thành tiền') + (fees ? ` (đã gồm ${fees})` : '') + (v.side === 'sell' && r.realized !== null ? ` · lãi/lỗ đã thực hiện ${Money.num(r.realized)}` : '') + ' — không phải chi tiêu/thu nhập', tags: ['chứng khoán'], createdAt: now, updatedAt: now });
+          const t = Model.transaction({ id: Util.uid('txn'), type: 'investment', symbol: v.sym, direction: v.side === 'buy' ? 'out' : 'in', date, amount: r.total, accountId: v.acc, payee: desc, note: (v.side === 'buy' ? 'Tiền chuyển thành cổ phiếu' : 'Cổ phiếu chuyển thành tiền') + (fees ? ` (đã gồm ${fees})` : '') + (v.side === 'sell' && r.realized !== null ? ` · lãi/lỗ đã thực hiện ${Money.num(r.realized)}` : '') + ' — không phải chi tiêu/thu nhập', tags: ['chứng khoán'], createdAt: now, updatedAt: now });
           const te = Validation.transaction(t, d); if (Object.keys(te).length) throw new AppError(Validation.first(te)); d.transactions.push(t);
         }
         if (thesis) {
@@ -9476,7 +10335,7 @@ const PREFS_KEY = 'finpilot.offline.prefs' + Profiles.suffix();
 const App = {
   state: null,
   route: 'dashboard',
-  ui: { txnFilter: { q: '', from: '', to: '', type: '', categoryId: '', accountId: '', sort: 'date_desc', page: 1 }, budgetMonth: null, reportTab: 'income-expense', reportListType: '' },
+  ui: { txnFilter: { q: '', from: '', to: '', type: '', group: '', categoryId: '', accountId: '', sort: 'date_desc', page: 1 }, budgetMonth: null, reportTab: 'income-expense', rptDrill: '', rptCatView: 'category' },
   prefs: { theme: 'system', privacyMode: false, period: { key: 'month', custom: null }, lastBackupAt: null, noticeDismissed: false, setupHidden: false, healthCheckedAt: null },
   busy: Promise.resolve(),
   undoEntry: null,
@@ -9793,6 +10652,7 @@ const App = {
   },
   clearBanner(id) { const el = document.querySelector(`#banners [data-banner="${id}"]`); if (el) el.remove(); },
   render(resetScroll = false) {
+    Tooltip.hide();
     if (!this.state) return;
     this.renderHeader();
     const view = document.getElementById('view');
@@ -9830,7 +10690,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
