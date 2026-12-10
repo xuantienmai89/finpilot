@@ -464,6 +464,16 @@ body.privacy .money:hover{filter:none}
 .disc-hero.neg .hero-value{color:var(--red)}
 .hero-break{margin-top:10px;color:var(--text-2);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
 .hero-break b{color:var(--text)}
+.wf-settings{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 18px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);margin-bottom:14px}
+.wf-field{display:flex;flex-direction:column;gap:4px}
+.wf-pipe.off{opacity:.6}
+.wf-source{padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.wf-arrow{display:flex;align-items:center;gap:8px;padding:4px 0 4px 18px;color:var(--primary);font-weight:700}
+.wf-tier{border:1px solid var(--border);border-left:4px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.wf-tier.active,.wf-tier.locked{border-left-color:var(--red)}.wf-tier.passed,.wf-tier.unlocked{border-left-color:var(--green)}.wf-tier.override,.wf-tier.nodata{border-left-color:var(--amber)}.wf-tier.waiting{opacity:.85}
+.wf-head{display:flex;align-items:center;gap:10px}
+.wf-n{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;font-weight:700;font-size:13px;flex:none}
+.wf-debts{display:flex;flex-direction:column;gap:4px}.wf-debt{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
 .lock-progress{margin-top:10px;padding:8px 10px;border:1px dashed var(--primary);border-radius:10px;display:flex;flex-direction:column;gap:6px}
 .earmark{display:inline-flex;align-items:center;gap:3px;border:1px dashed var(--primary);border-radius:6px;padding:1px 6px;color:var(--primary-strong)}
 .disc-cta{display:flex;gap:12px;align-items:center;margin-bottom:16px;border-left:4px solid var(--primary)}
@@ -649,6 +659,7 @@ body.privacy .money:hover{filter:none}
   body.privacy .money::after{content:'•••';font-size:13px;letter-spacing:1px}
 }
 
+/* v1.21 — Tháp ưu tiên dòng tiền (CapitalWaterfall): xem phần engine sau DebtPlan và Pages.waterfallCard */
 /* v1.19 — Giao diện rực rỡ: menu gradient, icon theo màu từng trang, ô KPI có dải màu, nút gradient */
 :root{
   --primary:#3b4fd8; --primary-strong:#2f3fb8; --primary-50:#eef0ff; --primary-100:#dde2ff;
@@ -767,7 +778,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.21.0';
 const SCHEMA_VERSION = 7; // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1416,8 +1427,10 @@ const Defaults = {
   layerPlan() { return { targets: {}, band: 5, reserveMonths: null, fxGoldMin: null, fxGoldMax: null, noFloatingDebt: false, includeUse: false, cashflowMin: null, lossLimitPct: null, hurdle: null }; },
   /** Giả định dự phóng 5 năm — mặc định không giả định tăng trưởng nào. */
   projection() { return { growth: {}, monthlyAdd: null, addLayer: '', rollover: false }; },
+  /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
+  waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), updatedAt: '' };
   },
   state() {
     return {
@@ -1591,6 +1604,14 @@ const Model = {
     if (typeof p.hurdle === 'number' && Number.isFinite(p.hurdle) && p.hurdle > 0 && p.hurdle <= 50) out.hurdle = Math.round(p.hurdle * 100) / 100;
     return out;
   },
+  waterfall(w) {
+    const out = Defaults.waterfall(); w = Util.isObj(w) ? w : {};
+    if (typeof w.enabled === 'boolean') out.enabled = w.enabled;
+    if (Number.isFinite(w.minEmergencyMonths) && w.minEmergencyMonths >= 1 && w.minEmergencyMonths <= 6) out.minEmergencyMonths = Math.round(w.minEmergencyMonths * 10) / 10;
+    if (Number.isFinite(w.highInterestThreshold) && w.highInterestThreshold >= 0 && w.highInterestThreshold <= 100) out.highInterestThreshold = Math.round(w.highInterestThreshold * 10) / 10;
+    if (Util.isObj(w.override) && typeof w.override.at === 'string' && Array.isArray(w.override.refs)) out.override = { at: this.ts(w.override.at), refs: w.override.refs.filter(x => typeof x === 'string').slice(0, 50).map(x => this.s(x, 200)), decisionId: this.s(w.override.decisionId, 120) };
+    return out;
+  },
   settings(r) {
     const d = Defaults.settings(); r = Util.isObj(r) ? r : {};
     const out = { ...d };
@@ -1607,6 +1628,7 @@ const Model = {
     out.layerPlan = this.layerPlan(r.layerPlan);
     out.principles = this.principles(r.principles);
     out.projection = this.projection(r.projection);
+    out.waterfall = this.waterfall(r.waterfall);
     out.updatedAt = this.ts(r.updatedAt);
     return out;
   },
@@ -2322,6 +2344,75 @@ const DebtPlan = {
     if (!a) return { text: 'Không đổi', cls: '' };
     return v < 0 ? { text: `Giảm ròng ${fmt(a)}/tháng`, cls: 'pos-text' } : { text: `Tăng ròng +${fmt(a)}/tháng`, cls: 'neg-text' };
   }
+};
+
+/* ==========================================================================
+   v1.21 — THÁP ƯU TIÊN DÒNG TIỀN (Capital Waterfall Engine)
+   Hàm thuần: chỉ đọc state, không ghi. Dòng tiền nhàn rỗi chảy qua 3 tầng theo thứ tự nghiêm ngặt:
+     Tầng 1 — Khiên sinh tồn:  emergencyMonths = quỹ dự phòng / chi tiêu tháng bình quân (3 tháng trọn gần nhất).
+               Nếu < minEmergencyMonths → ACTIVE, shortfall1 = minEmergencyMonths × chi tháng − quỹ hiện có.
+     Tầng 2 — Diệt nợ lãi cao: nợ còn dư và lãi ≥ highInterestThreshold, xếp lãi giảm dần (Avalanche).
+               Chỉ mở khi shortfall1 = 0; còn nợ lãi cao → ACTIVE, shortfall2 = tổng dư nợ lãi cao.
+     Tầng 3 — Tăng trưởng/DCA: UNLOCKED chỉ khi Tầng 1 và 2 đều PASSED.
+               safeDcaAmount = min(plannedDca, max(0, availableCash − shortfall1 − shortfall2)).
+   freeCashFlow = availableCash = tiền tự do − chi cố định sắp tới (cùng số với thẻ "Được phép chi").
+   ========================================================================== */
+const CapitalWaterfall = {
+  STATUS: { active: ['ĐANG KHÓA', 'red'], passed: ['HOÀN TẤT', 'green'], waiting: ['CHỜ TẦNG TRÊN', ''], unlocked: ['MỞ KHÓA', 'green'], locked: ['ĐÃ KHÓA BẢO VỆ', 'amber'], override: ['MỞ KHÓA THỦ CÔNG', 'amber'], nodata: ['THIẾU DỮ LIỆU', 'amber'], off: ['ĐANG TẮT', ''] },
+  cfg(st) { return Model.waterfall(st.settings && st.settings.waterfall); },
+  isDcaStep(st, step) { if (!step || step.goalId) return false; const a = st.accounts.find(x => x.id === step.toAccountId); return !!a && a.type === 'investment'; },
+  lineRef(o) { return o.info.alc.id + '|' + o.line.key; },
+  /** Lệnh DCA đang chờ: dòng phân bổ khóa ảo chưa chuyển vào tài khoản đầu tư; nếu không có thì lấy giao dịch định kỳ chuyển sang tài khoản đầu tư. */
+  dcaPlan(st) {
+    const lines = (typeof Discipline !== 'undefined' && Discipline.view(st).cfg) ? Discipline.openLines(st).filter(o => this.isDcaStep(st, o.line.step)) : [];
+    if (lines.length) return { source: 'alloc', lines, amount: Util.sum(lines, o => o.line.open), toAccountId: lines[0].line.step.toAccountId };
+    const inv = new Set(st.accounts.filter(a => a.active && a.type === 'investment').map(a => a.id));
+    const rec = st.recurring.filter(r => r.active && r.template.type === 'transfer' && inv.has(r.template.toAccountId));
+    return { source: rec.length ? 'recurring' : 'none', lines: [], amount: Util.sum(rec, r => Recurring.amount(r.template)), toAccountId: rec.length ? rec[0].template.toAccountId : '', recurring: rec };
+  },
+  compute(st, today = DateUtil.today()) {
+    return memo(st, 'waterfall:' + today + ':' + Math.floor(TrustedClock.now() / 15000), () => {
+      const cfg = this.cfg(st);
+      const cur = Ledger.current(st);
+      // ---- dòng tiền nhàn rỗi: dùng đúng số "Được phép chi" (tiền tự do − chi cố định sắp tới) nếu kỷ luật đã thiết lập
+      const sp = (typeof Discipline !== 'undefined' && Discipline.view(st).cfg) ? Discipline.spendable(st, today) : null;
+      const availableCash = sp ? sp.available : cur.liquid;
+      const freeCashFlow = Math.max(0, availableCash);
+      // ---- Tầng 1
+      const exp = Insights.avgMonthlyExpense(st); const monthly = exp ? exp.avg : 0;
+      const eg = st.goals.find(g => g.type === 'emergency' && g.status !== 'done' && g.status !== 'archived') || st.goals.find(g => g.type === 'emergency');
+      const fund = eg ? Goals.progress(st, eg, today).saved : cur.liquid;
+      const target1 = Math.round(cfg.minEmergencyMonths * monthly);
+      const months1 = monthly > 0 ? fund / monthly : null;
+      const shortfall1 = monthly > 0 ? Math.max(0, target1 - fund) : 0;
+      const t1 = { status: !monthly ? 'nodata' : shortfall1 > 0 ? 'active' : 'passed', fund, target: target1, months: months1, minMonths: cfg.minEmergencyMonths, monthly, shortfall: shortfall1, source: eg ? 'goal' : 'liquid', goal: eg || null };
+      // ---- Tầng 2 (Debt Avalanche)
+      const debts = st.debts.map(d => ({ d, bal: Math.max(0, cur.debtBalances.get(d.id) || 0), rate: Number(d.interestRate) || 0 }))
+        .filter(x => x.bal > 0 && x.d.interestRate !== null && x.d.interestRate !== undefined && x.rate >= cfg.highInterestThreshold)
+        .sort((a, b) => b.rate - a.rate || b.bal - a.bal);
+      const shortfall2 = Util.sum(debts, x => x.bal);
+      const t1ok = t1.status !== 'active';
+      const t2 = { status: !debts.length ? 'passed' : t1ok ? 'active' : 'waiting', debts, shortfall: shortfall2, threshold: cfg.highInterestThreshold, target: debts[0] || null };
+      // ---- Tầng 3
+      const plan = this.dcaPlan(st);
+      const afterGates = Math.max(0, availableCash - shortfall1 - shortfall2);
+      const safeDcaAmount = Math.min(plan.amount, afterGates);
+      const gatesOpen = t1ok && t2.status === 'passed';
+      const ov = cfg.override && plan.lines.length && plan.lines.some(o => cfg.override.refs.includes(this.lineRef(o))) ? cfg.override : null;
+      const t3 = { status: !cfg.enabled ? 'off' : gatesOpen ? 'unlocked' : ov ? 'override' : 'locked', plan, plannedDca: plan.amount, safeDcaAmount: gatesOpen ? safeDcaAmount : 0, override: ov };
+      // ---- định tuyến dòng tiền nhàn rỗi theo thứ tự nghiêm ngặt
+      let rest = freeCashFlow;
+      const toTier1 = Math.min(rest, shortfall1); rest -= toTier1;
+      const toTier2 = t1ok ? Math.min(rest, shortfall2) : 0; rest -= toTier2;
+      const toTier3 = gatesOpen ? Math.min(rest, plan.amount) : 0; rest -= toTier3;
+      const priority = !cfg.enabled ? 0 : t1.status === 'active' ? 1 : t2.status === 'active' ? 2 : 3;
+      const reason = priority === 1 ? (t2.debts.length ? `Tạm khóa để ưu tiên Quỹ dự phòng & Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%` : 'Tạm khóa để ưu tiên Quỹ dự phòng') : priority === 2 ? `Tạm khóa để ưu tiên trả Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%/năm` : '';
+      return { cfg, enabled: cfg.enabled, availableCash, freeCashFlow, t1, t2, t3, route: { toTier1, toTier2, toTier3, leftover: rest }, priority, reason,
+        /** Lệnh DCA bị hoãn theo tháp (không tính các dòng đã được mở khóa thủ công). */
+        deferred: o => cfg.enabled && !gatesOpen && this.isDcaStep(st, o.line.step) && !(cfg.override && cfg.override.refs.includes(this.lineRef(o))) };
+    });
+  },
+  priorityLabel(W) { return W.priority === 1 ? 'Đang ưu tiên Tầng 1 (Quỹ dự phòng)' : W.priority === 2 ? 'Đang ưu tiên Tầng 2 (Nợ lãi cao)' : 'Tầng 3 mở — được giải ngân DCA'; }
 };
 
 /* --------------------------- Bản chụp tài sản ròng --------------------------- */
@@ -7879,18 +7970,21 @@ Pages.allocSheet = function (alcId, { direct = false } = {}) {
         const capped = Alloc.share(alc.incomeAmount, l.step) > l.amount;
         return h('div', { class: 'alloc-row locked' }, h('span', { class: 'nm', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'small muted', text: DiscUI.shareText(l.step) + (capped ? ' · chạm trần, phần dư chảy xuống' : '') }), h('span', { class: 'money num', text: Money.format(l.amount) }));
       }), h('div', { class: 'alloc-row spend' }, h('span', { class: 'nm', text: 'Được phép chi từ khoản này' }), h('span', {}), h('span', { class: 'money num', text: Money.format(info.spend) }))));
+      { const W = CapitalWaterfall.compute(st); const hold = info.lines.filter(l => l.open > 0 && W.deferred({ info, line: l })); if (hold.length) kids.push(C.callout('info', h('span', {}, h('b', {}, `${Money.format(Util.sum(hold, l => l.open))} DCA sẽ tạm hoãn theo Tháp ưu tiên. `), `${W.reason} — xem ở trang Kỷ luật tài chính.`))); }
       kids.push(h('button', { class: 'btn btn-primary btn-lg btn-block', type: 'button', onclick: () => { phase = 2; draw(); } }, Icon('lock', 18), `Khóa ${Money.format(info.locked)} cho tương lai`));
       kids.push(h('p', { class: 'tiny muted center', text: 'Khoản khóa là "khóa ảo": tiền vẫn ở ngân hàng của bạn. Bước tiếp theo: chuyển thật trong app ngân hàng rồi đánh dấu "Đã chuyển".' }));
     } else {
       kids.push(h('div', { class: 'small', text: 'Chuyển thật trong app ngân hàng, rồi đánh dấu từng dòng. Có thể xác nhận từng phần.' }));
       kids.push(h('div', { class: 'xfer-list' }, info.lines.map(l => {
-        const chk = h('input', { type: 'checkbox', checked: l.status === 'done', disabled: l.status === 'released' || info.orphan, 'aria-label': 'Đã chuyển ' + DiscUI.stepLabel(st, l.step) });
+        const wfHold = (l.status === 'open' || l.status === 'partial') && CapitalWaterfall.compute(st).deferred({ info, line: l });
+        const chk = h('input', { type: 'checkbox', checked: l.status === 'done', disabled: l.status === 'released' || info.orphan || wfHold, 'aria-label': 'Đã chuyển ' + DiscUI.stepLabel(st, l.step) });
         chk.addEventListener('change', async () => { chk.disabled = true; await DiscActions.confirmLine(Discipline.allocInfo(App.state, (App.state.allocations || []).find(x => x.id === alcId)), l, chk.checked); draw(); });
         const copy = C.btn('Sao chép số tiền', async () => { try { await navigator.clipboard.writeText(String(l.open || l.amount)); Toast.show('Đã sao chép ' + Money.num(l.open || l.amount), { type: 'success', timeout: 1800 }); } catch (e) { Toast.show(Money.num(l.open || l.amount), { type: 'info' }); } }, { icon: 'copy', cls: 'btn-sm btn-ghost' });
         const stTxt = { open: 'Chờ chuyển', partial: `Đã chuyển ${Money.format(l.doneAmt)} / ${Money.format(l.amount)}`, done: 'Đã chuyển', released: 'Đã bỏ qua (được duyệt)' }[l.status];
         return h('div', { class: 'xfer ' + l.status },
-          h('label', { class: 'xfer-main' }, chk, h('span', { class: 'grow' }, h('span', { class: 'cell-main', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'cell-sub', text: `→ ${DiscUI.accName(st, l.step.toAccountId)} · ${stTxt}` })), h('span', { class: 'money num', text: Money.format(l.amount) })),
-          l.status === 'open' || l.status === 'partial' ? h('div', { class: 'xfer-actions' }, copy, C.btn('Không chuyển dòng này', () => DiscActions.releaseLine(Discipline.allocInfo(App.state, alc), l).then(draw), { cls: 'btn-sm btn-ghost' })) : null);
+          h('label', { class: 'xfer-main' }, chk, h('span', { class: 'grow' }, h('span', { class: 'cell-main', text: DiscUI.stepLabel(st, l.step) }), h('span', { class: 'cell-sub', text: `→ ${DiscUI.accName(st, l.step.toAccountId)} · ${wfHold ? 'Đang tạm hoãn theo Tháp ưu tiên' : stTxt}` })), h('span', { class: 'money num', text: Money.format(l.amount) })),
+          wfHold ? h('div', { class: 'xfer-actions' }, h('a', { class: 'btn btn-sm btn-ghost', href: '#/discipline', onclick: () => m.close() }, 'Xem phân bổ vốn →')) : null,
+          (l.status === 'open' || l.status === 'partial') && !wfHold ? h('div', { class: 'xfer-actions' }, copy, C.btn('Không chuyển dòng này', () => DiscActions.releaseLine(Discipline.allocInfo(App.state, alc), l).then(draw), { cls: 'btn-sm btn-ghost' })) : null);
       })));
       const sp = Discipline.spendable(st);
       kids.push(h('div', { class: 'alloc-row spend' }, h('span', { class: 'nm', text: 'Được phép chi nếu giữ đủ khóa ảo (hôm nay)' }), h('span', {}), h('span', { class: 'money num', text: Money.format(Math.max(0, sp.value)) })));
@@ -7899,6 +7993,110 @@ Pages.allocSheet = function (alcId, { direct = false } = {}) {
   };
   const m = Modal.open({ title: 'Trả cho mình trước', body: box, size: 'md', footer: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Đóng')], onClose: () => App.render() });
   draw();
+};
+
+/* ---------------------- v1.21 — Tháp ưu tiên dòng tiền: thao tác & giao diện ---------------------- */
+const WaterfallActions = {
+  fmtM(x) { return x === null || x === undefined ? '—' : (Math.floor(x * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }); },
+  /** Lưu cấu hình; mọi thay đổi ngưỡng được ghi vào Nhật ký quyết định (loại "Đổi nguyên tắc") để hậu kiểm. */
+  async save(patch, reasonText) {
+    const old = CapitalWaterfall.cfg(App.state); const next = Model.waterfall({ ...old, ...patch });
+    const L = { enabled: ['Tháp ưu tiên tự động', v => v ? 'Bật' : 'Tắt'], minEmergencyMonths: ['Quỹ dự phòng tối thiểu (tháng)', v => String(v).replace('.', ',')], highInterestThreshold: ['Ngưỡng lãi nợ ưu tiên (%/năm)', v => String(v).replace('.', ',')] };
+    const changes = Object.keys(L).filter(k => old[k] !== next[k]).map(k => ({ key: 'waterfall.' + k, label: L[k][0], from: L[k][1](old[k]), to: L[k][1](next[k]) }));
+    if (!changes.length) return Toast.show('Không có thay đổi', { type: 'info' });
+    try {
+      await App.commit('Tháp ưu tiên dòng tiền', d => { d.settings.waterfall = next; d.settings.updatedAt = Util.nowISO(); Pages.pushRuleLog(d, changes, reasonText || 'Điều chỉnh Tháp ưu tiên dòng tiền.'); });
+      Toast.show('Đã lưu Tháp ưu tiên — đã ghi vào Nhật ký quyết định', { type: 'success' });
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  },
+  /** Mở khóa thủ công 1 lần: cho phép xác nhận các lệnh DCA đang hoãn + tạo bản ghi nháp trong Nhật ký quyết định. */
+  async override() {
+    const st = App.state; const W = CapitalWaterfall.compute(st);
+    const lines = W.t3.plan.lines.filter(o => W.deferred(o));
+    if (!lines.length) return Toast.show('Không có lệnh DCA nào đang bị tạm hoãn.', { type: 'info' });
+    const m1 = this.fmtM(W.t1.months), top = W.t2.debts[0];
+    const thesis = `Quyết định giải ngân DCA khi Quỹ dự phòng mới đạt ${m1} tháng (ngưỡng ${String(W.t1.minMonths).replace('.', ',')} tháng)` + (top ? ` và còn nợ lãi suất ${top.rate.toLocaleString('vi-VN')}%/năm (${top.d.name}, dư nợ ${Money.format(top.bal)}).` : ' và không còn nợ lãi cao.');
+    const amount = Util.sum(lines, o => o.line.open);
+    const ok = await Modal.confirm({ title: 'Mở khóa thủ công 1 lần?', message: `Cho phép giải ngân ${Money.format(amount)} DCA dù Tháp ưu tiên chưa mở Tầng 3.\n\nỨng dụng sẽ tạo bản ghi nháp trong Nhật ký quyết định:\n"${thesis}"\n\nHẹn xem lại sau 30 ngày để hậu kiểm kỷ luật.`, confirmText: 'Mở khóa & ghi nhật ký' });
+    if (!ok) return;
+    const now = Util.nowISO(); const today = DateUtil.today(); const decId = Util.uid('dec');
+    const checks = [
+      { id: 'wf_t1', status: W.t1.status === 'active' ? 'out' : W.t1.status === 'nodata' ? 'nodata' : 'ok', label: `Tầng 1 — Quỹ dự phòng ≥ ${String(W.t1.minMonths).replace('.', ',')} tháng`, detail: `Đạt ${m1} tháng · thiếu ${Money.format(W.t1.shortfall)}` },
+      { id: 'wf_t2', status: W.t2.debts.length ? 'out' : 'ok', label: `Tầng 2 — Không còn nợ lãi ≥ ${String(W.t2.threshold).replace('.', ',')}%/năm`, detail: W.t2.debts.length ? W.t2.debts.slice(0, 3).map(x => `${x.d.name} ${x.rate.toLocaleString('vi-VN')}%: ${Money.format(x.bal)}`).join('; ') : 'Không còn' }];
+    try {
+      await App.commit('Mở khóa thủ công Tháp ưu tiên', d => {
+        const rec = Model.decision({ id: decId, date: today, kind: 'other', amount, fromRef: 'waterfall_override', thesis, wrongIf: 'Phải rút đầu tư ra để chi khẩn cấp hoặc trả nợ lãi cao trong 6 tháng tới.', reviewDate: DateUtil.addDays(today, 30), checks, createdAt: now, updatedAt: now });
+        const e = Validation.decision(rec); if (Object.keys(e).length) throw new AppError(Validation.first(e));
+        d.decisions = d.decisions || []; d.decisions.push(rec);
+        d.settings.waterfall = Model.waterfall({ ...CapitalWaterfall.cfg(d), override: { at: now, refs: lines.map(o => CapitalWaterfall.lineRef(o)), decisionId: decId } });
+      });
+      Toast.show('Đã mở khóa 1 lần và tạo bản ghi trong Nhật ký quyết định', { type: 'success', timeout: 6000, action: { label: 'Mở nhật ký', fn: () => App.navigate('journal') } });
+    } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  },
+  async cancelOverride() {
+    try { await App.commit('Hủy mở khóa thủ công', d => { d.settings.waterfall = Model.waterfall({ ...CapitalWaterfall.cfg(d), override: null }); }); Toast.show('Đã khóa lại theo Tháp ưu tiên', { type: 'success' }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  }
+};
+
+/** Trang Kỷ luật: bảng cấu hình + sơ đồ 3 tầng nối bằng mũi tên dòng chảy vốn. */
+Pages.waterfallCard = function (st) {
+  const W = CapitalWaterfall.compute(st); const S = CapitalWaterfall.STATUS; const fm = WaterfallActions.fmtM;
+  const badge = (txt, tone) => C.badge(txt, tone);
+  // --- cấu hình
+  const en = F.check('wf_enabled', W.cfg.enabled, 'Bật Tháp ưu tiên tự động');
+  en.querySelector('input').addEventListener('change', e => WaterfallActions.save({ enabled: e.target.checked }, e.target.checked ? 'Bật Tháp ưu tiên dòng tiền.' : 'Tắt Tháp ưu tiên dòng tiền.'));
+  const mIn = F.input('wf_months', String(W.cfg.minEmergencyMonths).replace('.', ','), { inputmode: 'decimal', style: 'max-width:110px' });
+  const rIn = F.input('wf_rate', String(W.cfg.highInterestThreshold).replace('.', ','), { inputmode: 'decimal', style: 'max-width:110px' });
+  const num = el => Number(String(el.value).replace(',', '.'));
+  const saveBtn = C.btn('Lưu ngưỡng', () => {
+    const m = num(mIn), r = num(rIn);
+    if (!Number.isFinite(m) || m < 1 || m > 6) return Toast.show('Quỹ dự phòng tối thiểu phải từ 1 đến 6 tháng.', { type: 'error' });
+    if (!Number.isFinite(r) || r < 0 || r > 100) return Toast.show('Ngưỡng lãi suất phải từ 0 đến 100 %/năm.', { type: 'error' });
+    WaterfallActions.save({ minEmergencyMonths: m, highInterestThreshold: r });
+  }, { cls: 'btn-sm btn-primary' });
+  const settings = h('div', { class: 'wf-settings' }, en,
+    h('label', { class: 'wf-field' }, h('span', { class: 'small', text: 'Quỹ dự phòng tối thiểu (tháng chi tiêu, 1–6)' }), mIn),
+    h('label', { class: 'wf-field' }, h('span', { class: 'small', text: 'Ngưỡng lãi nợ phải tất toán trước khi đầu tư (%/năm)' }), rIn),
+    saveBtn);
+  // --- Tầng 1
+  const t1 = W.t1;
+  const t1Badge = t1.status === 'active' ? badge('ĐANG ƯU TIÊN SỐ 1', 'red') : badge(...S[t1.status]);
+  const tier1 = h('div', { class: 'wf-tier ' + t1.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '1' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: 'Tầng 1 — Quỹ dự phòng sinh tồn' }), h('div', { class: 'tiny muted', text: t1.source === 'goal' ? `Theo mục tiêu "${t1.goal.name}"` : 'Theo tiền thanh khoản (chưa có mục tiêu Quỹ dự phòng)' })), t1Badge),
+    t1.status === 'nodata' ? h('p', { class: 'small muted', text: 'Cần ít nhất 1 tháng trọn có chi tiêu để tính số tháng dự phòng — tầng này tạm không chặn.' }) : h('div', {},
+      C.progress(t1.target ? t1.fund / t1.target * 100 : 100, t1.status === 'passed' ? 'green' : 'red'),
+      h('div', { class: 'flex between small mt-8' }, h('span', {}, h('b', { class: 'money', text: `${Money.compact(t1.fund)} / ${Money.compact(t1.target)}` }), ` — ${fm(t1.months)} / ${String(t1.minMonths).replace('.', ',')} tháng`), h('span', { class: 'muted', text: `chi TB ${Money.compact(t1.monthly)}/tháng` })),
+      t1.shortfall > 0 ? h('div', { class: 'small mt-8' }, 'Cần bù thêm ', h('b', { class: 'money neg', text: Money.format(t1.shortfall) }), '. ', h('a', { href: '#/goals' }, 'Mở Mục tiêu →')) : null));
+  // --- Tầng 2
+  const t2 = W.t2;
+  const t2Badge = t2.status === 'waiting' ? badge('CHỜ TẦNG 1', '') : t2.status === 'active' ? badge('ĐANG XỬ LÝ', 'red') : badge(...S.passed);
+  const tier2 = h('div', { class: 'wf-tier ' + t2.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '2' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: `Tầng 2 — Tất toán nợ lãi cao (≥ ${String(t2.threshold).replace('.', ',')}%/năm)` }), h('div', { class: 'tiny muted', text: 'Avalanche: lãi suất cao nhất trả trước' })), t2Badge),
+    t2.debts.length ? h('div', {},
+      h('div', { class: 'wf-debts' }, t2.debts.map((x, i) => h('div', { class: 'wf-debt' }, h('span', {}, i === 0 ? '🎯 ' : '', h('b', { text: x.d.name }), ` · ${x.rate.toLocaleString('vi-VN')}%/năm`), h('span', { class: 'money num', text: Money.format(x.bal) })))),
+      h('div', { class: 'small mt-8' }, 'Cần dồn trả ', h('b', { class: 'money', text: Money.format(t2.shortfall) }), t2.status === 'active' ? ` — đề xuất trả gốc bổ sung vào ${t2.target.d.name} trước.` : ' — mở khi Tầng 1 đạt chuẩn.'),
+      t2.status === 'active' ? h('div', { class: 'btn-group mt-8' }, C.btn(`Trả thêm ${t2.target.d.name}`, () => Forms.openTxn({ preset: { type: 'debt_payment', debtId: t2.target.d.id } }), { icon: 'plus', cls: 'btn-sm' })) : null)
+      : h('p', { class: 'small muted', text: `Không còn khoản nợ nào có lãi ≥ ${String(t2.threshold).replace('.', ',')}%/năm.` }));
+  // --- Tầng 3
+  const t3 = W.t3; const pl = t3.plan;
+  const t3Badge = badge(...S[t3.status]);
+  const planTxt = pl.amount > 0 ? `${Money.format(pl.amount)} → ${DiscUI.accName(st, pl.toAccountId)}${pl.source === 'recurring' ? ' (định kỳ mỗi kỳ)' : ''}` : 'Chưa có lệnh DCA nào đang chờ';
+  const tier3 = h('div', { class: 'wf-tier ' + t3.status },
+    h('div', { class: 'wf-head' }, h('span', { class: 'wf-n', text: '3' }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: 'Tầng 3 — Giải ngân DCA Chứng khoán' }), h('div', { class: 'tiny muted', text: planTxt })), t3Badge),
+    t3.status === 'unlocked' ? h('div', { class: 'small' }, 'Được giải ngân an toàn: ', h('b', { class: 'money pos', text: Money.format(Math.min(pl.amount, Math.max(0, W.availableCash))) }), pl.amount > W.availableCash ? ` (tiền khả dụng chỉ còn ${Money.format(Math.max(0, W.availableCash))})` : '') : null,
+    t3.status === 'locked' && pl.amount > 0 ? h('div', {}, h('p', { class: 'small', text: W.reason + '.' }),
+      pl.lines.length ? h('div', { class: 'btn-group' }, C.btn('Mở khóa thủ công 1 lần (Override)', () => WaterfallActions.override(), { icon: 'lock', cls: 'btn-sm' })) : h('p', { class: 'tiny muted', text: 'Lệnh định kỳ vẫn chạy theo lịch — cân nhắc tạm dừng ở trang Giao dịch định kỳ.' })) : null,
+    t3.status === 'override' ? h('div', {}, h('p', { class: 'small' }, `Đã mở khóa thủ công lúc ${DateUtil.dateTimeVN(t3.override.at)} — đã ghi vào `, h('a', { href: '#/journal' }, 'Nhật ký quyết định'), '.'), C.btn('Khóa lại theo Tháp', () => WaterfallActions.cancelOverride(), { cls: 'btn-sm btn-ghost' })) : null,
+    t3.status === 'off' ? h('p', { class: 'small muted', text: 'Tháp ưu tiên đang tắt — lệnh DCA không bị tạm hoãn.' }) : null);
+  const r = W.route;
+  const arrow = (txt) => h('div', { class: 'wf-arrow', 'aria-hidden': 'true' }, h('span', { text: '↓' }), h('span', { class: 'tiny muted', text: txt }));
+  const pipe = h('div', { class: 'wf-pipe' + (W.enabled ? '' : ' off') },
+    h('div', { class: 'wf-source small' }, 'Dòng tiền nhàn rỗi (tiền tự do − chi cố định sắp tới): ', h('b', { class: 'money', text: Money.format(W.availableCash) })),
+    arrow(`vào Tầng 1: ${Money.compact(r.toTier1)}`), tier1,
+    arrow(`vào Tầng 2: ${Money.compact(r.toTier2)}`), tier2,
+    arrow(`vào Tầng 3: ${Money.compact(r.toTier3)}`), tier3,
+    h('p', { class: 'tiny muted mt-8', text: `Còn lại sau 3 tầng: ${Money.format(r.leftover)}. Công thức: safeDCA = min(DCA dự kiến, tiền khả dụng − thiếu hụt Tầng 1 − thiếu hụt Tầng 2).` }));
+  return C.card('Tháp ưu tiên dòng tiền', h('div', {}, settings, pipe), { sub: W.enabled ? CapitalWaterfall.priorityLabel(W) : 'Đang tắt', cls: 'wf-card' });
 };
 
 /* ---------------------- Thẻ "Được phép chi" trên Tổng quan ---------------------- */
@@ -7914,13 +8112,14 @@ Pages.disciplineHero = function (st) {
   const wrap = h('div', { class: 'disc-hero-wrap' });
   const tone = sp.available < 0 ? 'neg' : '';
   const dcaOnly = open.length > 0 && open.every(o => DiscUI.isDca(st, o.line.step));
+  const W = CapitalWaterfall.compute(st); const held = open.filter(o => W.deferred(o));
   const lockBox = sp.open > 0 ? h('div', { class: 'lock-progress' },
     h('div', { class: 'flex between small' }, h('span', {}, Icon('lock', 12), ` ${dcaOnly ? 'Gom vốn DCA' : 'Gom vốn khóa ảo'}: `, h('b', { class: 'money', text: `${Money.compact(sp.lockFunded)} / ${Money.compact(sp.open)}` }), ` (${Util.fmtPct(sp.lockPct, 1)})`),
-      C.badge(sp.lockPct >= 100 ? 'Đủ vốn — chuyển ngay' : 'Chờ đủ ngưỡng giải ngân', sp.lockPct >= 100 ? 'green' : 'amber')),
+      held.length && held.length === open.length ? C.badge('Đang tạm hoãn theo Tháp ưu tiên', 'blue') : C.badge(sp.lockPct >= 100 ? 'Đủ vốn — chuyển ngay' : 'Chờ đủ ngưỡng giải ngân', sp.lockPct >= 100 ? 'green' : 'amber')),
     C.progress(sp.lockPct, sp.lockPct >= 100 ? 'green' : 'amber'),
     h('div', { class: 'tiny muted', text: sp.lockPct >= 100 ? `Tiền tự do đã đủ cho khóa ảo; sau khi chuyển còn ${Money.format(Math.max(0, sp.value))} được phép chi.` : `Khóa ảo là khoản gom dần, không trừ thẳng vào "Được phép chi". Còn thiếu ${Money.compact(sp.open - sp.lockFunded)} để đủ ngưỡng.` })) : null;
   wrap.append(h('section', { class: 'card disc-hero ' + tone, 'aria-live': 'polite' },
-    h('div', { class: 'flex between' }, h('div', { class: 'kpi-label' }, Icon('wallet', 15), 'Được phép chi'), v.inTrial ? C.badge('Chạy thử đến ' + DateUtil.whenVN(new Date(v.trialEnd).toISOString()), 'amber') : C.badge('Kỷ luật đang bật', 'green')),
+    h('div', { class: 'flex between' }, h('div', { class: 'kpi-label' }, Icon('wallet', 15), 'Được phép chi'), h('div', { class: 'flex flex-wrap', style: { gap: '6px', justifyContent: 'flex-end' } }, W.enabled && W.priority < 3 ? C.badge('Kỷ luật Tháp vốn: ' + CapitalWaterfall.priorityLabel(W), 'blue') : null, v.inTrial ? C.badge('Chạy thử đến ' + DateUtil.whenVN(new Date(v.trialEnd).toISOString()), 'amber') : W.enabled && W.priority < 3 ? null : C.badge('Kỷ luật đang bật', 'green'))),
     h('div', { class: 'hero-value money', text: Money.format(sp.available) }),
     h('div', { class: 'small', text: sp.available > 0 ? `~${Money.format(sp.perDay)}/ngày · còn ${sp.daysLeft} ngày${sp.payday.source === 'recurring' ? ' đến kỳ lương ' + DateUtil.toVN(sp.payday.date) : ' đến hết tháng'}` : 'Đã dùng hết phần được phép chi — các khoản đã khóa vẫn được giữ.' }),
     h('div', { class: 'hero-break small' },
@@ -7928,10 +8127,13 @@ Pages.disciplineHero = function (st) {
       h('span', {}, 'Chi cố định sắp tới ', h('b', { class: 'money', text: Money.compact(sp.fixed) }))),
     lockBox,
     h('div', { class: 'btn-group mt-12' },
-      open.length ? C.btn(`${open.length} lệnh chuyển chờ xác nhận`, () => Pages.allocSheet(open[0].info.alc.id, { direct: true }), { cls: 'btn-sm btn-primary', icon: 'swap' }) : null,
+      open.length > held.length ? C.btn(`${open.length - held.length} lệnh chuyển chờ xác nhận`, () => Pages.allocSheet((open.find(o => !W.deferred(o)) || open[0]).info.alc.id, { direct: true }), { cls: 'btn-sm btn-primary', icon: 'swap' }) : null,
+      held.length ? h('a', { class: 'btn btn-sm', href: '#/discipline' }, `${held.length} lệnh DCA tạm hoãn · Xem phân bổ vốn →`) : null,
       h('a', { class: 'btn btn-sm btn-ghost', href: '#/discipline' }, 'Chi tiết kỷ luật'))));
   const dca = open.filter(o => DiscUI.isDca(st, o.line.step));
-  if (dca.length) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)}` }), h('div', { class: 'small', text: 'DCA hiệu quả nhờ mua đều cả lúc thị trường xấu. Chuyển tiền rồi đánh dấu "Đã chuyển"; ghi khối lượng mua ở trang Danh mục.' })), C.btn('Mở', () => Pages.allocSheet(dca[0].info.alc.id, { direct: true }), { cls: 'btn-sm' })));
+  const dcaHeld = dca.length && dca.every(o => W.deferred(o));
+  if (dcaHeld) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title' }, `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)} `, C.badge('Đang tạm hoãn theo Tháp ưu tiên', 'blue')), h('div', { class: 'small', text: `${W.reason}. Tiền vẫn nằm ở tài khoản của bạn; DCA tự mở khi Tầng 1 và Tầng 2 đạt chuẩn.` })), h('a', { class: 'btn btn-sm', href: '#/discipline' }, 'Xem phân bổ vốn →')));
+  else if (dca.length) wrap.append(h('div', { class: 'banner' }, Icon('trendUp'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `Kỳ đầu tư định kỳ: ${Money.format(Util.sum(dca, o => o.line.open))} → ${DiscUI.accName(st, dca[0].line.step.toAccountId)}` }), h('div', { class: 'small', text: 'DCA hiệu quả nhờ mua đều cả lúc thị trường xấu. Chuyển tiền rồi đánh dấu "Đã chuyển"; ghi khối lượng mua ở trang Danh mục.' })), C.btn('Mở', () => Pages.allocSheet(dca[0].info.alc.id, { direct: true }), { cls: 'btn-sm' })));
   if (ripe.length) wrap.append(h('div', { class: 'banner warn' }, Icon('clock'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${ripe.length} yêu cầu nới lỏng đã đến hạn` }), h('div', { class: 'small', text: 'Không tự áp dụng — hãy xem lại khi bình tĩnh rồi quyết định.' })), h('a', { class: 'btn btn-sm', href: '#/discipline' }, 'Xem')));
   if (v.inTrial && v.trialEnd - v.now < 86400000) wrap.append(h('div', { class: 'banner warn' }, Icon('lock'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: 'Khóa sẽ bắt đầu sau chưa đầy 24 giờ' }), h('div', { class: 'small', text: `Từ ${DateUtil.whenVN(new Date(v.trialEnd).toISOString())}, mọi thay đổi nới lỏng phải chờ 72 giờ.` }))));
   return wrap;
@@ -7941,6 +8143,7 @@ Pages.disciplineHero = function (st) {
 Pages.discipline = function (view) {
   const st = App.state; const v = Discipline.view(st);
   view.append(C.pageHead('Kỷ luật tài chính', 'Khi lương/thưởng về, ứng dụng tự chia tiền vào mục tiêu theo thứ tự ưu tiên ("trả cho mình trước"). Siết chặt có hiệu lực ngay; nới lỏng phải chờ 72 giờ và xác nhận lại. Đây là cam kết tự nguyện với chính bạn — tiền vẫn nằm ở ngân hàng của bạn.', v.cfg ? [C.btn('Chỉnh quy tắc', () => Pages.disciplineConfig(), { icon: 'edit', cls: 'btn-primary' })] : null));
+  view.append(h('div', { class: 'mb-12' }, Pages.waterfallCard(st)));
   if (v.skewBad) view.append(C.callout('alert', 'Đồng hồ thiết bị lệch quá 10 phút so với máy chủ Google. Yêu cầu nới lỏng sẽ chưa "chín" cho tới khi bạn bật "Đặt giờ tự động" và đồng bộ lại.', 'warn'));
   if (!v.cfg) {
     const introSteps = [['Đặt thứ tự ưu tiên', 'Quỹ dự phòng → mục tiêu → đầu tư định kỳ. Mục tiêu đầy thì phần dư tự chảy xuống mục tiêu kế.'], ['Lương về là chia ngay', 'Ghi khoản thu Lương/Thưởng là có ngay bảng phân bổ và con số "Được phép chi".'], ['Chuyển thật, đánh dấu', 'Chuyển trong app ngân hàng rồi tích "Đã chuyển" — 1 chạm mỗi dòng.'], ['Nới lỏng phải chờ', 'Giảm %, rút quỹ, tắt kỷ luật: chờ 72 giờ và xác nhận lại. Khẩn cấp từ quỹ dự phòng: 2 chạm.']];
@@ -9909,7 +10112,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall }
 });
 
 installTouchIcon();
