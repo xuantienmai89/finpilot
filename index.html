@@ -153,6 +153,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .bt-wrap{max-height:56vh;overflow:auto}.bt-table td{padding:4px 4px;vertical-align:top}.bt-table input,.bt-table select{min-height:36px;font-size:14px;padding:4px 8px}
 .bt-table td:nth-child(1) input{width:108px}.bt-table td:nth-child(2) select{width:64px}.bt-table td:nth-child(3) input{width:120px;text-align:right}.bt-table td:nth-child(4) input{min-width:150px}
 .bt-table td:nth-child(5) select{min-width:160px}.bt-table td:nth-child(6) select{min-width:130px}.modal.modal-lg:has(.bt-table){max-width:min(1120px,96vw)}.bt-table select.bt-guess{border-style:dashed}.bt-err{color:var(--danger,#dc2626);font-size:12px}.bt-err:empty{display:none}.bt-table tr.bt-bad td{background:color-mix(in srgb,var(--danger,#dc2626) 7%,transparent)}
+.fc-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.fc-head b{min-width:110px;text-align:center}
+.fc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:10px}.fc-dow{font-size:12px;text-align:center;color:var(--text-muted,var(--muted));padding:2px 0}
+.fc-cell{min-height:58px;border:1px solid var(--border);border-radius:8px;background:var(--surface);display:flex;flex-direction:column;align-items:flex-start;padding:4px 6px;font:inherit;color:var(--text);cursor:pointer;text-align:left;gap:1px}
+.fc-cell.empty{border:none;background:none;cursor:default}.fc-cell.past{opacity:.6}.fc-cell.has{border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}.fc-cell.today{outline:2px solid var(--primary);outline-offset:-1px}.fc-cell.pick{background:color-mix(in srgb,var(--primary) 12%,var(--surface))}
+.fc-d{font-size:12px;font-weight:600}.fc-ic{font-size:13px;line-height:1.1}.fc-amt{font-size:11px;color:var(--danger,#dc2626);font-variant-numeric:tabular-nums}.fc-sum{margin:2px 0 8px}.fc-done{opacity:.55}
+@media (max-width:640px){.fc-cell{min-height:46px;padding:3px}.fc-amt{display:none}}
 .nlq-form{display:flex;gap:8px}.nlq-form .nlq-in{flex:1;min-width:0}
 .nlq-res:empty{display:none}.nlq-card{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface))}
 .nlq-head{font-size:13px;color:var(--text-muted,var(--muted))}.nlq-val{font-size:22px;font-weight:700;margin:2px 0 4px;font-variant-numeric:tabular-nums}
@@ -9010,6 +9016,7 @@ Pages.advisor = function (view) {
   if (!st.accounts.length) { view.append(C.callout('info', 'Hãy tạo tài khoản và ghi vài giao dịch để Trợ lý có dữ liệu phân tích.')); return; }
   const grid = h('div', { class: 'grid-12' }); view.append(grid);
   grid.append(Pages.askCard());
+  grid.append(Pages.finCalCard(st));
   const anc = Pages.anomalyCard(st); if (anc) grid.append(anc);
 
   /* ---- 1. Tổng kết tuần ---- */
@@ -11722,6 +11729,88 @@ const BatchEntry = {
     setTimeout(() => rows[0].amt.focus(), 30);
   }
 };
+/** v1.32 — Lịch tài chính: gom mọi mốc tiền nong vào một lịch tháng và xuất .ics cho điện thoại. */
+const FinCal = {
+  KIND: { rec: ['🔁', 'Định kỳ'], card: ['💳', 'Hạn trả thẻ'], stmt: ['🧾', 'Chốt sao kê'], doc: ['📄', 'Giấy tờ'], sav: ['🐖', 'Đáo hạn sổ'], debt: ['🏦', 'Hạn khoản nợ'], goal: ['🎯', 'Mục tiêu'] },
+  events(st, from, to, today = DateUtil.today()) {
+    const out = []; const push = e => { if (e.date >= from && e.date <= to) out.push(e); };
+    for (const r of st.recurring) {
+      if (!r.active) continue; const handled = Recurring.handled(st, r); const t = r.template || {}; const amt = Recurring.amount(t) || 0;
+      const sign = t.type === 'income' || t.type === 'borrow' ? 1 : t.type === 'transfer' ? 0 : -1;
+      for (const d of Recurring.occurrences(r, to)) { if (d < from) continue; push({ date: d, kind: 'rec', title: r.name || t.payee || 'Giao dịch định kỳ', amount: amt, sign, done: handled.has(d), key: 'rec:' + r.id + ':' + d, route: 'recurring' }); }
+    }
+    const [fy, fm] = DateUtil.ymd(from); const months = []; for (let k = DateUtil.monthKey(from); k <= DateUtil.monthKey(to); k = DateUtil.addMonthKey(k, 1)) months.push(k);
+    for (const d of st.debts) {
+      if (!d.active) continue;
+      if (d.type === 'credit_card' && d.stmtDay && d.dueDay) {
+        const info = CardCycle.info(st, d, today);
+        for (const k of months) { const [y, m] = k.split('-').map(Number);
+          const s = CardCycle.at(y, m, d.stmtDay); push({ date: s, kind: 'stmt', title: `Chốt sao kê ${CardCycle.label ? CardCycle.label(d) : d.name}`, amount: 0, sign: 0, key: 'stmt:' + d.id + ':' + s, route: 'debts' });
+          const du = CardCycle.at(y, m, d.dueDay); const cur = info && info.due === du;
+          push({ date: du, kind: 'card', title: `Hạn thanh toán ${CardCycle.label ? CardCycle.label(d) : d.name}`, amount: cur ? info.remaining : 0, sign: -1, done: cur && info.status === 'paid', key: 'card:' + d.id + ':' + du, route: 'debts' }); }
+      }
+      if (DateUtil.isISO(d.dueDate)) push({ date: d.dueDate, kind: 'debt', title: `Đến hạn khoản nợ: ${d.name}`, amount: Math.max(0, Ledger.debtBalances(st, today).get(d.id) || 0), sign: -1, key: 'debt:' + d.id, route: 'debts' });
+    }
+    void fy; void fm;
+    for (const x of st.settings.docs || []) push({ date: x.due, kind: 'doc', title: x.name, amount: x.amount || 0, sign: -1, key: 'doc:' + x.id + ':' + x.due, route: 'assets', doc: x });
+    for (const r of Savings.books(st, today)) if (r.acc.active && r.mat) push({ date: r.mat, kind: 'sav', title: `Đáo hạn: ${r.acc.name}`, amount: r.bal, sign: 0, key: 'sav:' + r.acc.id + ':' + r.mat, route: 'savings' });
+    for (const g of st.goals) if (g.status !== 'done' && DateUtil.isISO(g.deadline)) push({ date: g.deadline, kind: 'goal', title: `Hạn mục tiêu: ${g.name}`, amount: g.target || 0, sign: 0, key: 'goal:' + g.id, route: 'goals' });
+    return out.sort((a, b) => a.date.localeCompare(b.date) || a.kind.localeCompare(b.kind));
+  },
+  ics(st, today = DateUtil.today(), months = 12) {
+    const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const enc = new TextEncoder();
+    const fold = line => { const out = []; let cur = '', bytes = 0; for (const ch of line) { const b = enc.encode(ch).length; if (bytes + b > 73) { out.push(cur); cur = ' '; bytes = 1; } cur += ch; bytes += b; } out.push(cur); return out.join('\r\n'); };
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FinPilot Offline//Lich tai chinh//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:FinPilot — Lịch tài chính'];
+    let n = 0; const to = DateUtil.addDays(DateUtil.addMonths(today, months, Number(today.slice(8))), -1);
+    for (const e of this.events(st, today, to, today)) {
+      if (e.done) continue; const d0 = e.date.replace(/-/g, ''), d1 = DateUtil.addDays(e.date, 1).replace(/-/g, '');
+      const what = `${this.KIND[e.kind][0]} ${e.title}` + (e.amount ? ` · ${Money.format(e.amount)}` : '');
+      const uid = e.key.replace(/[^A-Za-z0-9:_-]/g, '_') + '@finpilot.offline';
+      L.push('BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d0}`, `DTEND;VALUE=DATE:${d1}`, fold('SUMMARY:' + esc(what)), fold('DESCRIPTION:' + esc(this.KIND[e.kind][1] + ' — tạo từ FinPilot (dữ liệu tại ' + DateUtil.toVN(today) + ').')), 'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15H', fold('DESCRIPTION:' + esc('Ngày mai: ' + what)), 'END:VALARM', 'END:VEVENT');
+      n++;
+    }
+    L.push('END:VCALENDAR');
+    return { text: L.join('\r\n') + '\r\n', count: n };
+  },
+  download() {
+    const r = this.ics(App.state);
+    if (!r.count) return Toast.show('Chưa có mốc nào trong 12 tháng tới để xuất.', { type: 'warn' });
+    Util.download(r.text, `FinPilot_LichTaiChinh_${DateUtil.today()}.ics`, 'text/calendar;charset=utf-8');
+    Toast.show(`Đã tạo tệp lịch ${r.count} mốc — mở tệp để thêm vào Google Calendar / Lịch iPhone (nhắc trước 1 ngày, 9 giờ sáng).`, { type: 'success', timeout: 8000 });
+  }
+};
+Pages.finCalCard = function (st) {
+  const today = DateUtil.today(); let month = App.ui.finCalMonth || DateUtil.monthKey(today); let pick = '';
+  const body = h('div', { class: 'fc-wrap' });
+  const draw = () => {
+    App.ui.finCalMonth = month;
+    const from = DateUtil.monthStart(month), to = DateUtil.monthEnd(month); const ev = FinCal.events(App.state, from, to, today);
+    const byDay = new Map(); for (const e of ev) { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); }
+    const head = h('div', { class: 'fc-head' }, C.iconBtn('left', 'Tháng trước', () => { month = DateUtil.addMonthKey(month, -1); pick = ''; draw(); }), h('b', {}, DateUtil.monthLabel(month)), C.iconBtn('right', 'Tháng sau', () => { month = DateUtil.addMonthKey(month, 1); pick = ''; draw(); }),
+      month !== DateUtil.monthKey(today) ? C.btn('Hôm nay', () => { month = DateUtil.monthKey(today); pick = ''; draw(); }, { cls: 'btn-sm btn-ghost' }) : null);
+    const grid = h('div', { class: 'fc-grid' }, ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => h('div', { class: 'fc-dow' }, x)));
+    const lead = (DateUtil.dow(from) + 6) % 7; for (let i = 0; i < lead; i++) grid.append(h('div', { class: 'fc-cell empty' }));
+    for (let d = from; d <= to; d = DateUtil.addDays(d, 1)) {
+      const L = byDay.get(d) || []; const out = Util.sum(L.filter(e => e.sign < 0 && !e.done), e => e.amount);
+      grid.append(h('button', { type: 'button', class: 'fc-cell' + (d === today ? ' today' : '') + (d === pick ? ' pick' : '') + (L.length ? ' has' : '') + (d < today ? ' past' : ''), 'aria-label': `${DateUtil.toVN(d)}: ${L.length} mốc`, onclick: () => { pick = pick === d ? '' : d; draw(); } },
+        h('span', { class: 'fc-d' }, String(Number(d.slice(8)))), h('span', { class: 'fc-ic' }, [...new Set(L.map(e => FinCal.KIND[e.kind][0]))].slice(0, 3).join('')), out ? h('span', { class: 'fc-amt' }, Money.compact(out)) : null));
+    }
+    const list = ev.filter(e => !pick || e.date === pick);
+    const rows = list.length ? h('div', { class: 'lend-list' }, list.map(e => h('div', { class: 'lend-row' + (e.done ? ' fc-done' : '') },
+      h('div', { class: 'txn-ico', text: FinCal.KIND[e.kind][0] }),
+      h('div', { class: 'lend-main' }, h('b', {}, e.title), h('div', { class: 'tiny muted' }, `${DateUtil.toVN(e.date)} · ${FinCal.KIND[e.kind][1]}` + (e.done ? ' · đã ghi' : e.date < today ? ' · đã qua' : ` · còn ${DateUtil.diffDays(today, e.date)} ngày`))),
+      h('div', { class: 'num' }, e.amount ? h('span', { class: 'money ' + (e.sign > 0 ? 'pos' : e.sign < 0 ? 'neg' : '') }, (e.sign > 0 ? '+' : e.sign < 0 ? '−' : '') + Money.format(e.amount)) : null),
+      h('div', { class: 'cc-act' }, C.iconBtn('right', 'Mở', () => { if (e.doc) return Docs.open(e.doc); App.navigate(e.route); })))))
+      : C.empty('calendar', pick ? 'Không có mốc nào ngày này' : 'Tháng này chưa có mốc nào', 'Lập lịch giao dịch định kỳ, khai ngày chốt / hạn trả thẻ, giấy tờ, ngày đáo hạn sổ để chúng hiện ở đây.');
+    const inc = Util.sum(ev.filter(e => e.sign > 0 && !e.done && e.date >= today), e => e.amount), outS = Util.sum(ev.filter(e => e.sign < 0 && !e.done && e.date >= today), e => e.amount);
+    body.replaceChildren(...[head, grid, (inc || outS) ? h('div', { class: 'tiny muted fc-sum' }, `${month === DateUtil.monthKey(today) ? 'Còn lại trong tháng' : 'Trong tháng'}: dự kiến thu ${Money.format(inc)} · phải chi ${Money.format(outS)}`) : null, pick ? h('div', { class: 'tiny muted' }, 'Ngày ' + DateUtil.toVN(pick) + ' — bấm lại để xem cả tháng') : null, rows].filter(Boolean));
+  };
+  draw();
+  return C.card('Lịch tài chính', body, { cls: 'span-12', sub: 'Giao dịch định kỳ, chốt sao kê & hạn trả thẻ, giấy tờ, đáo hạn sổ tiết kiệm, hạn khoản nợ và mục tiêu — trong một lịch.', actions: [C.btn('Xuất lịch (.ics)', () => FinCal.download(), { cls: 'btn-sm', icon: 'calendar', title: 'Thêm các mốc 12 tháng tới vào Google Calendar / Lịch iPhone' })] });
+};
 /** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
 const Docs = {
   REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
@@ -12213,7 +12302,7 @@ const CardCycle = {
     let paid = 0, spend = 0;
     for (const t of st.transactions) {
       if (t.debtId !== d.id || t.date <= S || t.date > today) continue;
-      if (t.type === 'debt_payment') paid += t.principal; else if (t.type === 'expense') spend += t.amount;
+      if (t.type === 'debt_payment') paid += t.principal; else if (t.type === 'expense') spend += t.amount; else if (t.type === 'refund') spend -= t.amount;
     }
     const remaining = Math.max(0, stmtBal - paid); const daysLeft = DateUtil.diffDays(today, due);
     const status = !started || stmtBal <= 0 ? 'none' : remaining <= 0 ? 'paid' : daysLeft < 0 ? 'overdue' : daysLeft <= 3 ? 'soon' : 'open';
@@ -13902,7 +13991,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, BatchEntry, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, BatchEntry, FinCal, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
