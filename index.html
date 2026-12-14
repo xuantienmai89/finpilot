@@ -150,6 +150,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .right{text-align:right}
 
 .cc-list{display:flex;flex-direction:column}
+.bt-wrap{max-height:56vh;overflow:auto}.bt-table td{padding:4px 4px;vertical-align:top}.bt-table input,.bt-table select{min-height:36px;font-size:14px;padding:4px 8px}
+.bt-table td:nth-child(1) input{width:108px}.bt-table td:nth-child(2) select{width:64px}.bt-table td:nth-child(3) input{width:120px;text-align:right}.bt-table td:nth-child(4) input{min-width:150px}
+.bt-table td:nth-child(5) select{min-width:160px}.bt-table td:nth-child(6) select{min-width:130px}.modal.modal-lg:has(.bt-table){max-width:min(1120px,96vw)}.bt-table select.bt-guess{border-style:dashed}.bt-err{color:var(--danger,#dc2626);font-size:12px}.bt-err:empty{display:none}.bt-table tr.bt-bad td{background:color-mix(in srgb,var(--danger,#dc2626) 7%,transparent)}
 .nlq-form{display:flex;gap:8px}.nlq-form .nlq-in{flex:1;min-width:0}
 .nlq-res:empty{display:none}.nlq-card{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface))}
 .nlq-head{font-size:13px;color:var(--text-muted,var(--muted))}.nlq-val{font-size:22px;font-weight:700;margin:2px 0 4px;font-variant-numeric:tabular-nums}
@@ -7551,6 +7554,7 @@ Pages.transactions = function (view) {
   const st = App.state; const f = App.ui.txnFilter;
   view.append(C.pageHead('Sổ giao dịch', 'Thu nhập, chi tiêu, chuyển tiền nội bộ, trả nợ và điều chỉnh. Chuyển tiền nội bộ không được tính là thu nhập hay chi tiêu.', [
     C.btn('Dán tin nhắn NH', () => Pages.stmtImport({ sms: true }), { icon: 'copy', title: 'Dán SMS / thông báo biến động số dư để ghi nhanh' }),
+    C.btn('Nhập nhiều dòng', () => BatchEntry.open(), { icon: 'list', title: 'Gõ liền nhiều giao dịch dạng bảng, hoặc dán từ Excel' }),
     C.btn('Hỏi nhanh', () => NLQuery.open(), { icon: 'search', title: 'Hỏi bằng câu tiếng Việt: tháng trước cafe hết bao nhiêu?' }),
     C.btn('Nhập sao kê', () => Pages.stmtImport(), { icon: 'upload' }),
     C.btn('Xuất CSV (theo bộ lọc)', () => Pages.exportCsvDialog(Pages.filterTxns(App.state, App.ui.txnFilter)), { icon: 'download' }),
@@ -11640,6 +11644,84 @@ Pages.rulesCard = function (st) {
     : C.empty('list', 'Chưa có quy tắc nào', 'Khi bạn đổi danh mục của một giao dịch, FinPilot sẽ hỏi có muốn tạo quy tắc không. Hoặc bấm "Thêm quy tắc".');
   return C.card('Quy tắc tự phân loại', body, { cls: 'span-12', sub: 'Áp dụng khi ghi nhanh, nói để ghi, dán tin nhắn ngân hàng, nhập sao kê và khi gõ nơi chi trong form giao dịch.', actions: [C.btn('Thêm quy tắc', () => CatRules.open(), { cls: 'btn-sm', icon: 'plus' })] });
 };
+/** v1.32 — Nhập nhiều giao dịch dạng bảng: gõ liền nhiều dòng, Enter để xuống dòng, dán thẳng từ Excel/Google Sheets (Ngày · Số tiền · Nội dung). */
+const BatchEntry = {
+  open() {
+    const st = App.state; if (!st.accounts.some(a => a.active)) return Forms.openTxn();
+    const today = DateUtil.today();
+    const defAcc = st.settings.defaultAccountId && st.accounts.some(a => a.id === st.settings.defaultAccountId && a.active) ? st.settings.defaultAccountId : st.accounts.find(a => a.active).id;
+    const accOpts = Forms.accountOptions(st, {}).map(o => ({ value: 'acc:' + o.value, label: o.label.replace(/ · .*$/, '') }));
+    const debtOpts = Forms.debtOptions(st, {}).map(o => ({ value: 'debt:' + o.value, label: '💳 ' + o.label.replace(/ · .*$/, '') }));
+    const catOpts = k => [{ value: '', label: '— danh mục —' }].concat(Forms.categoryOptions(st, k));
+    const tbody = h('tbody'); const sum = h('div', { class: 'tiny muted' }); const fe = F.formError();
+    let lastAcc = 'acc:' + defAcc;
+    const rows = [];
+    const recalc = () => { let n = 0, out = 0, inc = 0; for (const r of rows) { const v = Money.parse(r.amt.value, { allowEmpty: true }); if (!v.ok || !v.value) continue; n++; if (r.type.value === 'income') inc += v.value; else out += v.value; } sum.textContent = n ? `${n} dòng · chi ${Money.format(out)}` + (inc ? ` · thu ${Money.format(inc)}` : '') : 'Chưa có dòng nào.'; };
+    const addRow = (init = {}) => {
+      const prev = rows[rows.length - 1];
+      const date = F.input('b_date', init.date ? DateUtil.toVN(init.date) : (prev ? prev.date.value : DateUtil.toVN(today)), { inputmode: 'numeric', 'aria-label': 'Ngày', placeholder: 'dd/mm/yyyy' });
+      const type = F.select('b_type', [{ value: 'expense', label: 'Chi' }, { value: 'income', label: 'Thu' }], init.type || 'expense'); type.setAttribute('aria-label', 'Loại');
+      const amt = F.input('b_amt', init.amount ? Money.num(init.amount) : '', { inputmode: 'numeric', 'aria-label': 'Số tiền', placeholder: '0' });
+      const desc = F.input('b_desc', init.desc || '', { maxlength: 120, 'aria-label': 'Nội dung', placeholder: 'VD: Grab, siêu thị…' });
+      const cat = F.select('b_cat', catOpts(init.type || 'expense'), ''); cat.setAttribute('aria-label', 'Danh mục');
+      const acc = F.select('b_acc', [], ''); acc.setAttribute('aria-label', 'Tài khoản');
+      const r = { date, type, amt, desc, cat, acc, auto: true, err: h('div', { class: 'bt-err' }) };
+      const fillAcc = () => { const cur = acc.value || (prev ? prev.acc.value : lastAcc); const opts = type.value === 'income' ? accOpts : accOpts.concat(debtOpts); acc.replaceChildren(...opts.map(o => h('option', { value: o.value }, o.label))); acc.value = opts.some(o => o.value === cur) ? cur : opts[0].value; };
+      fillAcc();
+      const guess = () => { if (!r.auto && r.cat.value) return; const v = desc.value.trim(); if (v.length < 2) return; const g = StmtImport.guessCat(App.state, type.value, v); if (g.id && g.src !== 'none' && cat.querySelector(`option[value="${g.id}"]`)) { cat.value = g.id; r.auto = true; cat.classList.toggle('bt-guess', true); } };
+      type.addEventListener('change', () => { cat.replaceChildren(...catOpts(type.value).map(o => h('option', { value: o.value }, o.label))); r.auto = true; fillAcc(); guess(); recalc(); });
+      cat.addEventListener('change', () => { r.auto = false; cat.classList.remove('bt-guess'); });
+      desc.addEventListener('input', guess); amt.addEventListener('input', recalc);
+      amt.addEventListener('blur', () => { const v = Money.parse(amt.value, { allowEmpty: true }); if (v.ok && v.value) amt.value = Money.num(v.value); });
+      acc.addEventListener('change', () => { lastAcc = acc.value; });
+      for (const el of [date, amt, desc]) el.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const i = rows.indexOf(r); if (i === rows.length - 1) addRow(); rows[i + 1].amt.focus(); });
+      date.addEventListener('paste', e => onPaste(e, r)); amt.addEventListener('paste', e => onPaste(e, r));
+      const del = C.iconBtn('trash', 'Xóa dòng', () => { const i = rows.indexOf(r); rows.splice(i, 1); tr.remove(); if (!rows.length) addRow(); recalc(); });
+      const tr = h('tr', {}, h('td', { 'data-label': 'Ngày' }, date), h('td', { 'data-label': 'Loại' }, type), h('td', { 'data-label': 'Số tiền' }, amt), h('td', { 'data-label': 'Nội dung' }, desc), h('td', { 'data-label': 'Danh mục' }, cat), h('td', { 'data-label': 'Trả bằng / nhận vào' }, acc, r.err), h('td', { class: 'actions' }, del));
+      r.tr = tr; rows.push(r); tbody.append(tr); if (init.desc) guess(); recalc(); return r;
+    };
+    /** Dán nhiều dòng (tab hoặc ; ngăn cột): nhận ra cột ngày, số tiền, nội dung theo nội dung ô. */
+    const onPaste = (e, r0) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\n\t]/.test(text.trim())) return;
+      e.preventDefault(); const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+      let i = rows.indexOf(r0); let n = 0;
+      for (const line of lines) {
+        const cells = line.split(/\t|;/).map(c => c.trim()); let date = '', amount = null, plus = false, desc = [];
+        for (const c of cells) { const d = !date && (StmtImport.date(c) || (/^\d{1,2}[\/.-]\d{1,2}$/.test(c) ? StmtImport.date(c + '/' + today.slice(0, 4)) : null)); if (d) { date = d; continue; } const v = amount === null && /^[+-]?[\d.,\s]+(k|đ|₫|vnd)?$/i.test(c) ? StmtImport.num(c.replace(/k$/i, '000')) : null; if (v) { amount = v; plus = /^\+/.test(c); continue; } if (c) desc.push(c); }
+        if (!amount) continue;
+        const init = { date: date || '', amount: Math.round(Math.abs(amount)), desc: desc.join(' '), type: plus ? 'income' : 'expense' };
+        let r = rows[i]; if (!r || r.amt.value) { r = addRow(init); } else { if (init.date) r.date.value = DateUtil.toVN(init.date); r.amt.value = Money.num(init.amount); r.desc.value = init.desc; r.desc.dispatchEvent(new Event('input')); }
+        i = rows.indexOf(r) + 1; n++;
+      }
+      recalc(); Toast.show(`Đã dán ${n} dòng`, { type: 'success' });
+    };
+    for (let i = 0; i < 5; i++) addRow();
+    const table = h('div', { class: 'table-wrap bt-wrap' }, h('table', { class: 'table bt-table' }, h('thead', {}, h('tr', {}, ['Ngày', 'Loại', 'Số tiền', 'Nội dung', 'Danh mục', 'Trả bằng / nhận vào', ''].map(x => h('th', {}, x)))), tbody));
+    const body = h('div', {}, h('p', { class: 'tiny muted', style: { marginTop: 0 } }, 'Enter để xuống dòng mới. Có thể dán nhiều dòng từ Excel / Google Sheets (cột ngày, số tiền, nội dung). Danh mục tự chọn theo quy tắc và các lần ghi trước — đổi được.'), table,
+      h('div', { class: 'btn-group mt-12' }, C.btn('Thêm dòng', () => addRow().amt.focus(), { cls: 'btn-sm', icon: 'plus' }), sum), fe);
+    let m;
+    const save = async () => {
+      fe.textContent = ''; const now = Util.nowISO(); const out = []; let bad = 0; const ctx = Validation.ctx(App.state);
+      for (const r of rows) {
+        r.err.textContent = ''; r.tr.classList.remove('bt-bad');
+        const a = Money.parse(r.amt.value, { allowEmpty: true }); if (!r.amt.value.trim() && !r.desc.value.trim()) continue;
+        const d = DateUtil.parseVN(r.date.value.trim()); const av = r.acc.value; const isDebt = av.startsWith('debt:');
+        const t = Model.transaction({ id: Util.uid('txn'), type: r.type.value, date: d || '', amount: a.ok ? a.value : null, accountId: isDebt ? '' : av.slice(4), debtId: isDebt ? av.slice(5) : '', categoryId: r.cat.value, payee: r.desc.value.trim(), tags: ['nhap-bang'], createdAt: now, updatedAt: now });
+        const errs = Validation.transaction(t, App.state, { ctx }); if (!d) errs.date = 'Ngày không hợp lệ.'; if (!a.ok || !a.value) errs.amount = a.ok ? 'Nhập số tiền.' : a.error;
+        if (Object.keys(errs).length) { bad++; r.tr.classList.add('bt-bad'); r.err.textContent = Object.values(errs)[0]; continue; }
+        out.push(t);
+      }
+      if (bad) { fe.textContent = `Còn ${bad} dòng chưa hợp lệ — sửa hoặc xóa dòng đó.`; return; }
+      if (!out.length) { fe.textContent = 'Chưa có dòng nào để lưu.'; return; }
+      try {
+        await App.commit(`Nhập ${out.length} giao dịch`, dr => { dr.transactions.push(...out); }, { undoLabel: `Đã nhập ${out.length} giao dịch` });
+        Toast.show(`Đã lưu ${out.length} giao dịch (thẻ "nhap-bang")`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); m.close();
+      } catch (er) { fe.textContent = er.message; }
+    };
+    m = Modal.open({ title: 'Nhập nhiều giao dịch', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Lưu tất cả')] });
+    setTimeout(() => rows[0].amt.focus(), 30);
+  }
+};
 /** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
 const Docs = {
   REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
@@ -13820,7 +13902,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, BatchEntry, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
