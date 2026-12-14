@@ -825,6 +825,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .ai-sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ai-sugs .qt-cat{white-space:normal;text-align:left}.ai-compose{display:flex;gap:8px;align-items:flex-end}.ai-input{flex:1;resize:vertical;min-height:64px}.ai-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .ai-key-row{display:flex;gap:8px;max-width:560px}.ai-key-row .input{flex:1}.ai-err{color:var(--red);font-size:12px;margin-top:4px}.ai-err:empty{display:none}.ai-q-preview{white-space:pre-wrap;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:13.5px}.ai-privacy{padding-left:18px;margin:10px 0 0}
 @media (max-width:640px){.ai-compose{flex-direction:column;align-items:stretch}.ai-msg{max-width:100%}}
+.stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -6017,9 +6018,9 @@ const QuickAdd = {
   INCOME_WORDS: /\b(luong|thuong|co tuc|hoan tien|cashback|duoc cho|duoc tang|thu nhap|lai tiet kiem|lai tien gui|ban hang|tien ve)\b/,
   // [mẫu từ khóa, danh mục mặc định, tên danh mục riêng của bạn nên ưu tiên (so khớp không dấu)]
   CAT_HINTS: [
-    [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep)\b/, 'cat_exp_cafe', ['cafe', 'ca phe', 'tra sua', 'do uong', 'an uong']],
+    [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep|highlands|phuc long|starbucks|katinat|cong caphe|trung nguyen|phe la|gong cha|koi the)\b/, 'cat_exp_cafe', ['cafe', 'ca phe', 'tra sua', 'do uong', 'an uong']],
     [/\b(an vat|banh trang|snack|kem)\b/, 'cat_exp_food', ['an vat', 'an uong']],
-    [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|shopeefood|di cho|sieu thi)\b/, 'cat_exp_food', ['an uong']],
+    [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|shopeefood|di cho|sieu thi|winmart|coopmart|co op|bach hoa xanh|lotte mart|aeon|go mart|kfc|lotteria|jollibee|pizza)\b/, 'cat_exp_food', ['an uong']],
     [/\b(grab|be|xanh sm|taxi|xang|gui xe|ve xe|ve may bay|sua xe|rua xe)\b/, 'cat_exp_transport', ['di lai', 'xang']],
     [/\b(dien|nuoc|internet|wifi|cuoc dt|dien thoai|hoa don|netflix|spotify)\b/, 'cat_exp_services', ['hoa don', 'dich vu']],
     [/\b(thuoc|kham|benh vien|nha khoa)\b/, 'cat_exp_health', ['suc khoe']],
@@ -6067,6 +6068,21 @@ const QuickAdd = {
     }
     return null;
   },
+  /** Danh mục cho một nội dung (không dấu): tên danh mục của bạn → từ khóa → "Khác". Dùng chung cho Nhập nhanh và Nhập sao kê. */
+  pickCat(st, income, descN) {
+    const type = income ? 'income' : 'expense';
+    const cats = st.categories.filter(c => c.kind === type && c.active);
+    let cat = cats.find(c => { const n = Util.norm(c.name); return n.length >= 3 && descN.includes(n); }) || null;
+    if (!cat) {
+      const hints = income ? this.INC_HINTS.map(([re, id]) => [re, id, []]) : this.CAT_HINTS;
+      for (const [re, id, names] of hints) {
+        if (!re.test(descN)) continue;
+        for (const n of names) { cat = cats.find(c => Util.norm(c.name).includes(n)) || null; if (cat) break; }
+        cat = cat || cats.find(c => c.id === id) || null; if (cat) break;
+      }
+    }
+    return cat || cats.find(c => c.id === (income ? 'cat_inc_other' : 'cat_exp_other')) || cats[0] || null;
+  },
   parse(text, st, today = DateUtil.today()) {
     const raw = String(text || '').trim(); if (!raw) return null;
     const toks = raw.split(/\s+/); let amt = null, amtIdx = -1;
@@ -6086,17 +6102,7 @@ const QuickAdd = {
     const desc = descWords.join(' ').trim(); const descN = Util.norm(desc);
     const income = !!(amt && amt.plus) || this.INCOME_WORDS.test(descN);
     const type = income ? 'income' : 'expense';
-    const cats = st.categories.filter(c => c.kind === type && c.active);
-    let cat = cats.find(c => { const n = Util.norm(c.name); return n.length >= 3 && descN.includes(n); }) || null;
-    if (!cat) {
-      const hints = income ? this.INC_HINTS.map(([re, id]) => [re, id, []]) : this.CAT_HINTS;
-      for (const [re, id, names] of hints) {
-        if (!re.test(descN)) continue;
-        for (const n of names) { cat = cats.find(c => Util.norm(c.name).includes(n)) || null; if (cat) break; }
-        cat = cat || cats.find(c => c.id === id) || null; if (cat) break;
-      }
-    }
-    if (!cat) cat = cats.find(c => c.id === (income ? 'cat_inc_other' : 'cat_exp_other')) || cats[0] || null;
+    const cat = this.pickCat(st, income, descN);
     const defAcc = st.accounts.find(a => a.active && a.id === st.settings.defaultAccountId) || st.accounts.find(a => a.active && (a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet')) || st.accounts.find(a => a.active) || null;
     const card = found && found.debt && type === 'expense' ? found.debt : null;
     const acc = card ? null : (found && found.acc) || defAcc;
@@ -7142,6 +7148,7 @@ Pages.filterTxns = function (st, f) {
 Pages.transactions = function (view) {
   const st = App.state; const f = App.ui.txnFilter;
   view.append(C.pageHead('Sổ giao dịch', 'Thu nhập, chi tiêu, chuyển tiền nội bộ, trả nợ và điều chỉnh. Chuyển tiền nội bộ không được tính là thu nhập hay chi tiêu.', [
+    C.btn('Nhập sao kê', () => Pages.stmtImport(), { icon: 'upload' }),
     C.btn('Xuất CSV (theo bộ lọc)', () => Pages.exportCsvDialog(Pages.filterTxns(App.state, App.ui.txnFilter)), { icon: 'download' }),
     C.btn('Thêm giao dịch', () => Forms.quickTxn(), { icon: 'plus', cls: 'btn-primary hide-mobile' })]));
   if (!st.accounts.length) { view.append(C.card(null, C.empty('wallet', 'Chưa có tài khoản', 'Tạo ít nhất một tài khoản để bắt đầu ghi giao dịch.', [C.btn('Tạo tài khoản', () => Forms.openAccount(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
@@ -10449,6 +10456,103 @@ Pages.claudeBrief = function () {
   void md0;
 };
 /** v1.29 — Thẻ "Cài lên điện thoại" ở Sao lưu & dữ liệu. */
+/** v1.29 — Hộp thoại "Nhập sao kê": chọn tài khoản + file/dán bảng → ghép cột → xem trước, sửa danh mục → nhập (hoàn tác được). */
+Pages.stmtImport = function () {
+  const st = App.state;
+  if (App.writeBlocked) return Toast.show(App.writeBlocked, { type: 'error' });
+  const accs = st.accounts.filter(a => a.active); const cards = st.debts.filter(d => d.active && d.type === 'credit_card');
+  if (!accs.length && !cards.length) return Toast.show('Hãy tạo tài khoản trước khi nhập sao kê.', { type: 'warn' });
+  const targetOpts = accs.map(a => ({ value: 'a:' + a.id, label: a.name })).concat(cards.map(d => ({ value: 'd:' + d.id, label: '💳 ' + d.name + ' (chỉ khoản chi)' })));
+  const pr = App.prefs.stmt || {};
+  const tSel = F.select('stmt_target', targetOpts, targetOpts.some(o => o.value === pr.target) ? pr.target : targetOpts[0].value);
+  const file = h('input', { type: 'file', name: 'stmt_file', accept: '.csv,.txt,.tsv,.xlsx,text/csv' });
+  const paste = h('textarea', { class: 'input', rows: 3, name: 'stmt_paste', placeholder: 'Hoặc bôi đen bảng trong Excel / trang ngân hàng → Sao chép → dán vào đây' });
+  const mapBox = h('div', {}); const listBox = h('div', {}); const sumEl = h('div', { class: 'small' });
+  let rows = null, map = null, items = [];
+  const target = () => { const v = tSel.value; return v.startsWith('d:') ? { debtId: v.slice(2) } : { accountId: v.slice(2) }; };
+  const catOpts = {};
+  const opts = kind => st.categories.filter(c => c.kind === kind && c.active).map(c => ({ value: c.id, label: (Cats.parentId(st, c.id) ? '↳ ' : '') + (c.icon ? c.icon + ' ' : '') + c.name }));
+  catOpts.income = opts('income'); catOpts.expense = opts('expense');
+  const M = v => Money.format(v);
+
+  const load = async () => {
+    try {
+      if (file.files && file.files[0]) rows = await StmtImport.readFile(file.files[0]);
+      else if (paste.value.trim()) rows = StmtImport.parseText(paste.value);
+      else { Toast.show('Chọn file sao kê hoặc dán bảng.', { type: 'warn' }); return; }
+    } catch (e) { Toast.show(e.message || String(e), { type: 'error', timeout: 9000 }); return; }
+    if (!rows.length) { Toast.show('File không có dữ liệu.', { type: 'warn' }); return; }
+    map = StmtImport.detect(rows);
+    const saved = (App.prefs.stmtMaps || {})[StmtImport.sig(rows, map)]; if (saved) map = Object.assign(map, saved);
+    drawMap(); rebuild();
+  };
+  const drawMap = () => {
+    const width = Math.max(...rows.slice(0, 60).map(r => r.length));
+    const head = map.header >= 0 ? rows[map.header] : [];
+    const colOpts = [{ value: '-1', label: '— không có —' }].concat(Array.from({ length: width }, (_, j) => ({ value: String(j), label: `Cột ${j + 1}${head[j] ? ': ' + head[j].slice(0, 30) : rows[0] && rows[0][j] ? ' (vd ' + String(rows[map.header + 1] ? rows[map.header + 1][j] : rows[0][j]).slice(0, 20) + ')' : ''}` })));
+    const sel = (k, label) => { const s = F.select('stmt_' + k, colOpts, String(map[k])); s.addEventListener('change', () => { map[k] = Number(s.value); rebuild(); }); return F.field(label, s); };
+    const hdrOpts = [{ value: '-1', label: 'Không có dòng tiêu đề' }].concat(rows.slice(0, 40).map((r, i) => ({ value: String(i), label: `Dòng ${i + 1}: ${r.filter(Boolean).join(' | ').slice(0, 60)}` })));
+    const hs = F.select('stmt_header', hdrOpts, String(map.header));
+    hs.addEventListener('change', () => { const v = Number(hs.value); if (v >= 0) { const d = StmtImport.detect([rows[v]]); map = Object.assign(d, { header: v }); } else map.header = -1; drawMap(); rebuild(); });
+    const ms = F.select('stmt_mode', [{ value: 'one', label: 'Một cột số tiền (số âm = chi)' }, { value: 'two', label: 'Hai cột: Ghi nợ (chi) / Ghi có (thu)' }], map.mode); ms.addEventListener('change', () => { map.mode = ms.value; drawMap(); rebuild(); });
+    mapBox.replaceChildren(h('div', { class: 'form-grid' }, F.field('Dòng tiêu đề', hs), sel('date', 'Cột ngày'), sel('desc', 'Cột nội dung'), F.field('Kiểu số tiền', ms),
+      ...(map.mode === 'two' ? [sel('debit', 'Cột ghi nợ (tiền ra)'), sel('credit', 'Cột ghi có (tiền vào)')] : [sel('amount', 'Cột số tiền')])));
+  };
+  const rebuild = () => {
+    if (!rows) return;
+    if (map.date < 0 || (map.mode === 'two' ? map.debit < 0 && map.credit < 0 : map.amount < 0)) { items = []; listBox.replaceChildren(C.callout('info', 'Chọn cột ngày và cột số tiền để xem trước.')); sumEl.textContent = ''; return; }
+    items = StmtImport.build(rows, map, App.state, target()); drawList();
+  };
+  const drawList = () => {
+    if (!items.length) { listBox.replaceChildren(C.callout('info', 'Không tìm thấy dòng giao dịch nào — kiểm tra lại cách ghép cột.')); updSum(); return; }
+    const tr = it => {
+      const cb = h('input', { type: 'checkbox', checked: it.sel, disabled: !!it.err, 'aria-label': 'Chọn dòng ' + it.row, onchange: e => { it.sel = e.target.checked; updSum(); } });
+      const cs = it.err ? null : F.select('stmt_cat_' + it.row, catOpts[it.type], it.categoryId);
+      if (cs) { cs.classList.add('stmt-cat'); cs.addEventListener('change', () => { it.categoryId = cs.value; it.src = 'user'; }); }
+      return h('tr', { class: it.err ? 'stmt-err' : it.dup ? 'stmt-dup' : '' },
+        h('td', {}, cb), h('td', { class: 'small nowrap' }, it.date ? DateUtil.toVN(it.date) : '—'),
+        h('td', { class: 'small stmt-desc', title: it.desc }, it.desc || h('span', { class: 'muted' }, '(trống)'), it.dup ? h('div', {}, C.badge('có thể đã có', 'amber')) : null, it.err ? h('div', { class: 'tiny neg', text: it.err }) : null),
+        h('td', { class: 'num small ' + (it.type === 'income' ? 'pos' : 'neg') }, it.amount ? (it.type === 'income' ? '+' : '−') + M(it.amount) : '—'),
+        h('td', {}, cs || ''));
+    };
+    const allCb = h('input', { type: 'checkbox', 'aria-label': 'Chọn tất cả', onchange: e => { for (const it of items) if (!it.err) it.sel = e.target.checked; drawList(); } });
+    listBox.replaceChildren(h('div', { class: 'table-wrap stmt-wrap' }, h('table', { class: 'table stmt-table' },
+      h('thead', {}, h('tr', {}, h('th', {}, allCb), h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', { class: 'num' }, 'Số tiền'), h('th', {}, 'Danh mục'))),
+      h('tbody', {}, items.map(tr)))));
+    updSum();
+  };
+  const updSum = () => {
+    const s = items.filter(i => i.sel && !i.err); const inc = Util.sum(s.filter(i => i.type === 'income'), i => i.amount), exp = Util.sum(s.filter(i => i.type === 'expense'), i => i.amount);
+    const dup = items.filter(i => i.dup).length, bad = items.filter(i => i.err).length, other = s.filter(i => i.src === 'other').length;
+    sumEl.replaceChildren(h('b', {}, `${s.length}/${items.length} dòng được chọn`), ` · thu ${M(inc)} · chi ${M(exp)}`,
+      dup ? h('span', { class: 'warn-text' }, ` · ${dup} dòng có vẻ đã ghi (bỏ chọn sẵn)`) : '', bad ? h('span', { class: 'muted' }, ` · ${bad} dòng lỗi bị bỏ qua`) : '',
+      other ? h('div', { class: 'tiny muted' }, `${other} dòng chưa đoán được danh mục (đang để "Khác") — sửa trực tiếp trong bảng.`) : '');
+    goBtn.disabled = !s.length; goBtn.textContent = s.length ? `Nhập ${s.length} giao dịch` : 'Nhập';
+  };
+  const go = async () => {
+    const s = items.filter(i => i.sel && !i.err); if (!s.length) return;
+    const tg = target(); const drafts = s.map(i => StmtImport.draft(i, tg));
+    const maps = Object.assign({}, App.prefs.stmtMaps || {}); const sg = StmtImport.sig(rows, map); if (sg) { maps[sg] = { header: map.header, date: map.date, desc: map.desc, mode: map.mode, amount: map.amount, debit: map.debit, credit: map.credit }; App.setPref('stmtMaps', maps); }
+    App.setPref('stmt', { target: tSel.value });
+    try {
+      await App.commit('Nhập sao kê', d => {
+        const ctx = Validation.ctx(d);
+        for (const t of drafts) { const e = Validation.transaction(t, d, { ctx }); if (Object.keys(e).length) throw new AppError(`Dòng ${DateUtil.toVN(t.date)} ${Money.format(t.amount)}: ${Validation.first(e)}`); d.transactions.push(t); }
+      }, { undoLabel: `Đã nhập ${drafts.length} giao dịch từ sao kê` });
+      m.close(); App.navigate('transactions');
+    } catch (e) { Toast.show(e.message || String(e), { type: 'error' }); }
+  };
+  tSel.addEventListener('change', rebuild);
+  file.addEventListener('change', () => { if (file.files && file.files[0]) { paste.value = ''; load(); } });
+  const goBtn = h('button', { class: 'btn btn-primary', type: 'button', disabled: true, onclick: go }, 'Nhập');
+  const body = h('div', { class: 'stmt' },
+    h('p', { class: 'small muted', text: 'Tải sao kê từ app/website ngân hàng dạng Excel (.xlsx) hoặc CSV. File chỉ được đọc trên máy này. Chuyển tiền giữa các tài khoản của chính bạn nên bỏ chọn rồi ghi bằng "Chuyển khoản" để không bị tính là thu/chi.' }),
+    h('div', { class: 'form-grid' }, F.field('Nhập vào tài khoản', tSel), F.field('File sao kê (.xlsx, .csv)', file)),
+    paste, h('div', { class: 'btn-group mt-8' }, C.btn('Đọc dữ liệu', load, { icon: 'upload' })),
+    h('div', { class: 'mt-12' }, mapBox), h('div', { class: 'mt-12' }, listBox), h('div', { class: 'mt-8' }, sumEl));
+  const m = Modal.open({ title: 'Nhập sao kê ngân hàng', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), goBtn] });
+};
+
 Pages.installCard = function () {
   const body = h('div', {});
   if (!PWA.web()) {
@@ -11286,6 +11390,215 @@ const PWA = {
   }
 };
 
+/* ==========================================================================
+   v1.29 — NHẬP SAO KÊ NGÂN HÀNG (CSV, Excel .xlsx hoặc dán bảng).
+   Hàm thuần ở đây; giao diện ở Pages.stmtImport. Mọi thứ xử lý trên máy, không gửi đi đâu.
+   - Tự tìm dòng tiêu đề & cột (Ngày / Nội dung / Số tiền hoặc Ghi nợ–Ghi có), nhớ cách ghép cột theo mẫu file.
+   - Gợi ý danh mục: (1) giao dịch cũ cùng nội dung, (2) từ khóa của Nhập nhanh, (3) "Khác".
+   - Đánh dấu dòng có thể trùng (cùng tài khoản, cùng số tiền, lệch ≤ 1 ngày) — mặc định bỏ chọn.
+   ========================================================================== */
+const StmtImport = {
+  KEYS: {
+    date: ['ngay giao dich', 'ngay gd', 'transaction date', 'ngay', 'date', 'thoi gian', 'time'],
+    desc: ['noi dung', 'dien giai', 'mo ta', 'chi tiet', 'description', 'details', 'remark', 'narrative', 'noi dung giao dich'],
+    debit: ['ghi no', 'so tien ghi no', 'no', 'debit', 'rut', 'tien ra', 'withdrawal', 'chi', 'so tien chi'],
+    credit: ['ghi co', 'so tien ghi co', 'co', 'credit', 'nop', 'tien vao', 'deposit', 'thu', 'so tien thu'],
+    amount: ['so tien', 'amount', 'so tien giao dich', 'gia tri', 'phat sinh']
+  },
+
+  /* ---------- Đọc file ---------- */
+  async readFile(file) {
+    const name = String(file.name || '').toLowerCase();
+    if (name.endsWith('.xls')) throw new AppError('File .xls (Excel đời cũ) chưa đọc được. Mở bằng Excel/Google Sheets rồi "Lưu thành" .xlsx hoặc .csv, hoặc bôi đen bảng → sao chép → dán vào ô bên dưới.');
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    if (name.endsWith('.xlsx') || (u8[0] === 0x50 && u8[1] === 0x4b)) return this.xlsx(u8);
+    return this.parseText(this.decode(u8));
+  },
+  decode(u8) {
+    let t = new TextDecoder('utf-8').decode(u8);
+    const bad = (t.match(/�/g) || []).length;
+    if (bad > 3) { try { t = new TextDecoder('windows-1258').decode(u8); } catch (e) {} }
+    return t.replace(/^﻿/, '');
+  },
+  /** CSV/TSV có ngoặc kép. Tự chọn dấu phân cách (tab, ;, ,) theo dòng đầu. */
+  parseText(text) {
+    text = String(text || '').replace(/\r\n?/g, '\n');
+    const sample = text.split('\n').slice(0, 30).join('\n');
+    const count = ch => (sample.match(new RegExp(ch === '\t' ? '\\t' : '\\' + ch, 'g')) || []).length;
+    const sep = ['\t', ';', ','].sort((a, b) => count(b) - count(a))[0];
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+      if (c === '"' && cell === '') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x !== ''));
+  },
+  /** Đọc sheet đầu tiên của .xlsx (zip + XML) bằng DecompressionStream có sẵn trong trình duyệt. */
+  async xlsx(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let eocd = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new AppError('File Excel bị hỏng hoặc không phải .xlsx.');
+    const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+    const dec = new TextDecoder();
+    for (let k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      const fname = dec.decode(u8.subarray(p + 46, p + 46 + nl)); files[fname] = { method, csize, off }; p += 46 + nl + xl + cl;
+    }
+    const read = async fname => {
+      const f = files[fname]; if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(start, start + f.csize);
+      if (f.method === 0) return dec.decode(data);
+      if (f.method !== 8 || typeof DecompressionStream === 'undefined') throw new AppError('Trình duyệt này chưa giải nén được file Excel — hãy lưu thành .csv.');
+      const s = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return await new Response(s).text();
+    };
+    const X = s => new DOMParser().parseFromString(s, 'application/xml');
+    const shared = []; const ss = await read('xl/sharedStrings.xml');
+    if (ss) for (const si of X(ss).getElementsByTagName('si')) shared.push([...si.getElementsByTagName('t')].map(t => t.textContent).join(''));
+    const sheetName = files['xl/worksheets/sheet1.xml'] ? 'xl/worksheets/sheet1.xml' : Object.keys(files).filter(f => /^xl\/worksheets\/[^/]+\.xml$/.test(f)).sort()[0];
+    if (!sheetName) throw new AppError('Không thấy trang tính nào trong file Excel.');
+    const doc = X(await read(sheetName)); const rows = [];
+    const col = ref => { let c = 0; for (const ch of String(ref).replace(/\d+/g, '')) c = c * 26 + (ch.charCodeAt(0) - 64); return c - 1; };
+    for (const r of doc.getElementsByTagName('row')) {
+      const out = [];
+      for (const c of r.getElementsByTagName('c')) {
+        const t = c.getAttribute('t'); const v = c.getElementsByTagName('v')[0]; let val = '';
+        if (t === 's') val = shared[Number(v && v.textContent)] || '';
+        else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+        else val = v ? v.textContent : '';
+        out[col(c.getAttribute('r') || '')] = val;
+      }
+      const arr = Array.from(out, x => (x == null ? '' : String(x).trim()));
+      if (arr.some(x => x !== '')) rows.push(arr);
+    }
+    return rows;
+  },
+
+  /* ---------- Hiểu dữ liệu ---------- */
+  /** "1.234.567" · "1,234,567" · "-50,000" · "(50.000)" · "50.000,00" · "1 234 567 VND" → số (đồng). */
+  num(s) {
+    if (typeof s === 'number') return s;
+    let t = String(s || '').replace(/\s|vnd|đ|d$/gi, '').trim(); if (!t) return null;
+    let neg = false; if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+    if (/^[+-]/.test(t)) { neg = t[0] === '-'; t = t.slice(1); }
+    if (/-$/.test(t)) { neg = true; t = t.slice(0, -1); }
+    if (!/^[\d.,]+$/.test(t)) return null;
+    const lastDot = t.lastIndexOf('.'), lastCom = t.lastIndexOf(',');
+    if (lastDot >= 0 && lastCom >= 0) { const dec = lastDot > lastCom ? '.' : ','; t = t.split(dec === '.' ? ',' : '.').join(''); t = t.replace(dec, '.'); }
+    else { const sep = lastDot >= 0 ? '.' : lastCom >= 0 ? ',' : ''; if (sep) { const parts = t.split(sep); if (parts.length > 2 || (parts[parts.length - 1].length === 3)) t = parts.join(''); else t = parts.join('.'); } }
+    const v = Number(t); if (!Number.isFinite(v)) return null;
+    return neg ? -v : v;
+  },
+  /** dd/mm/yyyy[ hh:mm] · dd-mm-yy · yyyy-mm-dd · số ngày kiểu Excel → 'YYYY-MM-DD' hoặc null. */
+  date(s) {
+    const t = String(s || '').trim(); if (!t) return null;
+    if (/^\d{5}(\.\d+)?$/.test(t)) { const n = Math.floor(Number(t)); if (n > 20000 && n < 80000) return new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 10); }
+    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(t);
+    if (m) return this.ymd(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/.exec(t);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return this.ymd(y, +m[2], +m[1]); }
+    return null;
+  },
+  ymd(y, mo, d) { if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null; const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return DateUtil.isISO(iso) ? iso : null; },
+  match(cell, key) { const n = Util.norm(cell).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); return this.KEYS[key].some(k => n === k || (k.length > 3 && n.startsWith(k + ' ')) || (k.length > 4 && n.includes(k))); },
+  /** Tìm dòng tiêu đề và cột. Trả { header, date, desc, mode: 'one'|'two', amount, debit, credit }. */
+  detect(rows) {
+    let best = null;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const r = rows[i]; const f = {};
+      r.forEach((c, j) => { if (!c) return; for (const k of ['date', 'desc', 'debit', 'credit', 'amount']) if (f[k] === undefined && this.match(c, k)) { f[k] = j; break; } });
+      const score = (f.date !== undefined) + (f.desc !== undefined) + ((f.debit !== undefined && f.credit !== undefined) || f.amount !== undefined ? 1 : 0);
+      if (score >= 2 && (!best || score > best.score)) best = { score, i, f };
+      if (score === 3) break;
+    }
+    const map = { header: -1, date: -1, desc: -1, mode: 'one', amount: -1, debit: -1, credit: -1 };
+    if (best) {
+      map.header = best.i; map.date = best.f.date ?? -1; map.desc = best.f.desc ?? -1;
+      if (best.f.debit !== undefined && best.f.credit !== undefined) { map.mode = 'two'; map.debit = best.f.debit; map.credit = best.f.credit; }
+      else map.amount = best.f.amount ?? -1;
+    } else {
+      // Không có tiêu đề: đoán theo nội dung 5 dòng đầu.
+      const r0 = rows.slice(0, 5); const w = Math.max(0, ...r0.map(r => r.length));
+      for (let j = 0; j < w; j++) {
+        const vals = r0.map(r => r[j] || '');
+        if (map.date < 0 && vals.filter(v => this.date(v)).length >= Math.ceil(r0.length / 2)) map.date = j;
+        else if (map.amount < 0 && vals.filter(v => this.num(v) !== null && v !== '').length >= Math.ceil(r0.length / 2)) map.amount = j;
+        else if (map.desc < 0 && vals.some(v => /[a-zA-Zà-ỹ]{3,}/.test(v))) map.desc = j;
+      }
+    }
+    return map;
+  },
+  sig(rows, map) { return map.header >= 0 ? Util.norm((rows[map.header] || []).join('|')).slice(0, 200) : ''; },
+
+  /* ---------- Gợi ý danh mục ---------- */
+  key(s) { return Util.norm(s).replace(/\d{4,}/g, ' ').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); },
+  learned(st) {
+    return memo(st, 'stmtLearn', () => {
+      const m = new Map();
+      for (const t of st.transactions) {
+        if ((t.type !== 'income' && t.type !== 'expense') || !t.categoryId) continue;
+        for (const src of [t.payee, t.note]) { const k = this.key(src); if (k.length < 3) continue; const kk = t.type + '|' + k; const o = m.get(kk) || new Map(); o.set(t.categoryId, (o.get(t.categoryId) || 0) + 1); m.set(kk, o); }
+      }
+      const out = new Map(); for (const [k, o] of m) out.set(k, [...o.entries()].sort((a, b) => b[1] - a[1])[0][0]); return out;
+    });
+  },
+  guessCat(st, type, desc) {
+    const cats = st.categories.filter(c => c.kind === type && c.active); const ok = id => cats.some(c => c.id === id);
+    const L = this.learned(st); const k = this.key(desc);
+    const hit = L.get(type + '|' + k); if (hit && ok(hit)) return { id: hit, src: 'learned' };
+    // Nội dung dài: thử các cụm từ đã học xuất hiện trong nội dung (ưu tiên cụm dài nhất).
+    let bestLen = 0, bestId = '';
+    if (k.length >= 3) for (const [kk, id] of L) { const [tp, w] = [kk.slice(0, kk.indexOf('|')), kk.slice(kk.indexOf('|') + 1)]; if (tp !== type || w.length < 4 || w.length <= bestLen) continue; if ((' ' + k + ' ').includes(' ' + w + ' ') && ok(id)) { bestLen = w.length; bestId = id; } }
+    if (bestId) return { id: bestId, src: 'learned' };
+    const c = QuickAdd.pickCat(st, type === 'income', Util.norm(desc));
+    return c ? { id: c.id, src: /_other$/.test(c.id) ? 'other' : 'keyword' } : { id: '', src: 'none' };
+  },
+
+  /* ---------- Dựng danh sách giao dịch ---------- */
+  /** target: { accountId } hoặc { debtId } (thẻ tín dụng: chỉ nhập khoản chi). */
+  build(rows, map, st, target) {
+    const out = []; const start = map.header >= 0 ? map.header + 1 : 0;
+    const ctx = Validation.ctx(st);
+    const pool = st.transactions.filter(t => (target.debtId ? t.debtId === target.debtId : (t.accountId === target.accountId || t.toAccountId === target.accountId)));
+    const used = new Set();
+    for (let i = start; i < rows.length; i++) {
+      const r = rows[i]; const rawDate = r[map.date] ?? ''; const desc = String(r[map.desc] ?? '').replace(/\s+/g, ' ').trim();
+      let amt = null;
+      if (map.mode === 'two') { const d = this.num(r[map.debit]), c = this.num(r[map.credit]); if (d) amt = -Math.abs(d); else if (c) amt = Math.abs(c); }
+      else amt = this.num(r[map.amount]);
+      const date = this.date(rawDate);
+      if (!date && !amt) continue; // dòng trống, dòng tổng cộng…
+      const it = { row: i + 1, date, desc, amount: amt === null ? null : Math.round(Math.abs(amt)), type: amt < 0 ? 'expense' : 'income', err: '', dup: false, sel: true };
+      if (!date) it.err = 'Không đọc được ngày "' + String(rawDate).slice(0, 20) + '"';
+      else if (!amt) it.err = 'Không có số tiền';
+      else if (target.debtId && it.type === 'income') it.err = 'Khoản ghi có trên thẻ (trả nợ/hoàn tiền) — ghi bằng "Trả nợ" nếu cần';
+      if (!it.err) {
+        const g = this.guessCat(st, it.type, desc); it.categoryId = g.id; it.src = g.src;
+        const dupT = pool.find(t => !used.has(t.id) && t.amount === it.amount && Math.abs(DateUtil.diffDays(t.date, date)) <= 1 && ((it.type === 'expense') === (t.type === 'expense' || t.type === 'debt_payment' || (t.type === 'transfer' && t.accountId === target.accountId) || (t.type === 'investment' && t.direction !== 'in'))));
+        if (dupT) { it.dup = true; it.sel = false; used.add(dupT.id); }
+        const draft = this.draft(it, target);
+        const e = Validation.transaction(draft, st, { ctx }); const first = Object.values(e)[0];
+        if (first && !/danh mục/i.test(first)) it.err = first;
+      }
+      if (it.err) it.sel = false;
+      out.push(it);
+    }
+    return out;
+  },
+  draft(it, target) {
+    const now = Util.nowISO(); const payee = it.desc.length > 80 ? it.desc.slice(0, 80).replace(/\s+\S*$/, '') + '…' : it.desc;
+    return Model.transaction({ id: Util.uid('txn'), type: it.type, date: it.date, amount: it.amount, accountId: target.debtId ? '' : target.accountId, debtId: target.debtId || '', categoryId: it.categoryId || '', payee, note: it.desc.length > 80 ? it.desc.slice(0, 500) : '', tags: ['sao-ke'], createdAt: now, updatedAt: now });
+  }
+};
+
 const ROUTES = {
   dashboard: { title: 'Tổng quan', icon: 'dashboard', period: true },
   transactions: { title: 'Giao dịch', icon: 'list' },
@@ -11677,7 +11990,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
