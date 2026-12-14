@@ -949,6 +949,7 @@ const TXN_TYPES = {
 const ACCOUNT_TYPES = { cash: 'Tiền mặt', bank: 'Ngân hàng', ewallet: 'Ví điện tử', savings: 'Tiền gửi tiết kiệm', investment: 'Tài khoản đầu tư', lend: 'Cho mượn / phải thu', other: 'Khác' };
 const ACCOUNT_ICONS = { cash: '💵', bank: '🏦', ewallet: '📱', savings: '🐖', investment: '📈', lend: '🤝', other: '💼' };
 const LIQUID_TYPES = ['cash', 'bank', 'ewallet', 'savings'];
+const DOC_KINDS = { vehicle_ins: '🛡️ Bảo hiểm xe', inspection: '🚗 Đăng kiểm', life_ins: '❤️ Bảo hiểm nhân thọ / sức khỏe', home_ins: '🏠 Bảo hiểm nhà', id: '🪪 Hộ chiếu / CCCD / visa', license: '🎫 Bằng lái', service: '🌐 Tên miền / dịch vụ / thuê bao', warranty: '🧾 Bảo hành', tax: '🏛️ Thuế / phí', other: '📌 Khác' };
 const ASSET_GROUPS = { realestate: 'Bất động sản', vehicle: 'Phương tiện', gold: 'Vàng', foreign: 'Ngoại tệ (USD…)', securities: 'Chứng khoán / đầu tư', other: 'Tài sản khác' };
 /** v1.12 — Sổ tiết kiệm: dự định khi đáo hạn, nhãn giao dịch, mức bảo hiểm tiền gửi, gợi ý tên ngân hàng. */
 const SAVINGS_ROLLOVER = { none: 'Tất toán — rút cả gốc và lãi', principal: 'Tái tục gốc — rút lãi', all: 'Tái tục cả gốc và lãi' };
@@ -1826,7 +1827,7 @@ const Defaults = {
   /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
   waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), tagBudgets: [], rule: { on: false, needs: 50, wants: 30, save: 20, map: {} }, updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), tagBudgets: [], docs: [], rule: { on: false, needs: 50, wants: 30, save: 20, map: {} }, updatedAt: '' };
   },
   state() {
     return {
@@ -2043,6 +2044,7 @@ const Model = {
     if (Util.isObj(r.rule)) { const q = r.rule; const pc = v => Number.isInteger(v) && v >= 0 && v <= 100; const map = {};
       if (Util.isObj(q.map)) for (const [k, v] of Object.entries(q.map).slice(0, 300)) if ((v === 'needs' || v === 'wants') && k.length <= 80) map[k] = v;
       out.rule = pc(q.needs) && pc(q.wants) && pc(q.save) && q.needs + q.wants + q.save === 100 ? { on: q.on === true, needs: q.needs, wants: q.wants, save: q.save, map } : { ...out.rule, on: q.on === true, map }; }
+    if (Array.isArray(r.docs)) { const ids = new Set(); out.docs = r.docs.filter(x => Util.isObj(x) && DateUtil.isISO(x.due) && DOC_KINDS[x.kind]).map(x => ({ id: this.s(x.id, 80), name: this.s(x.name, 80), kind: x.kind, due: x.due, repeat: [0, 1, 3, 6, 12, 24, 36, 60, 120].includes(x.repeat) ? x.repeat : 0, amount: Number.isSafeInteger(x.amount) && x.amount > 0 && x.amount <= MAX_AMOUNT ? x.amount : null, note: this.s(x.note, 200) })).filter(x => x.id && x.name && !ids.has(x.id) && ids.add(x.id)).slice(0, 200); }
     if (Util.isObj(r.vietqr) && /^\d{6}$/.test(r.vietqr.bin) && /^[0-9A-Za-z]{4,19}$/.test(r.vietqr.acct)) out.vietqr = { bin: r.vietqr.bin, acct: r.vietqr.acct, name: this.s(r.vietqr.name, 50) };
     out.updatedAt = this.ts(r.updatedAt);
     return out;
@@ -7282,6 +7284,7 @@ Pages.dashboard = function (view) {
   const due = Recurring.due(st);
   if (due.length) view.append(h('div', { class: 'banner warn' }, Icon('repeat'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${due.length} giao dịch định kỳ đến hạn chờ xác nhận` }), h('div', { class: 'small', text: due.slice(0, 3).map(d => `${DateUtil.shortVN(d.date)} · ${d.rule.name}`).join(' — ') + (due.length > 3 ? '…' : '') })), h('a', { class: 'btn btn-sm', href: '#/recurring' }, 'Xem & xác nhận')));
 
+  const dcs = Docs.soon(st, today, 30); if (dcs.length) view.append(h('div', { class: 'mb-12' }, C.callout(dcs.some(x => x.days <= 7) ? 'alert' : 'clock', h('span', {}, dcs.slice(0, 3).map(x => `${x.d.name} ${x.days < 0 ? `quá hạn ${-x.days} ngày` : x.days === 0 ? 'hết hạn hôm nay' : `còn ${x.days} ngày`}${x.d.amount ? ` (≈${Money.compact(x.d.amount)})` : ''}`).join(' · ') + (dcs.length > 3 ? ` · +${dcs.length - 3} mục` : '') + '. ', h('a', { href: '#/assets' }, 'Xem giấy tờ →')))));
   const ccd = CardCycle.dueSoon(st, today, 7); if (ccd.length) view.append(h('div', { class: 'mb-12' }, C.callout(ccd.some(x => x.daysLeft <= 3) ? 'alert' : 'clock', h('span', {}, ccd.map(x => `${CardCycle.label(x.d)}: còn ${Money.format(x.remaining)} — ${x.daysLeft < 0 ? `quá hạn ${-x.daysLeft} ngày` : x.daysLeft === 0 ? 'hạn hôm nay' : `hạn ${DateUtil.toVN(x.due)} (${x.daysLeft} ngày)`}`).join(' · ') + '. ', h('a', { href: '#/assets' }, 'Trả sao kê →')))));
   const dc = Pages.debtCard(st); if (dc) view.append(dc);
   const fr = Pages.freshness ? Pages.freshness(st) : null; if (fr) view.append(fr);
@@ -8818,6 +8821,7 @@ Pages.assets = function (view) {
   view.append(h('div', { style: { height: '16px' } }), C.card('Nợ phải trả', debtBody, { sub: 'Trả nợ: phần gốc làm giảm dư nợ (không là chi tiêu), phần lãi được ghi vào chi tiêu "Trả lãi vay" và cộng vào cột Lãi của khoản nợ.', actions: settledToggle && debtRows.length ? [settledToggle] : undefined }));
   const ccc = Pages.cardCycleCard(st); if (ccc) view.append(h('div', { style: { height: '16px' } }), ccc);
   const unl = Pages.unlinkedInterestCard(st); if (unl) view.append(h('div', { style: { height: '16px' } }), unl);
+  view.append(h('div', { style: { height: '16px' } }), Pages.docsCard(st));
   const ch = chartBox(220); const nwMode = Pages.nwMode(); const pts = Snapshots.group(st.snapshots, nwMode).slice(nwMode === 'month' ? -36 : -104);
   view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu · tự chụp 2 tuần/lần`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
   lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: pts.map(x => x.label), xs: Pages.nwXs(pts), tipLabels: pts.map(x => x.tip), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: pts.map(x => x.snap.netWorth) }], emptyText: nwMode === 'month' ? 'Cần ít nhất 2 tháng có bản chụp — thử xem theo tuần.' : 'Cần ít nhất 2 tuần có bản chụp để vẽ biểu đồ.' })));
@@ -11236,6 +11240,56 @@ Pages.stmtImport = function (opt = {}) {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
+const Docs = {
+  REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
+  list(st, today = DateUtil.today()) { return (st.settings.docs || []).map(d => ({ d, days: DateUtil.diffDays(today, d.due) })).sort((a, b) => a.days - b.days); },
+  soon(st, today = DateUtil.today(), within = 30) { return this.list(st, today).filter(x => x.days <= within); },
+  open(doc = null) {
+    const st = App.state; const form = h('form', { novalidate: true, id: 'doc-form' }); const fe = F.formError();
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Tên', F.input('name', doc ? doc.name : '', { maxlength: 80, autofocus: true, placeholder: 'VD: Bảo hiểm TNDS xe máy, Đăng kiểm Vios' }), { required: true, name: 'name' }),
+      F.field('Loại', F.select('kind', Object.entries(DOC_KINDS).map(([v, l]) => ({ value: v, label: l })), doc ? doc.kind : 'vehicle_ins'), { name: 'kind' }),
+      F.field('Ngày hết hạn / đến hạn', F.date('due', doc ? doc.due : ''), { required: true, name: 'due' }),
+      F.field('Lặp lại', F.select('repeat', this.REPEAT.map(([v, l]) => ({ value: String(v), label: l })), String(doc ? doc.repeat : 12)), { name: 'repeat', hint: 'Bấm "Đã gia hạn" sẽ tự dời sang kỳ sau.' }),
+      F.field('Chi phí dự kiến', F.money('amount', doc ? doc.amount : null, { placeholder: 'Không bắt buộc' }), { name: 'amount' }),
+      F.field('Ghi chú', F.input('note', doc ? doc.note : '', { maxlength: 200, placeholder: 'VD: số hợp đồng, nơi mua' }), { name: 'note' })), fe);
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const errs = {};
+      const name = F.val(form, 'name').trim(); if (!name) errs.name = 'Nhập tên.';
+      const due = F.dateVal(form, 'due'); if (!due) errs.due = 'Ngày không hợp lệ.';
+      const am = F.moneyVal(form, 'amount', { allowEmpty: true }); if (!am.ok) errs.amount = am.error;
+      if (Object.keys(errs).length) return F.showErrors(form, errs);
+      const rec = { id: doc ? doc.id : Util.uid('doc'), name, kind: F.val(form, 'kind'), due, repeat: Number(F.val(form, 'repeat')), amount: am.value || null, note: F.val(form, 'note').trim() };
+      try { await App.commit(doc ? 'Sửa giấy tờ' : 'Thêm giấy tờ', d => { const arr = (d.settings.docs || []).filter(x => x.id !== rec.id); arr.push(rec); d.settings.docs = arr; }); Toast.show('Đã lưu', { type: 'success' }); m.close(); }
+      catch (er) { fe.textContent = er.message; }
+    });
+    const foot = [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'doc-form' }, 'Lưu')];
+    if (doc) foot.unshift(h('button', { class: 'btn btn-ghost danger', type: 'button', style: { marginRight: 'auto' }, onclick: async () => { if (!(await Modal.confirm({ title: 'Xóa mục này?', message: doc.name, confirmText: 'Xóa', danger: true }))) return; await App.commit('Xóa giấy tờ', d => { d.settings.docs = (d.settings.docs || []).filter(x => x.id !== doc.id); }, { undoLabel: 'Đã xóa ' + doc.name }); m.close(); } }, 'Xóa'));
+    m = Modal.open({ title: doc ? 'Sửa giấy tờ / hạn' : 'Thêm giấy tờ / hạn định kỳ', body: form, footer: foot });
+  },
+  /** Gia hạn: dời ngày theo chu kỳ (từ ngày hết hạn cũ), tùy chọn ghi khoản chi. */
+  async renew(doc) {
+    if (!doc.repeat) return this.open(doc);
+    const next = DateUtil.addMonths(doc.due, doc.repeat, Number(doc.due.slice(8)));
+    await App.commit('Gia hạn ' + doc.name, d => { const x = (d.settings.docs || []).find(y => y.id === doc.id); if (x) x.due = next; }, { undoLabel: `Đã gia hạn ${doc.name} đến ${DateUtil.toVN(next)}` });
+    if (doc.amount && await Modal.confirm({ title: 'Ghi khoản chi gia hạn?', message: `Ghi ${Money.format(doc.amount)} cho "${doc.name}" vào sổ chi tiêu hôm nay?`, confirmText: 'Ghi khoản chi' })) Forms.openTxn({ preset: { type: 'expense', amount: doc.amount, payee: doc.name, categoryId: doc.kind === 'vehicle_ins' || doc.kind === 'inspection' ? 'cat_exp_transport' : doc.kind === 'life_ins' ? 'cat_exp_health' : doc.kind === 'service' ? 'cat_exp_services' : '' } });
+  }
+};
+Pages.docsCard = function (st) {
+  const L = Docs.list(st); const acts = [C.btn('Thêm', () => Docs.open(), { cls: 'btn-sm btn-primary', icon: 'plus' })];
+  if (!L.length) return C.card('Giấy tờ & hạn định kỳ', h('p', { class: 'small muted', text: 'Bảo hiểm xe, đăng kiểm, bảo hiểm nhân thọ, hộ chiếu, gia hạn tên miền, bảo hành đồ điện tử… FinPilot nhắc trước 30 ngày và 7 ngày, kèm chi phí dự kiến để anh chuẩn bị tiền.' }), { actions: acts });
+  const tone = x => x.days < 0 ? 'red' : x.days <= 7 ? 'red' : x.days <= 30 ? 'amber' : '';
+  const label = x => x.days < 0 ? `Quá hạn ${-x.days} ngày` : x.days === 0 ? 'Hôm nay' : x.days <= 60 ? `Còn ${x.days} ngày` : `Còn ${Math.round(x.days / 30)} tháng`;
+  const rows = L.map(x => h('div', { class: 'lend-row' },
+    h('div', { class: 'txn-ico', text: DOC_KINDS[x.d.kind].split(' ')[0] }),
+    h('div', { class: 'lend-main' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, `${DOC_KINDS[x.d.kind].replace(/^\S+\s/, '')} · hết hạn ${DateUtil.toVN(x.d.due)}${x.d.repeat ? ' · ' + Docs.REPEAT.find(r => r[0] === x.d.repeat)[1].toLowerCase() : ''}${x.d.note ? ' · ' + x.d.note : ''}`)),
+    h('div', { style: { textAlign: 'right' } }, C.badge(label(x), tone(x)), x.d.amount ? h('div', { class: 'tiny muted' }, '≈ ' + Money.compact(x.d.amount)) : null),
+    h('div', { class: 'cc-act' }, x.days <= 60 ? C.btn(x.d.repeat ? 'Đã gia hạn' : 'Cập nhật', () => Docs.renew(x.d), { cls: 'btn-sm' }) : null, C.iconBtn('edit', 'Sửa', () => Docs.open(x.d)))));
+  const soonAmt = Util.sum(L.filter(x => x.days >= 0 && x.days <= 90 && x.d.amount), x => x.d.amount);
+  return C.card('Giấy tờ & hạn định kỳ', h('div', { class: 'lend-list' }, rows), { sub: `${L.length} mục${soonAmt ? ` · cần chuẩn bị ≈ ${Money.format(soonAmt)} trong 90 ngày tới` : ''}`, actions: acts });
+};
 /** v1.31 — Bộ tạo mã QR (byte mode, mức sửa lỗi M, phiên bản 1–40) viết riêng để chạy offline. */
 const QR = {
   ECC: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
@@ -11706,10 +11760,10 @@ Pages.cardCycleCard = function (st) {
   return C.card('Kỳ sao kê thẻ tín dụng', h('div', { class: 'cc-list' }, rows), { sub: 'Trả đủ "dư nợ sao kê" trước ngày hạn thì không mất lãi; khoản chi sau ngày chốt sang kỳ sau. Số dư tính từ giao dịch đã ghi — đối chiếu lại với sao kê ngân hàng.' });
 };
 const Notify = {
-  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', lend: 'Có người nợ anh quá 14 ngày chưa trả', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
+  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', lend: 'Có người nợ anh quá 14 ngày chưa trả', docs: 'Giấy tờ / bảo hiểm / đăng kiểm sắp hết hạn (trước 30 và 7 ngày)', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
   supported() { return typeof window !== 'undefined' && 'Notification' in window; },
   perm() { return this.supported() ? Notification.permission : 'unsupported'; },
-  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, lend: true, log: true, hour: 20 }, App.prefs.notify || {}); },
+  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, lend: true, docs: true, log: true, hour: 20 }, App.prefs.notify || {}); },
   active() { return this.cfg().on && this.perm() === 'granted'; },
   /** Danh sách việc cần nhắc tại thời điểm `now` — hàm thuần, chỉ đọc state. */
   items(st, today = DateUtil.today(), hour = new Date().getHours(), c = this.cfg()) {
@@ -11735,6 +11789,7 @@ const Notify = {
         out.push({ key: `bud:${mk}:${id}:${lvl}`, title: lvl === 'over' ? `Vượt ngân sách: ${name}` : `Sắp chạm hạn mức: ${name}`, body: `Đã chi ${M(r.spent)} / ${M(r.limit)} (${Number.isFinite(r.pct) ? Math.round(r.pct) : '>100'}%) trong ${DateUtil.monthLabel(mk).toLowerCase()}.`, route: 'budgets' });
       }
     }
+    if (c.docs) for (const x of Docs.soon(st, today, 30)) { const lv = x.days < 0 ? 'late' : x.days <= 7 ? '7' : '30'; out.push({ key: `doc:${x.d.id}:${x.d.due}:${lv}`, title: x.days < 0 ? `${x.d.name} đã quá hạn` : `${x.d.name} hết hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Ngày ${DateUtil.toVN(x.d.due)}${x.d.amount ? ` · chuẩn bị ≈ ${M(x.d.amount)}` : ''}.`, route: 'assets' }); }
     if (c.lend) for (const p of Lend.people(st, today)) if (p.owed > 0 && p.days >= 14) out.push({ key: `lend:${p.a.id}:${p.since}:${Math.floor(p.days / 14)}`, title: `${p.a.name} còn nợ ${M(p.owed)}`, body: `Đã ${p.days} ngày (từ ${DateUtil.toVN(p.since)}). Mở FinPilot để chép tin nhắn nhắc khéo.`, route: 'accounts' });
     if (c.log && hour >= c.hour && st.accounts.length && !st.transactions.some(t => t.date === today && (t.type === 'expense' || t.type === 'income'))) out.push({ key: `log:${today}`, title: 'Hôm nay chưa ghi khoản chi nào', body: 'Ghi nhanh trong 10 giây để số liệu cuối tháng chính xác.', route: 'transactions', quick: true });
     return out;
@@ -13363,7 +13418,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
