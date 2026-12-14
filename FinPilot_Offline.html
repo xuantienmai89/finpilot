@@ -881,6 +881,7 @@ const SYMBOL_RE = /^[A-Z0-9]{2,10}$/;
 /** Ngân sách tổng: hạn mức cho TẤT CẢ chi tiêu trong tháng (mọi danh mục). */
 const BUDGET_ALL = '__all__';
 const BUDGET_ALL_LABEL = 'Tất cả chi tiêu';
+const BUDGET_CARRY_MODES = { '': 'Theo cài đặt chung', off: 'Không chuyển sang tháng sau', fund: 'Dồn tích như một quỹ (không giới hạn trần)' }; // v1.29 — chế độ chuyển dư/vượt riêng cho từng ngân sách
 const BUDGET_CARRY_CAP = 1.5; // hạn mức sau khi cộng phần dư tháng trước không vượt quá 1,5 lần hạn mức gốc
 /** Danh mục gợi ý loại khỏi ngân sách tổng khi tạo mới (chi phí nhà ở thường cố định, theo dõi riêng). */
 const BUDGET_ALL_DEFAULT_EXCLUDE = ['cat_exp_housing'];
@@ -1701,7 +1702,7 @@ const Model = {
   },
   /** Danh mục loại khỏi ngân sách tổng: chuỗi id, không trùng, tối đa 50; chỉ có nghĩa với ngân sách tổng. */
   excludeList(v) { return Array.isArray(v) ? Array.from(new Set(v.filter(x => typeof x === 'string' && x && x !== BUDGET_ALL).map(x => this.s(x, 80)))).slice(0, 50) : []; },
-  budget(r) { r = Util.isObj(r) ? r : {}; const cid = this.s(r.categoryId, 80); return { id: this.s(r.id, 120), month: r.month, categoryId: cid, limit: r.limit, exclude: cid === BUDGET_ALL ? this.excludeList(r.exclude) : [], updatedAt: this.ts(r.updatedAt) }; },
+  budget(r) { r = Util.isObj(r) ? r : {}; const cid = this.s(r.categoryId, 80); return { id: this.s(r.id, 120), month: r.month, categoryId: cid, limit: r.limit, exclude: cid === BUDGET_ALL ? this.excludeList(r.exclude) : [], ...(r.carry === 'off' || r.carry === 'fund' ? { carry: r.carry } : {}), updatedAt: this.ts(r.updatedAt) }; },
   asset(r) {
     r = Util.isObj(r) ? r : {};
     const hist = Array.isArray(r.history) ? r.history.filter(Util.isObj).map(x => ({ date: x.date, value: x.value, note: this.s(x.note, 200) })) : [];
@@ -2395,9 +2396,12 @@ const Budget = {
   // > 0 = phần chi VƯỢT → trừ vào hạn mức; < 0 = phần DƯ chưa tiêu → cộng thêm vào hạn mức.
   // Tính theo hạn mức THỰC của tháng trước (đã điều chỉnh kỳ trước nữa) nên vượt/dư sẽ dồn tiếp qua các tháng.
   // Hạn mức sau điều chỉnh nằm trong [0, BUDGET_CARRY_CAP × hạn mức gốc] — phần dư vượt trần không được cộng.
-  adjLimit(base, carry) { return Math.min(Math.max(0, base - carry), Math.round(base * BUDGET_CARRY_CAP)); },
+  // v1.29 — chế độ 'fund' (quỹ dồn tích): phần dư cộng dồn không trần — hợp với khoản chi không đều tháng (quần áo, quà, sửa xe).
+  adjLimit(base, carry, mode = '') { const v = Math.max(0, base - carry); return mode === 'fund' ? v : Math.min(v, Math.round(base * BUDGET_CARRY_CAP)); },
+  mode(st, month, categoryId) { const b = st.budgets.find(x => x.month === month && x.categoryId === categoryId); return (b && b.carry) || ''; },
   carry(st, month, categoryId) {
-    if (st.settings.budgetCarryOver === false) return 0;
+    const mode = this.mode(st, month, categoryId);
+    if (mode === 'off' || (mode === '' && st.settings.budgetCarryOver === false)) return 0;
     const pm = DateUtil.addMonthKey(month, -1);
     if (!st.budgets.some(b => b.month === pm && b.categoryId === categoryId)) return 0;
     const pu = this.usage(st, pm);
@@ -2414,7 +2418,7 @@ const Budget = {
       const allB = st.budgets.find(b => b.month === month && b.categoryId === BUDGET_ALL) || null;
       const rows = st.budgets.filter(b => b.month === month && b.categoryId !== BUDGET_ALL).map(b => {
         const s = (rolled.get(b.categoryId) || { amount: 0 }).amount;
-        const carry = this.carry(st, month, b.categoryId); const lim = this.adjLimit(b.limit, carry);
+        const carry = this.carry(st, month, b.categoryId); const lim = this.adjLimit(b.limit, carry, b.carry);
         const pct = lim > 0 ? s / lim * 100 : carry > 0 ? (s > 0 ? Infinity : 100) : null;
         return { budget: b, cat: cats.get(b.categoryId), limit: lim, baseLimit: b.limit, carry, spent: s, remaining: lim - s, pct, status: this.status(pct) };
       }).sort((a, b) => (b.pct || 0) - (a.pct || 0));
@@ -2433,7 +2437,7 @@ const Budget = {
       const mk = (lim, s) => { const p = lim > 0 ? s / lim * 100 : lim === 0 && s > 0 ? Infinity : null; return { limit: lim, spent: s, remaining: lim - s, pct: p, status: this.status(p) }; };
       const exNames = Array.from(exNamed).map(id => cats.get(id).name);
       const allCarry = allB ? this.carry(st, month, BUDGET_ALL) : 0;
-      const all = allB ? { budget: allB, ...mk(this.adjLimit(allB.limit, allCarry), totalSpent), baseLimit: allB.limit, carry: allCarry, exclude: Array.from(ex), excludeNames: exNames, excludedSpent, label: this.allLabel(exNames), short: exNames.length ? `tổng, trừ ${exNames.join(', ')}` : 'tất cả chi tiêu' } : null;
+      const all = allB ? { budget: allB, ...mk(this.adjLimit(allB.limit, allCarry, allB.carry), totalSpent), baseLimit: allB.limit, carry: allCarry, exclude: Array.from(ex), excludeNames: exNames, excludedSpent, label: this.allLabel(exNames), short: exNames.length ? `tổng, trừ ${exNames.join(', ')}` : 'tất cả chi tiêu' } : null;
       // Hạn mức riêng của các danh mục nằm TRONG phạm vi ngân sách tổng (để so sánh với hạn mức tổng).
       const inScopeLimit = Util.sum(top.filter(r => !ex.has(r.budget.categoryId)), r => r.limit);
       const catPart = rows.length ? mk(limit, used) : null;
@@ -6687,6 +6691,7 @@ const Forms = {
       F.field('Danh mục chi tiêu', F.select('categoryId', opts, budget ? budget.categoryId : (presetCat && opts.some(o => o.value === presetCat) ? presetCat : opts[0].value), { disabled: editing }), { required: true, name: 'categoryId' }),
       F.field('Hạn mức', F.money('limit', budget ? budget.limit : null, { autofocus: true }), { required: true, name: 'limit', full: true, hint: 'Chọn "Ngân sách tổng" để đặt một hạn mức cho tổng chi cả tháng (có thể trừ vài danh mục bên dưới). Dùng được cùng lúc với hạn mức từng danh mục.' }),
       exBox,
+      F.field('Phần dư / vượt của tháng trước', F.select('carry', Object.entries(BUDGET_CARRY_MODES).map(([value, label]) => ({ value, label: value ? label : `${label} (${st.settings.budgetCarryOver === false ? 'đang tắt' : 'trần 1,5 lần'})` })), budget ? budget.carry || '' : ((st.budgets.find(b => b.month === DateUtil.addMonthKey(month, -1) && b.categoryId === (presetCat || '')) || {}).carry || '')), { name: 'carry', full: true, hint: '"Dồn tích": tháng nào chưa tiêu hết thì phần dư cộng dồn sang các tháng sau, không giới hạn — hợp với khoản chi không đều như quần áo, quà tặng, sửa xe. Chi vượt vẫn bị trừ vào tháng sau.' }),
       h('div', { class: 'field full small muted', text: `Tháng này đã chi ${Money.format(bu0.rawTotal)} (tất cả danh mục)${bu0.rows.length ? ` · hạn mức các danh mục riêng: ${Money.format(bu0.limit)}` : ''}.` })), fe);
     const syncEx = () => { exBox.hidden = (editing ? budget.categoryId : F.val(form, 'categoryId')) !== BUDGET_ALL; };
     form.elements.categoryId.addEventListener('change', syncEx); syncEx();
@@ -6695,7 +6700,7 @@ const Forms = {
       e.preventDefault(); F.clearErrors(form);
       const l = F.moneyVal(form, 'limit'); const catId = editing ? budget.categoryId : F.val(form, 'categoryId');
       const exclude = catId === BUDGET_ALL ? exCats.filter(c => form.elements['ex_' + c.id] && form.elements['ex_' + c.id].checked).map(c => c.id) : [];
-      const rec = Model.budget({ id: editing ? budget.id : Budget.id(month, catId), month, categoryId: catId, limit: l.ok ? l.value : NaN, exclude });
+      const rec = Model.budget({ id: editing ? budget.id : Budget.id(month, catId), month, categoryId: catId, limit: l.ok ? l.value : NaN, exclude, carry: F.val(form, 'carry') });
       const errs = { ...Validation.budget(rec, App.state), ...(l.ok ? {} : { limit: l.error }) };
       if (Object.keys(errs).length) return F.showErrors(form, errs);
       try { await App.commit('Lưu ngân sách', d => { const i = d.budgets.findIndex(x => x.id === rec.id); if (i >= 0) d.budgets[i] = rec; else d.budgets.push(rec); }); Toast.show('Đã lưu ngân sách', { type: 'success' }); m.close(); }
@@ -7677,7 +7682,7 @@ Pages.budgets = function (view) {
   const st = App.state; const month = App.ui.budgetMonth || DateUtil.monthKey(DateUtil.today()); App.ui.budgetMonth = month;
   const bu = Budget.usage(st, month);
   const nav = h('div', { class: 'month-nav' }, C.iconBtn('left', 'Tháng trước', () => { App.ui.budgetMonth = DateUtil.addMonthKey(month, -1); App.render(); }), h('span', { class: 'ml', text: DateUtil.monthLabel(month) }), C.iconBtn('right', 'Tháng sau', () => { App.ui.budgetMonth = DateUtil.addMonthKey(month, 1); App.render(); }), month !== DateUtil.monthKey(DateUtil.today()) ? C.btn('Tháng này', () => { App.ui.budgetMonth = null; App.render(); }, { cls: 'btn-sm btn-ghost' }) : null);
-  view.append(C.pageHead('Ngân sách & kiểm soát chi tiêu', 'Hạn mức theo tháng và danh mục. Số đã chi lấy từ giao dịch chi tiêu thực tế (gồm phần lãi khi trả nợ), không gồm chuyển tiền nội bộ. ' + (st.settings.budgetCarryOver === false ? 'Ngân sách tháng nào chỉ áp dụng cho tháng đó.' : 'Hạn mức tháng trước bị vượt sẽ trừ vào tháng sau, còn dư sẽ cộng thêm cho tháng sau (tối đa 1,5 lần hạn mức gốc; cùng danh mục / ngân sách tổng).'), [
+  view.append(C.pageHead('Ngân sách & kiểm soát chi tiêu', 'Hạn mức theo tháng và danh mục. Số đã chi lấy từ giao dịch chi tiêu thực tế (gồm phần lãi khi trả nợ), không gồm chuyển tiền nội bộ. ' + (st.settings.budgetCarryOver === false ? 'Ngân sách tháng nào chỉ áp dụng cho tháng đó.' : 'Hạn mức tháng trước bị vượt sẽ trừ vào tháng sau, còn dư sẽ cộng thêm cho tháng sau (tối đa 1,5 lần hạn mức gốc; cùng danh mục / ngân sách tổng).') + ' Từng ngân sách có thể đặt riêng: không chuyển, hoặc dồn tích như một quỹ (bấm Sửa).', [
     C.btn('Sao chép tháng trước', () => Pages.copyBudgets(month, 'prev'), { icon: 'copy' }),
     st.settings.defaultBudgets.length ? C.btn('Áp dụng mặc định', () => Pages.copyBudgets(month, 'default'), { icon: 'repeat' }) : null,
     C.btn('Thêm ngân sách', () => Forms.openBudget(month), { icon: 'plus', cls: 'btn-primary' })]));
@@ -7709,8 +7714,8 @@ Pages.budgets = function (view) {
     const table = h('table', { class: 'table responsive' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Danh mục'), h('th', { class: 'num' }, 'Hạn mức'), h('th', { class: 'num' }, 'Đã chi'), h('th', { class: 'num' }, 'Còn lại'), h('th', { style: { width: '22%' } }, 'Tỷ lệ sử dụng'), h('th', {}, 'Trạng thái'), h('th', {}, ''))),
       h('tbody', {}, bu.rows.map(r => { const s = Budget.STATUS[r.status]; return h('tr', {},
-        h('td', { class: 'td-main' }, C.catChip(r.cat), bu.all && bu.excluded.has(r.budget.categoryId) ? h('div', {}, C.badge('không tính vào tổng', 'blue')) : null),
-        h('td', { class: 'num', dataset: { label: 'Hạn mức' } }, C.money(r.limit), r.carry ? h('div', { class: 'tiny muted', title: 'Hạn mức gốc điều chỉnh theo phần vượt (trừ) / dư (cộng) của tháng trước; tối đa 1,5 lần hạn mức gốc' }, `${Money.compact(r.baseLimit)} ${r.carry > 0 ? '−' : '+'} ${Money.compact(Math.abs(r.limit - r.baseLimit))} ${r.carry > 0 ? 'vượt' : 'dư'} T.trước${r.carry < 0 && r.limit - r.baseLimit < -r.carry ? ' (trần)' : ''}`) : null),
+        h('td', { class: 'td-main' }, C.catChip(r.cat), bu.all && bu.excluded.has(r.budget.categoryId) ? h('div', {}, C.badge('không tính vào tổng', 'blue')) : null, r.budget.carry === 'fund' ? h('div', {}, C.badge('quỹ dồn tích', 'green')) : r.budget.carry === 'off' ? h('div', { class: 'tiny muted', text: 'không chuyển dư' }) : null),
+        h('td', { class: 'num', dataset: { label: 'Hạn mức' } }, C.money(r.limit), r.carry ? h('div', { class: 'tiny muted', title: r.budget.carry === 'fund' ? 'Quỹ dồn tích: hạn mức gốc + toàn bộ phần dư các tháng trước (vượt thì trừ)' : 'Hạn mức gốc điều chỉnh theo phần vượt (trừ) / dư (cộng) của tháng trước; tối đa 1,5 lần hạn mức gốc' }, `${Money.compact(r.baseLimit)} ${r.carry > 0 ? '−' : '+'} ${Money.compact(Math.abs(r.limit - r.baseLimit))} ${r.carry > 0 ? 'vượt' : 'dư'} T.trước${r.carry < 0 && r.limit - r.baseLimit < -r.carry ? ' (trần)' : ''}`) : null),
         h('td', { class: 'num', dataset: { label: 'Đã chi' } }, C.money(r.spent)),
         h('td', { class: 'num', dataset: { label: 'Còn lại' } }, C.money(r.remaining, { tone: r.remaining < 0 ? 'neg' : '' })),
         h('td', { dataset: { label: 'Sử dụng' } }, h('div', { class: 'flex', style: { minWidth: '140px' } }, h('div', { class: 'grow' }, C.progress(r.pct, s.tone)), h('span', { class: 'small num', style: { width: '44px', textAlign: 'right' } }, Util.fmtPct(r.pct, 0)))),
@@ -7725,13 +7730,13 @@ Pages.budgets = function (view) {
 };
 Pages.copyBudgets = async function (month, source) {
   const st = App.state;
-  const src = source === 'prev' ? st.budgets.filter(b => b.month === DateUtil.addMonthKey(month, -1)).map(b => ({ categoryId: b.categoryId, limit: b.limit, exclude: b.exclude })) : st.settings.defaultBudgets;
+  const src = source === 'prev' ? st.budgets.filter(b => b.month === DateUtil.addMonthKey(month, -1)).map(b => ({ categoryId: b.categoryId, limit: b.limit, exclude: b.exclude, carry: b.carry })) : st.settings.defaultBudgets;
   if (!src.length) return Toast.show(source === 'prev' ? 'Tháng trước chưa có ngân sách.' : 'Chưa thiết lập ngân sách mặc định.', { type: 'warn' });
   const exists = new Set(st.budgets.filter(b => b.month === month).map(b => b.categoryId));
   const cats = Util.byId(st.categories);
   const add = src.filter(b => !exists.has(b.categoryId) && (b.categoryId === BUDGET_ALL || (cats.get(b.categoryId) && cats.get(b.categoryId).active && cats.get(b.categoryId).kind === 'expense')));
   if (!add.length) return Toast.show('Các danh mục đã có ngân sách trong tháng này — không có gì để thêm.', { type: 'info' });
-  try { await App.commit('Sao chép ngân sách', d => { for (const b of add) d.budgets.push(Model.budget({ id: Budget.id(month, b.categoryId), month, categoryId: b.categoryId, limit: b.limit, exclude: b.exclude || [], updatedAt: '' })); }, { undoLabel: 'Đã sao chép ngân sách' }); Toast.show(`Đã thêm ${add.length} ngân sách (bỏ qua ${src.length - add.length} danh mục đã có).`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
+  try { await App.commit('Sao chép ngân sách', d => { for (const b of add) d.budgets.push(Model.budget({ id: Budget.id(month, b.categoryId), month, categoryId: b.categoryId, limit: b.limit, exclude: b.exclude || [], carry: b.carry, updatedAt: '' })); }, { undoLabel: 'Đã sao chép ngân sách' }); Toast.show(`Đã thêm ${add.length} ngân sách (bỏ qua ${src.length - add.length} danh mục đã có).`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
 };
 
 /* ======================= 5. BÁO CÁO ======================= */
