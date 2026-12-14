@@ -1,0 +1,19 @@
+{
+  "name": "FinPilot — Tài chính cá nhân",
+  "short_name": "FinPilot",
+  "description": "Quản lý tài chính cá nhân chạy trên thiết bị, đồng bộ tùy chọn qua Google Drive.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2350",
+  "theme_color": "#0f2350",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ghi nhanh", "url": "./?quick=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
