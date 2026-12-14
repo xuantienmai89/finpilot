@@ -11916,7 +11916,7 @@ const Lend = {
     const form = h('form', { novalidate: true, id: 'bill-form' }); const fe = F.formError();
     const names = this.accs(st).map(a => a.name);
     const rowsBox = h('div', { class: 'bill-rows' }); const sumEl = h('div', { class: 'small muted' });
-    const qrWrap = F.check('bill_qr', true, 'Sau khi lưu, hiện mã QR (VietQR) để từng người quét chuyển trả'); const qrAfter = qrWrap.querySelector('input');
+    const qrWrap = F.check('bill_qr', !!(App.state.settings.vietqr && App.state.settings.vietqr.acct), 'Sau khi lưu, hiện mã QR (VietQR) để từng người quét chuyển trả'); const qrAfter = qrWrap.querySelector('input');
     const mode = F.select('mode', [{ value: 'eq', label: 'Chia đều' }, { value: 'custom', label: 'Tự nhập phần từng người' }], 'eq');
     const addRow = (name = '') => {
       const r = h('div', { class: 'bill-row' }, h('input', { class: 'input', name: 'p_name', value: name, list: 'lend-names2', placeholder: 'Tên người', maxlength: 80 }), h('input', { class: 'input money', name: 'p_amt', inputmode: 'numeric', placeholder: 'Phần tiền' }), C.iconBtn('trash', 'Bỏ', () => { r.remove(); calc(); }));
