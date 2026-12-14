@@ -14,6 +14,9 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Ghi nhanh", "url": "./?quick=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Ghi chi tiêu", "short_name": "Ghi chi", "description": "Ghi nhanh một khoản chi", "url": "./?quick=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Nói để ghi", "short_name": "Nói để ghi", "description": "Nói số tiền và nội dung", "url": "./?quick=voice", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Dán tin nhắn ngân hàng", "short_name": "Dán tin NH", "description": "Dán SMS biến động số dư", "url": "./?quick=sms", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Xem ngân sách", "short_name": "Ngân sách", "url": "./#/budgets", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
