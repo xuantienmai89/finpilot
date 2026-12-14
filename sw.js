@@ -2,7 +2,7 @@
    Chiến lược: ưu tiên mạng (luôn lấy bản mới nhất), mất mạng thì dùng bản đã lưu.
    Không đụng tới request khác nguồn (Google Drive, giá cổ phiếu) và mọi request không phải GET.
    Dữ liệu tài chính nằm trong IndexedDB/localStorage của trình duyệt, không nằm trong cache này. */
-const CACHE = 'finpilot-shell-v1';
+const CACHE = 'finpilot-shell-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -32,5 +32,16 @@ self.addEventListener('fetch', e => {
       if (shell) { const any = await cache.match('./'); if (any) return any; }
       throw err;
     }
+  })());
+});
+
+// v1.29 — bấm vào thông báo nhắc: đưa app đang mở lên trước và chuyển tới đúng trang; chưa mở thì mở mới.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) { if (c.url.startsWith(self.registration.scope)) { await c.focus(); c.postMessage({ type: 'fp-open', url }); return; } }
+    await self.clients.openWindow(url);
   })());
 });

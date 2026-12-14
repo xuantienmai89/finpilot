@@ -828,6 +828,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .yr-hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.yr-hl li{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;line-height:1.45}.yr-ic{flex:0 0 20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:700;background:var(--surface-3)}.yr-good .yr-ic{background:var(--green-soft,#dcfce7);color:var(--green)}.yr-warn .yr-ic{background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309)}
 .split-list{display:grid;gap:8px;margin:10px 0}.split-row{display:grid;grid-template-columns:1fr 170px 34px;gap:8px;align-items:center}.split-amt .money-out{display:block;font-weight:600;text-align:right;padding-right:6px}.split-amt .tiny{text-align:right;padding-right:6px}.split-sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem}.split-badge{margin-left:4px;cursor:pointer;border:0;background:var(--surface-3);font:inherit;font-size:.72rem}
 @media(max-width:560px){.split-row{grid-template-columns:1fr 120px 34px}}
+.ntf-types{display:grid;gap:6px;margin:10px 0 4px;padding-left:4px}
 .stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
@@ -1275,6 +1276,7 @@ const ICON_PATHS = {
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
   printer: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'
 };
@@ -9075,6 +9077,7 @@ Pages.settings = function (view) {
   grid.append(C.card('Danh mục chi tiêu', catList('expense'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'expense'), { cls: 'btn-sm', icon: 'plus' })] }));
   grid.append(C.card('Danh mục thu nhập', catList('income'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'income'), { cls: 'btn-sm', icon: 'plus' })] }));
 
+  grid.append(Pages.notifyCard());
   // Giới thiệu & quyền riêng tư
   grid.append(C.card('Thông tin ứng dụng & quyền riêng tư', h('div', {},
     h('dl', { class: 'kv' }, h('dt', {}, 'Ứng dụng'), h('dd', {}, `${APP_NAME} v${APP_VERSION}`), h('dt', {}, 'Cấu trúc dữ liệu'), h('dd', {}, 'v' + SCHEMA_VERSION), h('dt', {}, 'Lưu trữ'), h('dd', {}, StorageService.modeLabel()), h('dt', {}, 'Đồng bộ'), h('dd', {}, SyncService.isEnabled() ? 'Google Drive (đã bật)' : 'Tắt'), h('dt', {}, 'Múi giờ'), h('dd', {}, TZ), h('dt', {}, 'Văn bản'), h('dd', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Quyền riêng tư'), ' · ', h('a', { href: 'terms.html', target: '_blank', rel: 'noopener' }, 'Điều khoản'))),
@@ -10781,6 +10784,93 @@ Pages.stmtImport = function () {
   const m = Modal.open({ title: 'Nhập sao kê ngân hàng', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), goBtn] });
 };
 
+/* ==========================================================================
+   v1.29 — NHẮC BẰNG THÔNG BÁO HỆ THỐNG (Notification API). Không có máy chủ: app tự kiểm tra
+   khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
+   Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
+   ========================================================================== */
+const Notify = {
+  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
+  supported() { return typeof window !== 'undefined' && 'Notification' in window; },
+  perm() { return this.supported() ? Notification.permission : 'unsupported'; },
+  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, log: true, hour: 20 }, App.prefs.notify || {}); },
+  active() { return this.cfg().on && this.perm() === 'granted'; },
+  /** Danh sách việc cần nhắc tại thời điểm `now` — hàm thuần, chỉ đọc state. */
+  items(st, today = DateUtil.today(), hour = new Date().getHours(), c = this.cfg()) {
+    const out = []; const M = Money.compact;
+    if (c.bills) {
+      const due = Recurring.due(st, today); if (due.length) out.push({ key: `rec-due:${due.map(d => d.rule.id + d.date).join(',').length}:${due[due.length - 1].date}`, title: `${due.length} khoản định kỳ đã đến hạn`, body: due.slice(0, 3).map(d => `${d.rule.name || d.rule.template.payee || 'Khoản định kỳ'} (${DateUtil.toVN(d.date)})`).join(', ') + ' — mở FinPilot để xác nhận.', route: 'recurring' });
+      for (const r of st.recurring) {
+        if (!r.active || r.template.type === 'income' || r.template.type === 'transfer') continue;
+        const d = Recurring.next(st, r, DateUtil.addDays(today, 1)); if (!d || d > DateUtil.addDays(today, 2)) continue;
+        out.push({ key: `rec:${r.id}:${d}`, title: `Sắp đến hạn: ${r.name || r.template.payee || 'khoản định kỳ'}`, body: `${M(Recurring.amount(r.template))} vào ${d === DateUtil.addDays(today, 1) ? 'ngày mai' : DateUtil.toVN(d)}. Chuẩn bị đủ tiền trong tài khoản.`, route: 'recurring' });
+      }
+    }
+    if (c.funds) for (const x of Goals.annual(st, today).items) {
+      if (x.days >= 0 && x.days <= 7 && !x.p.reached) out.push({ key: `fund:${x.g.id}:${x.g.deadline}`, title: `Quỹ "${x.g.name}" đến hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Còn thiếu ${M(x.p.remaining)} so với ${M(x.g.target)}.`, route: 'goals' });
+      else if (x.days >= 0 && x.days <= 7) out.push({ key: `fund-ok:${x.g.id}:${x.g.deadline}`, title: `Quỹ "${x.g.name}" đến hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Đã đủ ${M(x.g.target)}. Chi xong bấm "Đã chi → năm sau".`, route: 'goals' });
+    }
+    if (c.budget) {
+      const mk = DateUtil.monthKey(today); const bu = Budget.usage(st, mk);
+      const rows = bu.rows.map(r => ({ id: r.budget.categoryId, name: r.cat ? r.cat.name : '?', r })).concat(bu.all ? [{ id: 'all', name: bu.all.label, r: bu.all }] : []);
+      for (const { id, name, r } of rows) {
+        if (r.pct === null || r.pct < 80) continue; const lvl = r.status === 'over' ? 'over' : 'warn';
+        out.push({ key: `bud:${mk}:${id}:${lvl}`, title: lvl === 'over' ? `Vượt ngân sách: ${name}` : `Sắp chạm hạn mức: ${name}`, body: `Đã chi ${M(r.spent)} / ${M(r.limit)} (${Number.isFinite(r.pct) ? Math.round(r.pct) : '>100'}%) trong ${DateUtil.monthLabel(mk).toLowerCase()}.`, route: 'budgets' });
+      }
+    }
+    if (c.log && hour >= c.hour && st.accounts.length && !st.transactions.some(t => t.date === today && (t.type === 'expense' || t.type === 'income'))) out.push({ key: `log:${today}`, title: 'Hôm nay chưa ghi khoản chi nào', body: 'Ghi nhanh trong 10 giây để số liệu cuối tháng chính xác.', route: 'transactions', quick: true });
+    return out;
+  },
+  async show(it) {
+    const url = it.quick ? './?quick=1' : `./#/${it.route || ''}`;
+    const opt = { body: it.body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: it.key, data: { url }, lang: 'vi' };
+    try { if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { const reg = await navigator.serviceWorker.ready; await reg.showNotification(it.title, opt); return true; } } catch (e) { /* rơi xuống cách dưới */ }
+    try { const n = new Notification(it.title, opt); n.onclick = () => { window.focus(); if (it.quick) Forms.quickTxn(); else App.navigate(it.route || 'dashboard'); n.close(); }; return true; } catch (e) { return false; }
+  },
+  async check() {
+    if (!this.active() || !App.state) return 0;
+    const today = DateUtil.today(); const sent = Object.assign({}, App.prefs.notified || {});
+    const fresh = this.items(App.state, today).filter(it => !sent[it.key]).slice(0, 3); // tối đa 3 thông báo mỗi lượt, tránh dồn dập
+    for (const it of fresh) { if (await this.show(it)) sent[it.key] = today; }
+    const cut = DateUtil.addDays(today, -60); for (const k of Object.keys(sent)) if (sent[k] < cut) delete sent[k];
+    if (fresh.length) App.setPref('notified', sent);
+    return fresh.length;
+  },
+  async enable() {
+    if (!this.supported()) { Toast.show('Trình duyệt này không hỗ trợ thông báo. Trên iPhone: cài FinPilot lên màn hình chính (iOS 16.4+) rồi bật trong app.', { type: 'warn', timeout: 8000 }); return false; }
+    let p = Notification.permission; if (p === 'default') p = await Notification.requestPermission();
+    if (p !== 'granted') { Toast.show('Bạn đã chặn thông báo cho trang này — mở cài đặt trang của trình duyệt để cho phép lại.', { type: 'warn', timeout: 8000 }); return false; }
+    App.setPref('notify', Object.assign(this.cfg(), { on: true })); this.check(); return true;
+  },
+  init() {
+    if (this.timer || !this.supported()) return;
+    setTimeout(() => this.check(), 4000);
+    this.timer = setInterval(() => this.check(), 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.check(); });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+      const d = e.data || {}; if (d.type !== 'fp-open') return;
+      try { const u = new URL(d.url); if (u.searchParams.get('quick') === '1') Forms.quickTxn(); else if (u.hash.startsWith('#/')) App.navigate(u.hash.slice(2) || 'dashboard'); } catch (er) { /* bỏ qua */ }
+    });
+  }
+};
+Pages.notifyCard = function () {
+  const c = Notify.cfg(); const perm = Notify.perm(); const body = h('div', {});
+  const setC = (k, v) => { App.setPref('notify', Object.assign(Notify.cfg(), { [k]: v })); };
+  if (perm === 'unsupported') body.append(h('p', { class: 'small muted', text: 'Trình duyệt này không hỗ trợ thông báo. Trên iPhone cần iOS 16.4+ và mở FinPilot từ biểu tượng đã cài trên màn hình chính.' }));
+  else {
+    const on = F.check('notify_on', c.on && perm === 'granted', 'Bật nhắc bằng thông báo trên thiết bị này');
+    on.querySelector('input').addEventListener('change', async e => { if (e.target.checked) { if (!(await Notify.enable())) e.target.checked = false; } else setC('on', false); App.render(); });
+    body.append(on);
+    if (perm === 'denied') body.append(C.callout('alert', 'Thông báo đang bị chặn cho trang này. Mở biểu tượng ổ khóa cạnh thanh địa chỉ → Thông báo → Cho phép.', 'warn'));
+    const types = h('div', { class: 'ntf-types' }, Object.entries(Notify.TYPES).map(([k, l]) => { const x = F.check('ntf_' + k, c[k] !== false, l); x.querySelector('input').addEventListener('change', e => setC(k, e.target.checked)); return x; }));
+    const hr = F.select('ntf_hour', [18, 19, 20, 21, 22].map(v => ({ value: String(v), label: `sau ${v}:00` })), String(c.hour)); hr.addEventListener('change', () => setC('hour', Number(hr.value))); hr.style.maxWidth = '140px';
+    body.append(types, h('div', { class: 'flex', style: { gap: '8px', alignItems: 'center', marginTop: '6px' } }, h('span', { class: 'small muted', text: 'Nhắc ghi chép buổi tối' }), hr),
+      h('div', { class: 'btn-group mt-8' }, C.btn('Gửi thử', async () => { if (!Notify.active()) return Toast.show('Bật thông báo trước đã.', { type: 'warn' }); const ok = await Notify.show({ key: 'test', title: 'FinPilot', body: 'Thông báo hoạt động. Bạn sẽ được nhắc khi có việc cần làm.', route: 'dashboard' }); Toast.show(ok ? 'Đã gửi thông báo thử' : 'Không gửi được thông báo', { type: ok ? 'success' : 'error' }); }, { cls: 'btn-sm', icon: 'bell' }),
+        C.btn('Xem các nhắc hiện có', () => { const its = Notify.items(App.state); Modal.open({ title: 'Việc sẽ được nhắc', body: its.length ? h('ul', { class: 'small', style: { paddingLeft: '18px' } }, its.map(i => h('li', {}, h('b', {}, i.title), ' — ', i.body))) : h('p', { class: 'small', text: 'Hiện chưa có việc nào cần nhắc.' }), size: 'md' }); }, { cls: 'btn-sm btn-ghost' })),
+      h('p', { class: 'tiny muted mt-8', text: 'FinPilot không có máy chủ nên chỉ kiểm tra được khi app đang mở hoặc chạy nền (tab chưa đóng / app đã cài chưa bị tắt hẳn): lúc mở, mỗi 30 phút và khi quay lại app. Mỗi việc chỉ nhắc một lần. Nội dung thông báo có số tiền — tắt nếu người khác hay xem màn hình khóa của bạn.' }));
+  }
+  return C.card('Nhắc nhở bằng thông báo', body, { cls: 'span-12', sub: 'Lưu riêng trên thiết bị này' });
+};
 Pages.installCard = function () {
   const body = h('div', {});
   if (!PWA.web()) {
@@ -11884,7 +11974,7 @@ const App = {
   /* ---------- Khởi động ---------- */
   async init() {
     this.loadPrefs(); this.applyTheme(); this.applyPrivacy();
-    Tooltip.init(); this.buildShell(); this.bindGlobal(); PWA.init();
+    Tooltip.init(); this.buildShell(); this.bindGlobal(); PWA.init(); Notify.init();
     const oauth = SyncService.handleRedirect();
     if (oauth && oauth.reload) { location.reload(); return; }
     this.setSave('busy', 'Đang tải…');
@@ -12221,7 +12311,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
