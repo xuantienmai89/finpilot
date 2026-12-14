@@ -164,6 +164,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .mr-lines{margin:12px 0 8px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .rc-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--border);font-size:14px}.rc-item .rc-t{flex:1}.rc-item.fit{background:color-mix(in srgb,var(--primary) 8%,transparent);border-radius:8px;padding:6px 8px}.rc-fit{color:var(--primary);font-size:12px}.rc-due{color:var(--warn,#b45309)}
 .sh-mem{display:flex;flex-direction:column;gap:6px}.sh-mrow{display:flex;gap:6px;align-items:center}.sh-mname{flex:1;min-width:0}.sh-mw{width:56px;text-align:center}.sh-mrow input[type=text]{min-height:36px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}.sh-me{white-space:nowrap;font-size:13px}.sh-h{margin:14px 0 6px;font-size:14px}
+.dp{position:fixed;z-index:140;background:var(--surface);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow-lg);padding:10px;animation:popIn .12s ease;color:var(--text)}
+.dp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.dp-head b{font-size:15px}
+.dp-nav{width:40px;height:40px;border:none;background:transparent;border-radius:10px;color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer}.dp-nav:hover{background:var(--surface-3)}
+.dp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.dp-wd span{text-align:center;font-size:12px;color:var(--muted);padding:4px 0}
+.dp-d{height:38px;border:none;background:transparent;border-radius:10px;font:inherit;font-size:15px;color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums}.dp-d:hover{background:var(--surface-3)}
+.dp-d.sun{color:var(--danger,#dc2626)}.dp-d.today{box-shadow:inset 0 0 0 1.5px var(--primary);font-weight:600}.dp-d.sel{background:var(--primary);color:var(--on-primary);font-weight:700}
+.dp-foot{display:flex;gap:6px;margin-top:8px}.dp-q{flex:1;min-height:36px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);border-radius:999px;font:inherit;font-size:13px;cursor:pointer}.dp-q.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .nlq-form{display:flex;gap:8px}.nlq-form .nlq-in{flex:1;min-width:0}
 .nlq-res:empty{display:none}.nlq-card{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface))}
 .nlq-head{font-size:13px;color:var(--text-muted,var(--muted))}.nlq-val{font-size:22px;font-weight:700;margin:2px 0 4px;font-variant-numeric:tabular-nums}
@@ -292,9 +299,8 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .form-error:not(:empty){display:block}
 .date-input{position:relative;display:flex}
 .date-input input.date-text{padding-right:40px}
-.date-input .date-btn{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.date-input .date-btn{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:none;background:transparent;color:var(--muted);border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .date-input .date-btn:hover{background:var(--surface-3);color:var(--text)}
-.date-input .date-picker-native{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .segmented{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--surface-3);border-radius:11px;margin-bottom:16px}
 .seg-btn{flex:1 1 auto;border:none;background:transparent;padding:7px 10px;border-radius:8px;font-weight:600;font-size:13px;color:var(--text-2);cursor:pointer;white-space:nowrap}
 .seg-btn.active{background:var(--surface);color:var(--primary);box-shadow:0 1px 3px rgba(15,27,51,.12)}
@@ -933,7 +939,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.32.1';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -5987,15 +5993,10 @@ const F = {
   },
   date(name, iso, attrs = {}) {
     const text = h('input', { type: 'text', name, class: 'date-text', inputmode: 'numeric', placeholder: 'DD/MM/YYYY', autocomplete: 'off', maxlength: '10', ...attrs, value: iso ? DateUtil.toVN(iso) : '' });
-    const picker = h('input', { type: 'date', class: 'date-picker-native', tabindex: '-1', 'aria-hidden': 'true' });
-    const btn = h('button', { type: 'button', class: 'date-btn', 'aria-label': 'Chọn ngày từ lịch', title: 'Chọn ngày' }, Icon('calendar', 16));
-    btn.addEventListener('click', () => {
-      picker.value = DateUtil.parseVN(text.value) || DateUtil.today();
-      try { if (picker.showPicker) picker.showPicker(); else { picker.style.pointerEvents = 'auto'; picker.focus(); picker.click(); } } catch (e) { text.focus(); }
-    });
-    picker.addEventListener('change', () => { if (DateUtil.isISO(picker.value)) { text.value = DateUtil.toVN(picker.value); text.dispatchEvent(new Event('change', { bubbles: true })); } });
+    const btn = h('button', { type: 'button', class: 'date-btn', 'aria-label': 'Chọn ngày từ lịch', title: 'Chọn ngày', 'aria-haspopup': 'dialog' }, Icon('calendar', 16));
+    btn.addEventListener('click', e => { e.preventDefault(); DatePop.toggle(text, btn); });
     text.addEventListener('blur', () => { const v = DateUtil.parseVN(text.value); if (v) text.value = DateUtil.toVN(v); });
-    return h('div', { class: 'date-input' }, text, btn, picker);
+    return h('div', { class: 'date-input' }, text, btn);
   },
   check(name, checked, label) { return h('label', { class: 'check' }, h('input', { type: 'checkbox', name, checked: !!checked }), label); },
   val(form, name) { const el = form.elements[name]; return el ? el.value : ''; },
@@ -12100,6 +12101,62 @@ Pages.sharedCard = function (st) {
   return C.card('Quỹ chi chung', body, { sub: 'Khác "Cho mượn": dành cho chi tiêu chung lặp lại giữa nhiều người, quyết toán theo kỳ.', actions: [C.btn('Tạo quỹ', () => Shared.openFund(), { cls: 'btn-sm', icon: 'plus' })] });
 };
 
+/** Lịch chọn ngày tự vẽ — bộ chọn ngày gốc của trình duyệt không mở được ổn định trên iPhone (ô ẩn + showPicker). */
+const DatePop = {
+  el: null, text: null, btn: null, view: '',
+  WD: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+  toggle(text, btn) { if (this.el && this.text === text) return this.close(); this.open(text, btn); },
+  open(text, btn) {
+    this.close(); this.text = text; this.btn = btn;
+    const cur = DateUtil.parseVN(text.value) || DateUtil.today(); this.view = DateUtil.monthKey(cur);
+    this.el = h('div', { class: 'dp', role: 'dialog', 'aria-label': 'Chọn ngày' });
+    document.body.append(this.el); this.draw(); this.place();
+    this._down = e => { if (this.el && !this.el.contains(e.target) && !this.btn.contains(e.target)) this.close(); };
+    this._key = e => { if (e.key === 'Escape' && this.el) { e.stopPropagation(); e.preventDefault(); this.close(); } };
+    this._pos = e => { if (this.el && e && e.target && e.target.nodeType === 1 && this.el.contains(e.target)) return; this.place(); };
+    window.addEventListener('pointerdown', this._down, true); window.addEventListener('keydown', this._key, true);
+    window.addEventListener('scroll', this._pos, true); window.addEventListener('resize', this._pos);
+  },
+  close() {
+    if (!this.el) return; this.el.remove(); this.el = null;
+    window.removeEventListener('pointerdown', this._down, true); window.removeEventListener('keydown', this._key, true);
+    window.removeEventListener('scroll', this._pos, true); window.removeEventListener('resize', this._pos);
+  },
+  pick(iso) {
+    const t = this.text; this.close(); if (!t) return;
+    t.value = DateUtil.toVN(iso); t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true }));
+    t.closest('.field')?.classList.remove('has-error');
+  },
+  place() {
+    if (!this.el) return; if (!document.contains(this.text)) return this.close();
+    const r = this.text.closest('.date-input').getBoundingClientRect(); const vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.min(304, vw - 16); this.el.style.width = w + 'px'; const ht = this.el.offsetHeight;
+    let left = Math.min(Math.max(8, r.right - w), vw - w - 8); let top = r.bottom + 6;
+    if (top + ht > vh - 8) top = r.top - ht - 6 >= 8 ? r.top - ht - 6 : Math.max(8, vh - ht - 8);
+    this.el.style.left = left + 'px'; this.el.style.top = top + 'px';
+  },
+  draw() {
+    const T = DateUtil.today(); const sel = DateUtil.parseVN(this.text.value); const k = this.view;
+    const first = DateUtil.monthStart(k); const off = (DateUtil.dow(first) + 6) % 7; const last = DateUtil.monthEnd(k);
+    const [y, m] = k.split('-').map(Number);
+    const nav = n => { this.view = DateUtil.addMonthKey(this.view, n); this.draw(); };
+    const cells = []; for (let i = 0; i < off; i++) cells.push(h('span'));
+    for (let d = first; d <= last; d = DateUtil.addDays(d, 1)) {
+      const day = Number(d.slice(8)); const wd = DateUtil.dow(d);
+      cells.push(h('button', { type: 'button', class: 'dp-d' + (d === sel ? ' sel' : '') + (d === T ? ' today' : '') + (wd === 0 ? ' sun' : ''), 'aria-label': DateUtil.toVN(d), 'aria-pressed': d === sel ? 'true' : 'false', onclick: () => this.pick(d) }, String(day)));
+    }
+    const quick = (label, iso) => h('button', { type: 'button', class: 'dp-q' + (iso === sel ? ' on' : ''), onclick: () => this.pick(iso) }, label);
+    this.el.replaceChildren(
+      h('div', { class: 'dp-head' },
+        h('button', { type: 'button', class: 'dp-nav', 'aria-label': 'Tháng trước', onclick: () => nav(-1) }, Icon('left', 18)),
+        h('b', {}, `Tháng ${m}/${y}`),
+        h('button', { type: 'button', class: 'dp-nav', 'aria-label': 'Tháng sau', onclick: () => nav(1) }, Icon('right', 18))),
+      h('div', { class: 'dp-grid dp-wd' }, this.WD.map(x => h('span', {}, x))),
+      h('div', { class: 'dp-grid' }, cells),
+      h('div', { class: 'dp-foot' }, quick('Hôm kia', DateUtil.addDays(T, -2)), quick('Hôm qua', DateUtil.addDays(T, -1)), quick('Hôm nay', T)));
+  }
+};
+
 /** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
 const Docs = {
   REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
@@ -14281,7 +14338,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, Shared, BatchEntry, FinCal, MonthReview, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, Shared, DatePop, BatchEntry, FinCal, MonthReview, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
