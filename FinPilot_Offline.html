@@ -150,6 +150,9 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .right{text-align:right}
 
 .cc-list{display:flex;flex-direction:column}
+.vq-box{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.vq-qr svg{width:min(260px,70vw);height:auto;display:block;border-radius:8px}
+.vq-amt{font-size:22px;font-weight:700}
 .rule-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .rule-col{display:flex;flex-direction:column;gap:4px}
 .rule-big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -1310,6 +1313,7 @@ const ICON_PATHS = {
   coins: '<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18"/><path d="M7 6h1v4"/>',
   history: '<path d="M3 3v5h5"/><path d="M3.1 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   unlock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
   flag: '<path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/>',
@@ -2039,6 +2043,7 @@ const Model = {
     if (Util.isObj(r.rule)) { const q = r.rule; const pc = v => Number.isInteger(v) && v >= 0 && v <= 100; const map = {};
       if (Util.isObj(q.map)) for (const [k, v] of Object.entries(q.map).slice(0, 300)) if ((v === 'needs' || v === 'wants') && k.length <= 80) map[k] = v;
       out.rule = pc(q.needs) && pc(q.wants) && pc(q.save) && q.needs + q.wants + q.save === 100 ? { on: q.on === true, needs: q.needs, wants: q.wants, save: q.save, map } : { ...out.rule, on: q.on === true, map }; }
+    if (Util.isObj(r.vietqr) && /^\d{6}$/.test(r.vietqr.bin) && /^[0-9A-Za-z]{4,19}$/.test(r.vietqr.acct)) out.vietqr = { bin: r.vietqr.bin, acct: r.vietqr.acct, name: this.s(r.vietqr.name, 50) };
     out.updatedAt = this.ts(r.updatedAt);
     return out;
   },
@@ -11231,6 +11236,139 @@ Pages.stmtImport = function (opt = {}) {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.31 — Bộ tạo mã QR (byte mode, mức sửa lỗi M, phiên bản 1–40) viết riêng để chạy offline. */
+const QR = {
+  ECC: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  BLOCKS: [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+  raw(v) { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; },
+  dataCw(v) { return Math.floor(this.raw(v) / 8) - this.ECC[v] * this.BLOCKS[v]; },
+  align(v) { if (v === 1) return []; const n = Math.floor(v / 7) + 2; const step = v === 32 ? 26 : Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2; const r = [6]; for (let p = v * 4 + 10; r.length < n; p -= step) r.splice(1, 0, p); return r; },
+  mul(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 0xFF; },
+  divisor(d) { const r = new Array(d).fill(0); r[d - 1] = 1; let root = 1; for (let i = 0; i < d; i++) { for (let j = 0; j < d; j++) { r[j] = this.mul(r[j], root); if (j + 1 < d) r[j] ^= r[j + 1]; } root = this.mul(root, 2); } return r; },
+  rem(data, div) { const r = new Array(div.length).fill(0); for (const b of data) { const f = b ^ r.shift(); r.push(0); for (let i = 0; i < r.length; i++) r[i] ^= this.mul(div[i], f); } return r; },
+  /** → { size, m: boolean[][] } (m[y][x] = ô đen). */
+  make(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 1; for (; v <= 40; v++) { const cc = v < 10 ? 8 : 16; if (4 + cc + bytes.length * 8 <= this.dataCw(v) * 8) break; }
+    if (v > 40) throw new Error('Nội dung quá dài cho mã QR');
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); for (const b of bytes) put(b, 8);
+    const cap = this.dataCw(v) * 8; put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+    // Mã sửa lỗi + xen kẽ khối
+    const nb = this.BLOCKS[v], el = this.ECC[v], rawCw = Math.floor(this.raw(v) / 8), nShort = nb - rawCw % nb, shortLen = Math.floor(rawCw / nb);
+    const div = this.divisor(el); const blocks = []; let k = 0;
+    for (let i = 0; i < nb; i++) { const dat = data.slice(k, k + shortLen - el + (i < nShort ? 0 : 1)); k += dat.length; const ecc = this.rem(dat, div); if (i < nShort) dat.push(0); blocks.push(dat.concat(ecc)); }
+    const cw = []; for (let i = 0; i < blocks[0].length; i++) for (let j = 0; j < nb; j++) if (i !== shortLen - el || j >= nShort) cw.push(blocks[j][i]);
+    // Ma trận + mẫu chức năng
+    const size = v * 4 + 17; const M = Array.from({ length: size }, () => new Array(size).fill(false)); const F = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= size || y >= size) continue; const d = Math.max(Math.abs(dx), Math.abs(dy)); set(x, y, d !== 2 && d !== 4); }
+    const ap = this.align(v); const last = ap.length - 1;
+    for (let i = 0; i < ap.length; i++) for (let j = 0; j < ap.length; j++) { if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) continue; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ap[i] + dx, ap[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+    const fmt = mask => { const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412; const g = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i)); set(8, size - 8, true); };
+    fmt(0);
+    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (v << 12) | r; for (let i = 0; i < 18; i++) { const d = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, d); set(c, a, d); } }
+    // Đặt dữ liệu
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert; if (!F[y][x] && i < cw.length * 8) { M[y][x] = ((cw[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; } } }
+    const cond = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = k => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && cond[k](x, y)) M[y][x] = !M[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const line = get => { let run = 1; for (let a = 1; a <= size; a++) { if (a < size && get(a) === get(a - 1)) run++; else { if (run >= 5) p += run - 2; run = 1; } } };
+      for (let y = 0; y < size; y++) { line(x => M[y][x]); line(x => M[x][y]); }
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+      const pat = [true, false, true, true, true, false, true];
+      const fin = get => { for (let a = 0; a + 7 <= size; a++) { if (!pat.every((b, t) => get(a + t) === b)) continue; const l = [1, 2, 3, 4].every(t => a - t < 0 || !get(a - t)), r = [1, 2, 3, 4].every(t => a + 6 + t >= size || !get(a + 6 + t)); if (l || r) p += 40; } };
+      for (let y = 0; y < size; y++) { fin(x => M[y][x]); fin(x => M[x][y]); }
+      for (const row of M) for (const c of row) if (c) dark++;
+      p += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10; return p;
+    };
+    let best = 0, bestP = Infinity;
+    for (let k = 0; k < 8; k++) { apply(k); fmt(k); const pp = penalty(); if (pp < bestP) { bestP = pp; best = k; } apply(k); }
+    apply(best); fmt(best);
+    return { size, m: M, version: v };
+  },
+  svg(text, { px = 6, margin = 4 } = {}) {
+    const q = this.make(text); const n = q.size + margin * 2; let d = '';
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.m[y][x]) d += `M${x + margin} ${y + margin}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${n * px}" height="${n * px}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+};
+/** v1.31 — VietQR (chuẩn EMVCo/NAPAS): mã chuyển khoản có sẵn số tài khoản, số tiền, nội dung. */
+const VietQR = {
+  BANKS: [['970436', 'Vietcombank'], ['970418', 'BIDV'], ['970415', 'VietinBank'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970437', 'HDBank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970431', 'Eximbank'], ['970426', 'MSB'], ['970448', 'OCB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank'], ['970425', 'ABBANK'], ['970454', 'Viet Capital Bank'], ['970452', 'KienlongBank'], ['970412', 'PVcomBank'], ['970438', 'BaoViet Bank'], ['970429', 'SCB'], ['970400', 'Saigonbank'], ['970419', 'NCB'], ['970427', 'VietABank'], ['970433', 'VietBank'], ['970430', 'PGBank'], ['546034', 'CAKE by VPBank'], ['546035', 'Ubank by VPBank']],
+  bankName(bin) { const b = this.BANKS.find(x => x[0] === bin); return b ? b[1] : bin; },
+  cfg(st) { return (st.settings && st.settings.vietqr) || null; },
+  tlv(id, v) { return id + String(v.length).padStart(2, '0') + v; },
+  crc(s) { let c = 0xFFFF; for (const b of new TextEncoder().encode(s)) { c ^= b << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, '0'); },
+  /** Nội dung chuyển khoản: không dấu, chỉ chữ số/chữ cái/khoảng trắng, tối đa 50 ký tự. */
+  memo(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50); },
+  payload({ bin, acct, amount = 0, note = '' }) {
+    const acc = this.tlv('00', 'A000000727') + this.tlv('01', this.tlv('00', bin) + this.tlv('01', acct)) + this.tlv('02', 'QRIBFTTA');
+    let s = this.tlv('00', '01') + this.tlv('01', amount > 0 ? '12' : '11') + this.tlv('38', acc) + this.tlv('53', '704');
+    if (amount > 0) s += this.tlv('54', String(Math.round(amount)));
+    s += this.tlv('58', 'VN'); const m = this.memo(note); if (m) s += this.tlv('62', this.tlv('08', m));
+    s += '6304'; return s + this.crc(s);
+  },
+  /** Hộp thoại cài tài khoản nhận tiền (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
+  setup(st, after) {
+    const c = this.cfg(st) || {}; const form = h('form', { novalidate: true, id: 'vq-form' }); const fe = F.formError();
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Ngân hàng', F.select('bin', this.BANKS.map(([v, l]) => ({ value: v, label: l })), c.bin || '970436'), { required: true, name: 'bin' }),
+      F.field('Số tài khoản', F.input('acct', c.acct || '', { inputmode: 'numeric', maxlength: 19, placeholder: 'VD: 0011004123456' }), { required: true, name: 'acct' }),
+      F.field('Tên chủ tài khoản (để hiển thị)', F.input('name', c.name || '', { maxlength: 50, placeholder: 'VD: NGUYEN VAN A' }), { name: 'name', full: true })), fe,
+      h('p', { class: 'tiny muted', text: 'Chỉ là số tài khoản nhận tiền — không cần mật khẩu, không kết nối ngân hàng. Mã QR được tạo ngay trên máy; người chuyển quét bằng app ngân hàng sẽ thấy sẵn số tiền và nội dung.' }));
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const acct = F.val(form, 'acct').replace(/[\s.-]/g, '');
+      if (!/^[0-9A-Za-z]{4,19}$/.test(acct)) return F.showErrors(form, { acct: 'Số tài khoản 4–19 ký tự, chỉ chữ và số.' });
+      const rec = { bin: F.val(form, 'bin'), acct, name: this.memo(F.val(form, 'name')).toUpperCase() };
+      try { await App.commit('Tài khoản nhận tiền', d => { d.settings.vietqr = rec; }); m.close(); if (after) after(); } catch (er) { fe.textContent = er.message; }
+    });
+    m = Modal.open({ title: 'Tài khoản nhận tiền (VietQR)', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'vq-form' }, 'Lưu')] });
+  },
+  /** Hiện mã QR. people: [{ name, amount, note }] — nhiều người thì có nút chọn. */
+  show(people, { title = 'Mã QR nhận tiền' } = {}) {
+    const st = App.state; const c = this.cfg(st); if (!c) return this.setup(st, () => this.show(people, { title }));
+    let idx = 0; const box = h('div', { class: 'vq-box' });
+    const draw = () => {
+      const p = people[idx]; const amt = Math.max(0, Math.round(Number(p.amount) || 0)); const note = this.memo(p.note || '');
+      const payload = this.payload({ bin: c.bin, acct: c.acct, amount: amt, note });
+      const q = h('div', { class: 'vq-qr' }); q.innerHTML = QR.svg(payload, { px: 5 });
+      const seg = people.length > 1 ? h('div', { class: 'segmented', style: { display: 'inline-flex' } }, people.map((x, i) => h('button', { type: 'button', class: 'seg-btn btn-sm' + (i === idx ? ' active' : ''), onclick: () => { idx = i; draw(); } }, x.name))) : null;
+      box.replaceChildren(seg || '', q,
+        h('div', { class: 'vq-amt' }, amt ? Money.format(amt) : 'Người chuyển tự nhập số tiền'),
+        h('div', { class: 'small muted' }, `${this.bankName(c.bin)} · ${c.acct}${c.name ? ' · ' + c.name : ''}`),
+        note ? h('div', { class: 'small' }, 'Nội dung: ', h('b', {}, note)) : null,
+        h('div', { class: 'btn-group mt-8', style: { justifyContent: 'center' } },
+          C.btn('Lưu ảnh', () => this.png(payload, `qr-${this.memo(p.name || 'nhan-tien').replace(/ /g, '-').toLowerCase()}.png`, p, amt, note), { cls: 'btn-sm', icon: 'download' }),
+          navigator.share ? C.btn('Chia sẻ', () => this.share(payload, p, amt, note), { cls: 'btn-sm' }) : null,
+          C.btn('Chép nội dung', () => Pages.copy(`${this.bankName(c.bin)} - STK ${c.acct}${c.name ? ' - ' + c.name : ''}${amt ? ` - Số tiền: ${Money.format(amt)}` : ''}${note ? ` - Nội dung: ${note}` : ''}`), { cls: 'btn-sm', icon: 'copy' })));
+    };
+    draw();
+    const m = Modal.open({ title, body: box, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { m.close(); this.setup(st); } }, 'Đổi tài khoản nhận'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => m.close() }, 'Xong')] });
+  },
+  canvas(payload, p, amt, note) {
+    const q = QR.make(payload); const sc = 8, mg = 4, w = (q.size + mg * 2) * sc, extra = 70; const cv = document.createElement('canvas'); cv.width = w; cv.height = w + extra;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.m[y][x]) g.fillRect((x + mg) * sc, (y + mg) * sc, sc, sc);
+    g.textAlign = 'center'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(amt ? Money.format(amt) : '', w / 2, w + 22); g.font = '16px system-ui, sans-serif'; g.fillText(note || '', w / 2, w + 50);
+    return cv;
+  },
+  png(payload, name, p, amt, note) { const cv = this.canvas(payload, p, amt, note); const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = name; document.body.append(a); a.click(); a.remove(); },
+  async share(payload, p, amt, note) {
+    try { const cv = this.canvas(payload, p, amt, note); const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const file = new File([blob], 'qr-nhan-tien.png', { type: 'image/png' });
+      const text = `${amt ? Money.format(amt) + ' — ' : ''}${note || 'Quét mã để chuyển khoản'}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text }); else await navigator.share({ text });
+    } catch (e) { if (e && e.name !== 'AbortError') Toast.show('Không chia sẻ được — dùng "Lưu ảnh".', { type: 'warn' }); }
+  }
+};
 /** v1.31 — Đọc tin nhắn SMS / thông báo biến động số dư của ngân hàng VN (VCB, MB, TCB, ACB, BIDV, VPB, TPB…). Chạy trên máy. */
 const SmsParse = {
   AMT_KEY: /(?:\bGD\b|giao dich|so tien(?: gd| giao dich)?|\bPS\b|phat sinh|thay doi|\bST\b|amount)\s*[:：]?\s*([+-])\s*([\d][\d.,]*)/,
@@ -11455,6 +11593,7 @@ const Lend = {
     const form = h('form', { novalidate: true, id: 'bill-form' }); const fe = F.formError();
     const names = this.accs(st).map(a => a.name);
     const rowsBox = h('div', { class: 'bill-rows' }); const sumEl = h('div', { class: 'small muted' });
+    const qrWrap = F.check('bill_qr', true, 'Sau khi lưu, hiện mã QR (VietQR) để từng người quét chuyển trả'); const qrAfter = qrWrap.querySelector('input');
     const mode = F.select('mode', [{ value: 'eq', label: 'Chia đều' }, { value: 'custom', label: 'Tự nhập phần từng người' }], 'eq');
     const addRow = (name = '') => {
       const r = h('div', { class: 'bill-row' }, h('input', { class: 'input', name: 'p_name', value: name, list: 'lend-names2', placeholder: 'Tên người', maxlength: 80 }), h('input', { class: 'input money', name: 'p_amt', inputmode: 'numeric', placeholder: 'Phần tiền' }), C.iconBtn('trash', 'Bỏ', () => { r.remove(); calc(); }));
@@ -11475,7 +11614,7 @@ const Lend = {
       F.field('Ngày', F.date('date', today), { required: true, name: 'date' }),
       F.field('Nội dung', F.input('payee', '', { maxlength: 80, placeholder: 'VD: Ăn tối nhóm, tiền phòng Đà Lạt' }), { name: 'payee' }),
       F.field('Cách chia', mode, { name: 'mode' }),
-      h('div', { class: 'field full' }, h('label', {}, 'Những người cùng chia (ngoài anh)'), rowsBox, h('datalist', { id: 'lend-names2' }, names.map(n => h('option', { value: n }))), C.btn('Thêm người', () => { addRow(); calc(); }, { cls: 'btn-sm btn-ghost', icon: 'plus' }), sumEl)), fe);
+      h('div', { class: 'field full' }, h('label', {}, 'Những người cùng chia (ngoài anh)'), rowsBox, h('datalist', { id: 'lend-names2' }, names.map(n => h('option', { value: n }))), C.btn('Thêm người', () => { addRow(); calc(); }, { cls: 'btn-sm btn-ghost', icon: 'plus' }), sumEl, qrWrap)), fe);
     addRow(); addRow();
     form.addEventListener('input', e => { if (e.target.name === 'total') calc(); }); mode.addEventListener('change', calc);
     let m;
@@ -11497,6 +11636,7 @@ const Lend = {
           for (const x of parts) { const lid = this.ensure(d, x.n, date); d.transactions.push(Model.transaction({ id: Util.uid('txn'), type: 'transfer', date, amount: x.v, accountId: acc, toAccountId: lid, payee: x.n, note: `Phần chia: ${payee}`, createdAt: now })); }
         });
         Toast.show(`Đã chia: anh ${Money.format(T - others)}, ${parts.length} người nợ lại ${Money.format(others)}`, { type: 'success', timeout: 5000 }); m.close();
+        if (qrAfter.checked) VietQR.show(parts.map(x => ({ name: x.n, amount: x.v, note: `${x.n} ${payee}` })), { title: 'Gửi mã QR cho từng người' });
       } catch (er) { fe.textContent = er.message; }
     });
     m = Modal.open({ title: 'Chia hóa đơn', size: 'lg', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'bill-form' }, 'Lưu')] });
@@ -11505,7 +11645,7 @@ const Lend = {
 };
 Pages.lendCard = function (st) {
   const ps = Lend.people(st); const owing = ps.filter(p => p.owed > 0); const done = ps.filter(p => p.owed <= 0 && p.a.active);
-  const acts = [C.btn('Chia hóa đơn', () => Lend.openSplit(), { cls: 'btn-sm', icon: 'swap' }), C.btn('Cho mượn', () => Lend.open('out'), { cls: 'btn-sm btn-primary', icon: 'plus' })];
+  const acts = [C.iconBtn('qr', 'Mã QR nhận tiền (VietQR)', () => VietQR.show([{ name: 'QR', amount: 0, note: '' }])), C.btn('Chia hóa đơn', () => Lend.openSplit(), { cls: 'btn-sm', icon: 'swap' }), C.btn('Cho mượn', () => Lend.open('out'), { cls: 'btn-sm btn-primary', icon: 'plus' })];
   if (!ps.length) return C.card('Cho mượn & chia tiền', h('p', { class: 'small muted', text: 'Ghi lại ai đang nợ anh: cho bạn mượn tiền, hoặc anh trả trước hóa đơn chung rồi chia lại. Mỗi người là một tài khoản "phải thu" — tiền vẫn là của anh nên không tính là chi tiêu, và anh sẽ được nhắc nếu quá 14 ngày chưa trả.' }), { actions: acts });
   const row = p => h('div', { class: 'lend-row' + (p.owed > 0 ? '' : ' done') },
     h('div', { class: 'txn-ico', text: '🤝' }),
@@ -11513,6 +11653,7 @@ Pages.lendCard = function (st) {
     h('div', { class: 'lend-amt ' + (p.owed > 0 ? (p.days > 14 ? 'neg-text' : '') : 'muted') }, Money.format(p.owed)),
     h('div', { class: 'cc-act' },
       p.owed > 0 ? C.btn('Đã trả', () => Lend.open('in', p), { cls: 'btn-sm' }) : null,
+      p.owed > 0 ? C.iconBtn('qr', 'Mã QR để người này chuyển trả', () => VietQR.show([{ name: p.a.name, amount: p.owed, note: `${p.a.name} tra tien` }], { title: `QR nhận tiền từ ${p.a.name}` })) : null,
       p.owed > 0 ? C.iconBtn('copy', 'Chép tin nhắn nhắc', () => Pages.copy(Lend.remindText(p))) : null,
       C.iconBtn('plus', 'Cho mượn thêm', () => Lend.open('out', p)),
       C.iconBtn('history', 'Lịch sử', () => { Object.assign(App.ui.txnFilter, { q: '', from: '', to: '', type: '', categoryId: '', accountId: p.a.id, page: 1 }); App.navigate('transactions'); }),
@@ -13217,7 +13358,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
