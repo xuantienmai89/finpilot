@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://bgapidatafeed.vps.com.vn https://dchart-api.vndirect.com.vn https://api.anthropic.com">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://bgapidatafeed.vps.com.vn https://dchart-api.vndirect.com.vn">
 <meta name="description" content="FinPilot Offline — quản lý tài chính cá nhân chạy hoàn toàn trên thiết bị, đồng bộ tùy chọn qua Google Drive.">
 <title>FinPilot Offline</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f5bd3'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='10' r='2.4' fill='%237ef0c0'/%3E%3C/svg%3E">
@@ -863,7 +863,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.28.1';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -10092,6 +10092,8 @@ Pages.dividendRecord = function () {
      KHÔNG vào state, file sao lưu hay đồng bộ Drive.
    - Trước mỗi lần gửi: hiện nguyên văn dữ liệu sẽ gửi đi và chờ người dùng bấm "Gửi".
    - Hội thoại chỉ giữ trong bộ nhớ, tải lại trang là mất.
+   v1.28.1 — ĐANG ẨN theo yêu cầu: bỏ route 'ask' khỏi ROUTES/NAV_GROUPS và api.anthropic.com khỏi CSP.
+   Muốn bật lại: thêm `ask: { title: 'Hỏi đáp AI', icon: 'chat' }` vào ROUTES, 'ask' vào NAV_GROUPS và domain vào connect-src.
    ========================================================================== */
 const AIChat = {
   URL: 'https://api.anthropic.com/v1/messages',
@@ -10448,7 +10450,7 @@ Pages.claudeBrief = function () {
 Pages.briefCard = function () {
   return C.card('Gói cho Claude', h('div', {},
     h('p', { class: 'small', text: 'Tạo bản tóm tắt tình hình tài chính (tỷ trọng %, nguyên tắc bạn đặt, quỹ dự phòng, danh mục và định giá của bạn) để dán vào Claude khi muốn hỏi ý kiến. Bạn xem trước toàn văn; mặc định không có số tiền tuyệt đối, tên hay số tài khoản.' }),
-    h('div', { class: 'btn-group mt-12' }, C.btn('Tạo gói cho Claude', () => Pages.claudeBrief(), { icon: 'copy', cls: 'btn-primary' }), C.btn('Hỏi trực tiếp trong app', () => App.navigate('ask'), { icon: 'chat' }))), { cls: 'span-6', sub: 'Không kết nối tự động — chỉ khi bạn tự bấm và tự dán' });
+    h('div', { class: 'btn-group mt-12' }, C.btn('Tạo gói cho Claude', () => Pages.claudeBrief(), { icon: 'copy', cls: 'btn-primary' }))), { cls: 'span-6', sub: 'Không kết nối tự động — chỉ khi bạn tự bấm và tự dán' });
 };
 
 /** Thẻ "Thiết lập FinPilot" trên Tổng quan: tự tick theo dữ liệu, ẩn được trên thiết bị này. */
@@ -11232,7 +11234,6 @@ const ROUTES = {
   budgets: { title: 'Ngân sách', icon: 'pie' },
   reports: { title: 'Báo cáo & phân tích', icon: 'chart', period: true },
   advisor: { title: 'Trợ lý tài chính', icon: 'compass' },
-  ask: { title: 'Hỏi đáp AI', icon: 'chat' },
   assets: { title: 'Tài sản & nợ', icon: 'building' },
   goals: { title: 'Mục tiêu tài chính', icon: 'target' },
   discipline: { title: 'Kỷ luật tài chính', icon: 'lock' },
@@ -11246,7 +11247,7 @@ const ROUTES = {
 };
 /** v1.9.1 — menu chia nhóm theo nhịp dùng (chỉ đổi cách xếp, không đổi đường dẫn). */
 const NAV_GROUPS = [
-  ['Hằng ngày', ['dashboard', 'advisor', 'ask', 'transactions', 'budgets', 'reports']],
+  ['Hằng ngày', ['dashboard', 'advisor', 'transactions', 'budgets', 'reports']],
   ['Nợ & tiền', ['assets', 'accounts', 'savings', 'goals', 'recurring']],
   ['Đầu tư', ['portfolio', 'layers', 'journal', 'discipline']],
   ['Hệ thống', ['health', 'data', 'settings']]
