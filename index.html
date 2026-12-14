@@ -6276,7 +6276,7 @@ const QuickAdd = {
   CAT_HINTS: [
     [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep|highlands|phuc long|starbucks|katinat|cong caphe|trung nguyen|phe la|gong cha|koi the)\b/, 'cat_exp_cafe', ['cafe', 'ca phe', 'tra sua', 'do uong', 'an uong']],
     [/\b(an vat|banh trang|snack|kem)\b/, 'cat_exp_food', ['an vat', 'an uong']],
-    [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|shopeefood|di cho|sieu thi|winmart|coopmart|co op|bach hoa xanh|lotte mart|aeon|go mart|kfc|lotteria|jollibee|pizza)\b/, 'cat_exp_food', ['an uong']],
+    [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|grab food|shopeefood|shopee food|baemin|be food|gojek food|di cho|sieu thi|winmart|coopmart|co op|bach hoa xanh|lotte mart|aeon|go mart|kfc|lotteria|jollibee|pizza)\b/, 'cat_exp_food', ['an uong']],
     [/\b(grab|be|xanh sm|taxi|xang|gui xe|ve xe|ve may bay|sua xe|rua xe)\b/, 'cat_exp_transport', ['di lai', 'xang']],
     [/\b(dien|nuoc|internet|wifi|cuoc dt|dien thoai|hoa don|netflix|spotify)\b/, 'cat_exp_services', ['hoa don', 'dich vu']],
     [/\b(thuoc|kham|benh vien|nha khoa)\b/, 'cat_exp_health', ['suc khoe']],
@@ -7477,6 +7477,7 @@ Pages.filterTxns = function (st, f) {
 Pages.transactions = function (view) {
   const st = App.state; const f = App.ui.txnFilter;
   view.append(C.pageHead('Sổ giao dịch', 'Thu nhập, chi tiêu, chuyển tiền nội bộ, trả nợ và điều chỉnh. Chuyển tiền nội bộ không được tính là thu nhập hay chi tiêu.', [
+    C.btn('Dán tin nhắn NH', () => Pages.stmtImport({ sms: true }), { icon: 'copy', title: 'Dán SMS / thông báo biến động số dư để ghi nhanh' }),
     C.btn('Nhập sao kê', () => Pages.stmtImport(), { icon: 'upload' }),
     C.btn('Xuất CSV (theo bộ lọc)', () => Pages.exportCsvDialog(Pages.filterTxns(App.state, App.ui.txnFilter)), { icon: 'download' }),
     C.btn('Thêm giao dịch', () => Forms.quickTxn(), { icon: 'plus', cls: 'btn-primary hide-mobile' })]));
@@ -11123,8 +11124,8 @@ Pages.claudeBrief = function (topic0) {
 };
 /** v1.29 — Thẻ "Cài lên điện thoại" ở Sao lưu & dữ liệu. */
 /** v1.29 — Hộp thoại "Nhập sao kê": chọn tài khoản + file/dán bảng → ghép cột → xem trước, sửa danh mục → nhập (hoàn tác được). */
-Pages.stmtImport = function () {
-  const st = App.state;
+Pages.stmtImport = function (opt = {}) {
+  const st = App.state; const smsMode = !!opt.sms; let smsAcct = '', fromSms = false;
   if (App.writeBlocked) return Toast.show(App.writeBlocked, { type: 'error' });
   const accs = st.accounts.filter(a => a.active); const cards = st.debts.filter(d => d.active && d.type === 'credit_card');
   if (!accs.length && !cards.length) return Toast.show('Hãy tạo tài khoản trước khi nhập sao kê.', { type: 'warn' });
@@ -11132,7 +11133,7 @@ Pages.stmtImport = function () {
   const pr = App.prefs.stmt || {};
   const tSel = F.select('stmt_target', targetOpts, targetOpts.some(o => o.value === pr.target) ? pr.target : targetOpts[0].value);
   const file = h('input', { type: 'file', name: 'stmt_file', accept: '.csv,.txt,.tsv,.xlsx,text/csv' });
-  const paste = h('textarea', { class: 'input', rows: 3, name: 'stmt_paste', placeholder: 'Hoặc bôi đen bảng trong Excel / trang ngân hàng → Sao chép → dán vào đây' });
+  const paste = h('textarea', { class: 'input', rows: smsMode ? 6 : 3, name: 'stmt_paste', placeholder: smsMode ? 'Dán một hoặc nhiều tin nhắn / thông báo biến động số dư, mỗi tin một dòng hoặc cách nhau dòng trống.\nVD: TK 0011xxx1234 -150,000VND luc 14-12-2026 12:05. SD 5,320,000VND. ND: GRAB*FOOD' : 'Hoặc bôi đen bảng trong Excel / trang ngân hàng → Sao chép → dán vào đây' });
   const mapBox = h('div', {}); const listBox = h('div', {}); const sumEl = h('div', { class: 'small' });
   let rows = null, map = null, items = [];
   const target = () => { const v = tSel.value; return v.startsWith('d:') ? { debtId: v.slice(2) } : { accountId: v.slice(2) }; };
@@ -11144,7 +11145,12 @@ Pages.stmtImport = function () {
   const load = async () => {
     try {
       if (file.files && file.files[0]) rows = await StmtImport.readFile(file.files[0]);
-      else if (paste.value.trim()) rows = StmtImport.parseText(paste.value);
+      else if (paste.value.trim() && (smsMode || SmsParse.looks(paste.value))) {
+        const ps = SmsParse.parse(paste.value); fromSms = true; rows = [['Ngày', 'Nội dung', 'Số tiền']].concat(ps.map(x => [x.date, x.desc || x.raw.slice(0, 120), x.amount === null ? '' : x.amount]));
+        smsAcct = (ps.find(x => x.acct) || {}).acct || ''; const mp = (App.prefs.smsMaps || {})[smsAcct]; if (mp && targetOpts.some(o => o.value === mp)) tSel.value = mp;
+        map = { header: 0, date: 0, desc: 1, amount: 2, mode: 'one', debit: -1, credit: -1 }; mapBox.replaceChildren(h('div', { class: 'small muted' }, `Đọc được ${ps.filter(x => x.amount !== null).length}/${ps.length} tin nhắn${smsAcct ? ` · tài khoản đuôi ${smsAcct}` : ''}${ps.some(x => x.dateGuess) ? ' · tin không ghi ngày lấy ngày hôm nay' : ''}.`)); rebuild(); return;
+      }
+      else if (paste.value.trim()) { fromSms = false; rows = StmtImport.parseText(paste.value); }
       else { Toast.show('Chọn file sao kê hoặc dán bảng.', { type: 'warn' }); return; }
     } catch (e) { Toast.show(e.message || String(e), { type: 'error', timeout: 9000 }); return; }
     if (!rows.length) { Toast.show('File không có dữ liệu.', { type: 'warn' }); return; }
@@ -11197,9 +11203,9 @@ Pages.stmtImport = function () {
   };
   const go = async () => {
     const s = items.filter(i => i.sel && !i.err); if (!s.length) return;
-    const tg = target(); const drafts = s.map(i => StmtImport.draft(i, tg));
+    const tg = target(); const drafts = s.map(i => StmtImport.draft(Object.assign({}, i, fromSms ? { tag: 'tin-nhan' } : {}), tg));
     const maps = Object.assign({}, App.prefs.stmtMaps || {}); const sg = StmtImport.sig(rows, map); if (sg) { maps[sg] = { header: map.header, date: map.date, desc: map.desc, mode: map.mode, amount: map.amount, debit: map.debit, credit: map.credit }; App.setPref('stmtMaps', maps); }
-    App.setPref('stmt', { target: tSel.value });
+    App.setPref('stmt', { target: tSel.value }); if (smsAcct) App.setPref('smsMaps', Object.assign({}, App.prefs.smsMaps || {}, { [smsAcct]: tSel.value }));
     try {
       await App.commit('Nhập sao kê', d => {
         const ctx = Validation.ctx(d);
@@ -11216,7 +11222,8 @@ Pages.stmtImport = function () {
     h('div', { class: 'form-grid' }, F.field('Nhập vào tài khoản', tSel), F.field('File sao kê (.xlsx, .csv)', file)),
     paste, h('div', { class: 'btn-group mt-8' }, C.btn('Đọc dữ liệu', load, { icon: 'upload' })),
     h('div', { class: 'mt-12' }, mapBox), h('div', { class: 'mt-12' }, listBox), h('div', { class: 'mt-8' }, sumEl));
-  const m = Modal.open({ title: 'Nhập sao kê ngân hàng', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), goBtn] });
+  if (smsMode) { const ff = file.closest('.field'); if (ff) ff.style.display = 'none'; body.querySelector('p').textContent = 'Dán tin nhắn SMS hoặc nội dung thông báo biến động số dư (VCB, MB, Techcombank, ACB, BIDV, VPBank…). Đọc ngay trên máy, không gửi đi đâu. Tin chuyển tiền giữa các tài khoản của chính anh nên bỏ chọn rồi ghi bằng "Chuyển khoản".'; }
+  const m = Modal.open({ title: smsMode ? 'Dán tin nhắn ngân hàng' : 'Nhập sao kê ngân hàng', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), goBtn] });
 };
 
 /* ==========================================================================
@@ -11224,6 +11231,55 @@ Pages.stmtImport = function () {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.31 — Đọc tin nhắn SMS / thông báo biến động số dư của ngân hàng VN (VCB, MB, TCB, ACB, BIDV, VPB, TPB…). Chạy trên máy. */
+const SmsParse = {
+  AMT_KEY: /(?:\bGD\b|giao dich|so tien(?: gd| giao dich)?|\bPS\b|phat sinh|thay doi|\bST\b|amount)\s*[:：]?\s*([+-])\s*([\d][\d.,]*)/,
+  SIGNED: /(^|[^\w.,])([+-])\s?(\d{1,3}(?:[.,]\d{3})+|\d{4,})(?:[.,]\d{1,2})?\s*(?:vnd|vnđ|đ|d\b)?/,
+  INC_WORD: /\b(tang|ghi co|nhan duoc|credit|\bco\b)\b/, EXP_WORD: /\b(giam|ghi no|thanh toan|debit|chuyen di)\b/,
+  /** Tách văn bản dán vào thành từng tin. */
+  split(text) {
+    const blocks = String(text || '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean); const out = [];
+    for (const b of blocks) {
+      const lines = b.split('\n').map(x => x.trim()).filter(Boolean);
+      const hits = lines.filter(l => this.amount(this.clean(Util.norm(l))) && /\d{1,2}[\/-]\d{1,2}/.test(l));
+      if (lines.length > 1 && hits.length > 1) out.push(...lines.filter(l => this.amount(this.clean(Util.norm(l))))); else out.push(b.replace(/\n/g, ' '));
+    }
+    return out;
+  },
+  clean(n) { return n.replace(/(?:\bsd\b|s\.d|so du(?: tai khoan| kha dung| cuoi)?|balance|\bsdc\b|\bsdkd\b)\s*[:：]?\s*[+-]?\s*[\d][\d.,]*\s*(?:vnd|vnđ|đ)?/g, ' '); },
+  num(s) { const v = StmtImport.num(String(s).replace(/[.,]00$/, '').replace(/[.,](?=\d{3}(\D|$))/g, '')); return v === null ? null : Math.round(Math.abs(v)); },
+  amount(n) {
+    let m = this.AMT_KEY.exec(n); if (m) return { sign: m[1], v: this.num(m[2]) };
+    m = this.SIGNED.exec(n); if (m) return { sign: m[2], v: this.num(m[3]) };
+    m = /\b(tang|giam|ghi co|ghi no|nhan|tru)\s*[:：]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/.exec(n); if (m) return { sign: /tang|ghi co|nhan/.test(m[1]) ? '+' : '-', v: this.num(m[2]) };
+    m = /(?:so tien|\bgd\b|\bst\b)\s*[:：]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/.exec(n);
+    if (m) { const sign = this.INC_WORD.test(n) ? '+' : this.EXP_WORD.test(n) ? '-' : null; if (sign) return { sign, v: this.num(m[1]) }; }
+    return null;
+  },
+  date(raw, today) {
+    let m = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/.exec(raw);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return StmtImport.ymd(y, +m[2], +m[1]); }
+    m = /(?:^|\D)(\d{1,2})\/(\d{1,2})(?:\D|$)/.exec(raw);
+    if (m) { let y = +today.slice(0, 4); let d = StmtImport.ymd(y, +m[2], +m[1]); if (d && d > today) d = StmtImport.ymd(y - 1, +m[2], +m[1]); return d; }
+    return null;
+  },
+  desc(raw) {
+    const m = /(?:\bND\s*GD\b|\bND\b|N[ộo]i\s*dung(?:\s*giao\s*d[ịi]ch|\s*GD)?|\bGD\s*:(?=\s*[A-Za-zÀ-ỹ])|\bRef\b|M[ôo]\s*t[ảa]|\bDesc(?:ription)?\b|\bGhi\s*ch[úu]\b)\s*[:.]?\s*([\s\S]+)/i.exec(raw);
+    let d = m ? m[1] : raw.replace(/[+-]?\s?\d[\d.,]*\s*(VND|VNĐ|đ)?/gi, ' ');
+    d = d.replace(/\|?\s*(?:SD|Số dư|So du)\s*[:：]?.*$/i, '').replace(/\s*(?:l[úu]c\s*)?\d{1,2}[:h]\d{2}(?::\d{2})?\s*$/i, '').replace(/\s*\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\s*$/, '').replace(/^[\s|:.\-]+|[\s|.]+$/g, '').replace(/\s+/g, ' ');
+    return d.slice(0, 300);
+  },
+  acct(raw) { const m = /(?:\bTK\b|T[àa]i kho[ảa]n(?:\s+thanh to[áa]n)?|\bAcc(?:ount)?\b|\bSTK\b)\s*[:]?\s*([*xX.\d]*\d{3,})(?=\D|$)/i.exec(raw); return m ? m[1].replace(/\D/g, '').slice(-4) : ''; },
+  /** → [{ raw, date, desc, amount (± theo thu/chi), acct, err }] */
+  parse(text, today = DateUtil.today()) {
+    return this.split(text).map(raw => {
+      const n = this.clean(Util.norm(raw)); const a = this.amount(n);
+      const date = this.date(raw.replace(/(?:SD|So du|Số dư)[^|]*$/i, ''), today) || this.date(raw, today);
+      return { raw, date: date || today, dateGuess: !date, desc: this.desc(raw), amount: a && a.v ? (a.sign === '-' ? -a.v : a.v) : null, acct: this.acct(raw) };
+    });
+  },
+  looks(text) { const n = Util.norm(text); return /(\bsd\b|so du|\bgd\b|bien dong|\btk\b)/.test(n) && !/\t/.test(text); }
+};
 /** v1.30 — Ngân sách theo % thu nhập (mặc định 50/30/20): Thiết yếu · Mong muốn · Tiết kiệm. */
 const IncomeRule = {
   NEEDS: ['cat_exp_housing', 'cat_exp_food', 'cat_exp_transport', 'cat_exp_services', 'cat_exp_health', 'cat_exp_education', 'cat_exp_family', INTEREST_CAT_ID],
@@ -12765,7 +12821,7 @@ const StmtImport = {
   },
   draft(it, target) {
     const now = Util.nowISO(); const payee = it.desc.length > 80 ? it.desc.slice(0, 80).replace(/\s+\S*$/, '') + '…' : it.desc;
-    return Model.transaction({ id: Util.uid('txn'), type: it.type, date: it.date, amount: it.amount, accountId: target.debtId ? '' : target.accountId, debtId: target.debtId || '', categoryId: it.categoryId || '', payee, note: it.desc.length > 80 ? it.desc.slice(0, 500) : '', tags: ['sao-ke'], createdAt: now, updatedAt: now });
+    return Model.transaction({ id: Util.uid('txn'), type: it.type, date: it.date, amount: it.amount, accountId: target.debtId ? '' : target.accountId, debtId: target.debtId || '', categoryId: it.categoryId || '', payee, note: it.desc.length > 80 ? it.desc.slice(0, 500) : '', tags: [it.tag || 'sao-ke'], createdAt: now, updatedAt: now });
   }
 };
 
@@ -13161,7 +13217,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
