@@ -150,6 +150,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .right{text-align:right}
 
 .cc-list{display:flex;flex-direction:column}
+.form-grid.rt-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:12px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-dow{font-size:11.5px;font-weight:600;color:var(--text-3);text-align:center;padding:2px 0}
 .cal-cell{border:1px solid var(--border);border-radius:8px;background:var(--surface);min-height:58px;padding:4px 6px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;font:inherit;color:var(--text)}
@@ -2837,6 +2838,26 @@ const Planner = {
     const net = this.avgNet(st, today); const add = Math.max(0, net || 0); const rr = Advisor.rate(st); const i = rr.r / 100 / 12;
     let v = investable, n = 0; while (v < target && n < 12 * 80) { v = v * (1 + i) + add; n++; }
     return { me, annual, swr, target, use, investable, liabilities: L.liabilities, pct: target > 0 ? investable / target * 100 : null, passiveYear, passiveCover: annual > 0 ? passiveYear / annual * 100 : null, add, rate: rr, months: v >= target ? n : null };
+  },
+
+  /* ---------- v1.30 — Dự phóng nghỉ hưu: lạm phát, tăng lương, tuổi nghỉ (hàm thuần) ----------
+   b: { investable, add (để dành/tháng), me (chi/tháng) } · o: tuổi & % theo năm. Số tiền nội bộ là danh nghĩa; *Real = theo giá hôm nay. */
+  retire(b, o) {
+    const age = o.age, R = Math.max(o.retire, age), L = Math.max(o.life, R + 1), inf = o.inf / 100, g = o.raise / 100, r = o.ret / 100, rp = o.retPost / 100;
+    const need0 = Math.max(0, b.me * 12 * o.spend / 100 - (o.pension || 0) * 12); const N = R - age;
+    const draw = k => need0 * Math.pow(1 + inf, k);
+    const pvNeed = k => { let pv = 0; for (let j = 0; j < L - (age + k); j++) pv += draw(k + j) / Math.pow(1 + rp, j); return pv; };
+    const real = (v, k) => v / Math.pow(1 + inf, k);
+    const rows = []; let bal = b.investable, fiAge = null, depleteAge = null;
+    for (let k = 0; k <= L - age; k++) {
+      rows.push({ age: age + k, bal, real: real(bal, k) });
+      if (k < N) { if (fiAge === null && need0 > 0 && bal >= pvNeed(k)) fiAge = age + k; bal = bal * (1 + r) + b.add * 12 * Math.pow(1 + g, k); }
+      else if (k < L - age) { if (depleteAge === null && bal < draw(k)) depleteAge = age + k; bal = Math.max(0, bal - draw(k)) * (1 + rp); }
+    }
+    if (fiAge === null && need0 === 0) fiAge = age;
+    const balR = rows[N].bal, nest = pvNeed(N), gap = nest - balR;
+    let F = 0; for (let k = 0; k < N; k++) F += 12 * Math.pow(1 + g, k) * Math.pow(1 + r, N - 1 - k);
+    return { rows, N, need0, needAtRetire: draw(N), balR, balRReal: real(balR, N), nest, nestReal: real(nest, N), gap, gapReal: real(gap, N), extra: gap > 0 && F > 0 ? gap / F : 0, fiAge, depleteAge, L, R };
   },
 
   /* ---------- Thuế TNCN từ tiền lương, tiền công (cá nhân cư trú) — Luật Thuế TNCN số 109/2025/QH15, áp dụng từ kỳ tính thuế 2026 ---------- */
@@ -9010,6 +9031,32 @@ Pages.advisor = function (view) {
   };
   grid.append(C.card('Con số tự do tài chính', h('div', {}, F.field('Tỷ lệ rút an toàn (%/năm)', numIn('swr', P.swr, '4', v => { setP('swr', v); drawFi(); }, { w: '120px' }), { name: 'swr' }), fiOut), { cls: 'span-6', sub: 'Khi tài sản sinh lời đủ nuôi chi tiêu' }));
   drawFi();
+
+  /* ---- 5b. v1.30 — Dự phóng nghỉ hưu có lạm phát ---- */
+  const RT = Object.assign({ age: 30, retire: 55, life: 85, inf: 4, raise: 5, ret: 8, retPost: 6, spend: 80, pension: '' }, App.prefs.retire || {});
+  const setRT = (k, v) => { RT[k] = v; App.setPref('retire', RT); drawRt(); };
+  const rtOut = h('div', {}); const rtNum = (k, ph, opts) => numIn('rt_' + k, RT[k], ph, v => setRT(k, v), Object.assign({ w: '110px' }, opts || {}));
+  const nv = (v, d, lo, hi) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) && String(v).trim() !== '' ? Math.min(hi, Math.max(lo, x)) : d; };
+  const drawRt = () => {
+    const base = Planner.fi(st, 4); if (!base) { rtOut.replaceChildren(h('div', { class: 'small muted' }, 'Cần ít nhất 1 tháng trọn có chi tiêu để dự phóng.')); return; }
+    const o = { age: Math.round(nv(RT.age, 30, 15, 90)), retire: Math.round(nv(RT.retire, 55, 20, 95)), life: Math.round(nv(RT.life, 85, 40, 110)), inf: nv(RT.inf, 4, 0, 20), raise: nv(RT.raise, 5, -10, 30), ret: nv(RT.ret, 8, -10, 30), retPost: nv(RT.retPost, 6, -10, 30), spend: nv(RT.spend, 80, 10, 300), pension: Number(RT.pension) || 0 };
+    const x = Planner.retire(base, o); const ok = x.gap <= 0; const ch = chartBox(200);
+    rtOut.replaceChildren(
+      h('div', { class: 'kpi-grid mb-12' },
+        C.kpi({ label: `Tài sản lúc ${x.R} tuổi`, value: C.money(Math.round(x.balRReal)), sub: `theo giá hôm nay (danh nghĩa ${Mc(x.balR)})`, featured: true }),
+        C.kpi({ label: 'Cần có để nghỉ hưu', value: C.money(Math.round(x.nestReal)), sub: `để chi ${Mc(x.need0 / 12)}/tháng (giá hôm nay) đến ${x.L} tuổi` }),
+        C.kpi({ label: ok ? 'Dư' : 'Còn thiếu', value: C.money(Math.round(Math.abs(x.gapReal))), tone: ok ? 'green' : 'red', sub: ok ? 'Kế hoạch hiện tại đủ' : `≈ để dành thêm ${Mc(x.extra)}/tháng từ bây giờ (tăng ${o.raise}%/năm)` }),
+        C.kpi({ label: 'Tuổi tự do tài chính sớm nhất', value: x.fiAge !== null ? `${x.fiAge} tuổi` : `Sau ${x.R}`, sub: x.depleteAge !== null ? `Nghỉ ở ${x.R}: tiền dùng đến ≈ ${x.depleteAge} tuổi` : `Nghỉ ở ${x.R}: đủ dùng đến ${x.L} tuổi` })),
+      ch,
+      h('div', { class: 'tiny muted', style: { marginTop: '6px' } }, `Xuất phát: tài sản sinh lời ${Mc(base.investable)}, để dành ${Mc(base.add)}/tháng, chi ${Mc(base.me)}/tháng (bình quân từ dữ liệu). Mọi số đã quy về giá hôm nay theo lạm phát ${o.inf}%/năm. Lợi suất là giả định, không phải cam kết — nên thử thêm kịch bản xấu (lợi suất thấp, lạm phát cao).`));
+    lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: x.rows.map(r => String(r.age)), tipLabels: x.rows.map(r => `${r.age} tuổi`), series: [{ name: 'Tài sản (giá hôm nay)', color: 'var(--primary)', values: x.rows.map(r => Math.round(r.real)) }] })));
+  };
+  const rtGrid = h('div', { class: 'form-grid rt-grid' },
+    F.field('Tuổi hiện tại', rtNum('age', '30'), { name: 'rt_age' }), F.field('Tuổi nghỉ hưu', rtNum('retire', '55'), { name: 'rt_retire' }), F.field('Dự tính sống đến', rtNum('life', '85'), { name: 'rt_life' }),
+    F.field('Lạm phát %/năm', rtNum('inf', '4'), { name: 'rt_inf' }), F.field('Tăng lương / để dành %/năm', rtNum('raise', '5'), { name: 'rt_raise' }), F.field('Lợi suất trước nghỉ hưu %', rtNum('ret', '8'), { name: 'rt_ret' }),
+    F.field('Lợi suất sau nghỉ hưu %', rtNum('retPost', '6'), { name: 'rt_retPost' }), F.field('Chi khi nghỉ hưu (% chi hiện tại)', rtNum('spend', '80'), { name: 'rt_spend' }), F.field('Lương hưu / thu nhập khác (tháng, giá hôm nay)', rtNum('pension', 'VD: 5.000.000', { money: true, w: '160px' }), { name: 'rt_pension' }));
+  grid.append(C.card('Dự phóng nghỉ hưu', h('div', {}, rtGrid, rtOut), { cls: 'span-12', sub: 'Có lạm phát, tăng lương và tuổi nghỉ — tính theo năm, quy về giá hôm nay' }));
+  drawRt();
 
   /* ---- 6. Thuế TNCN từ lương ---- */
   const taxOut = h('div', {});
