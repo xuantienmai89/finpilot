@@ -150,6 +150,13 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .right{text-align:right}
 
 .cc-list{display:flex;flex-direction:column}
+.lend-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.lend-list>.lend-row:first-child{border-top:0}
+.lend-row.done{opacity:.7}
+.lend-amt{font-weight:700;font-variant-numeric:tabular-nums}
+.bill-rows{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.bill-row{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px}
+@media (max-width:600px){.lend-row{grid-template-columns:auto 1fr auto}.lend-row .cc-act{grid-column:1/-1;justify-content:flex-start}}
 .cc-row{display:grid;grid-template-columns:minmax(160px,1.4fr) 1fr 1.1fr 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
 .cc-row:first-child{border-top:0}
 .cc-col .badge{margin-top:3px}
@@ -911,8 +918,8 @@ const TXN_TYPES = {
   // v1.22 — chuyển hóa tài sản Tiền ↔ Chứng khoán: đổi số dư tài khoản nhưng KHÔNG là chi sinh hoạt/ngân sách. direction: out = mua, in = bán.
   investment:   { label: 'Đầu tư / Chứng khoán', short: 'Đầu tư' }
 };
-const ACCOUNT_TYPES = { cash: 'Tiền mặt', bank: 'Ngân hàng', ewallet: 'Ví điện tử', savings: 'Tiền gửi tiết kiệm', investment: 'Tài khoản đầu tư', other: 'Khác' };
-const ACCOUNT_ICONS = { cash: '💵', bank: '🏦', ewallet: '📱', savings: '🐖', investment: '📈', other: '💼' };
+const ACCOUNT_TYPES = { cash: 'Tiền mặt', bank: 'Ngân hàng', ewallet: 'Ví điện tử', savings: 'Tiền gửi tiết kiệm', investment: 'Tài khoản đầu tư', lend: 'Cho mượn / phải thu', other: 'Khác' };
+const ACCOUNT_ICONS = { cash: '💵', bank: '🏦', ewallet: '📱', savings: '🐖', investment: '📈', lend: '🤝', other: '💼' };
 const LIQUID_TYPES = ['cash', 'bank', 'ewallet', 'savings'];
 const ASSET_GROUPS = { realestate: 'Bất động sản', vehicle: 'Phương tiện', gold: 'Vàng', foreign: 'Ngoại tệ (USD…)', securities: 'Chứng khoán / đầu tư', other: 'Tài sản khác' };
 /** v1.12 — Sổ tiết kiệm: dự định khi đáo hạn, nhãn giao dịch, mức bảo hiểm tiền gửi, gợi ý tên ngân hàng. */
@@ -7279,7 +7286,7 @@ Pages.dashboard = function (view) {
     Charts.safe(c4, () => Charts.budgetBars(c4, bu.rows.slice(0, 8)));
     Charts.safe(c5, () => Charts.line(c5, { labels: snaps.map(s => DateUtil.shortVN(s.date)), xs: snaps.map(s => DateUtil.diffDays(snaps[0].date, s.date)), tipLabels: snaps.map(s => DateUtil.toVN(s.date)), series: [{ name: 'Tài sản ròng', color: 'var(--primary)', values: snaps.map(s => s.netWorth) }], emptyText: 'Cần ít nhất 2 bản chụp (2 ngày có dữ liệu) để vẽ biến động. Ứng dụng tự chụp số liệu mỗi ngày bạn sử dụng.' }));
     const alloc = [];
-    for (const [t, v] of Object.entries(cur.byType)) alloc.push({ label: ACCOUNT_TYPES[t], value: v, color: { cash: '#0b8f63', bank: '#1d3f8f', ewallet: '#0891b2', savings: '#65a30d', investment: '#8b5cf6', other: '#64748b' }[t] });
+    for (const [t, v] of Object.entries(cur.byType)) alloc.push({ label: ACCOUNT_TYPES[t], value: v, color: { cash: '#0b8f63', bank: '#1d3f8f', ewallet: '#0891b2', savings: '#65a30d', investment: '#8b5cf6', lend: '#d97706', other: '#64748b' }[t] });
     for (const [g, v] of Object.entries(cur.byGroup)) alloc.push({ label: ASSET_GROUPS[g], value: v, color: { realestate: '#d97706', vehicle: '#db2777', gold: '#ca8a04', foreign: '#0f766e', securities: '#4f46e5', other: '#94a3b8' }[g] });
     Charts.safe(c6, () => Charts.donut(c6, { items: alloc, centerLabel: 'Tổng tài sản', emptyText: 'Chưa có tài sản dương' }));
   });
@@ -7539,7 +7546,8 @@ Pages.accounts = function (view) {
   const hold = new Map(); // giá trị cổ phiếu theo tài khoản (từ Danh mục chứng khoán)
   if (typeof Holdings !== 'undefined') for (const r of Holdings.rows(st)) { if (!r.holding.qty) continue; const x = hold.get(r.holding.accountId) || { value: 0, n: 0 }; x.value += r.value; x.n++; hold.set(r.holding.accountId, x); }
   const counts = new Map(); for (const t of st.transactions) { counts.set(t.accountId, (counts.get(t.accountId) || 0) + 1); if (t.toAccountId) counts.set(t.toAccountId, (counts.get(t.toAccountId) || 0) + 1); }
-  const sorted = st.accounts.slice().sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'vi'));
+  view.append(h('div', { class: 'mb-12' }, Pages.lendCard(st)));
+  const sorted = st.accounts.filter(a => a.type !== 'lend').sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'vi'));
   view.append(h('div', { class: 'acct-grid' }, sorted.map(a => {
     const bal = cur.balances.get(a.id) || 0; const n = counts.get(a.id) || 0;
     const hv = hold.get(a.id); const inv = a.type === 'investment';
@@ -11068,6 +11076,140 @@ Pages.stmtImport = function () {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.30 — Cho mượn & chia tiền: mỗi người nợ anh là một tài khoản loại "lend"; số dư = số họ còn nợ. */
+const Lend = {
+  accs(st) { return st.accounts.filter(a => a.type === 'lend'); },
+  /** Mỗi người: số còn nợ, ngày bắt đầu nợ (lần gần nhất số dư từ 0 thành dương), lịch sử. */
+  people(st, today = DateUtil.today()) {
+    return memo(st, 'lend:' + today, () => {
+      const bal = Ledger.current(st).balances; const ids = new Set(this.accs(st).map(a => a.id)); const ev = new Map();
+      for (const t of Ledger.sortedTxns(st)) {
+        if (t.date > today) continue;
+        if (ids.has(t.toAccountId)) (ev.get(t.toAccountId) || ev.set(t.toAccountId, []).get(t.toAccountId)).push({ t, v: t.amount });
+        if (ids.has(t.accountId)) (ev.get(t.accountId) || ev.set(t.accountId, []).get(t.accountId)).push({ t, v: t.type === 'transfer' ? -t.amount : (t.type === 'income' ? t.amount : -t.amount) });
+      }
+      return this.accs(st).map(a => {
+        let b = a.openingBalance || 0, since = b > 0 ? a.startDate : null, lent = 0, back = 0; const list = ev.get(a.id) || [];
+        for (const { t, v } of list) { const was = b; b += v; if (v > 0) lent += v; else back -= v; if (was <= 0 && b > 0) since = t.date; if (b <= 0) since = null; }
+        const owed = bal.get(a.id) || 0;
+        return { a, owed, since: owed > 0 ? (since || a.startDate) : null, days: owed > 0 ? DateUtil.diffDays(since || a.startDate, today) : 0, lent, back, n: list.length, last: list.length ? list[list.length - 1].t.date : null };
+      }).sort((x, y) => (y.owed > 0) - (x.owed > 0) || y.owed - x.owed || x.a.name.localeCompare(y.a.name, 'vi'));
+    });
+  },
+  total(st) { return Util.sum(this.people(st).filter(p => p.owed > 0), p => p.owed); },
+  /** Tìm hoặc tạo tài khoản phải thu cho một người (trong draft). */
+  ensure(d, name, date) {
+    const n = String(name || '').trim().slice(0, 80); const key = Util.norm(n);
+    let a = d.accounts.find(x => x.type === 'lend' && Util.norm(x.name) === key);
+    if (a) { if (!a.active) a.active = true; if (a.startDate > date) a.startDate = date; return a.id; }
+    a = Model.account({ id: Util.uid('acc'), name: n, type: 'lend', openingBalance: 0, startDate: date, description: 'Người nợ tiền / khoản phải thu', active: true, createdAt: Util.nowISO() });
+    d.accounts.push(a); return a.id;
+  },
+  remindText(p) { return `Chào ${p.a.name}, mình nhắc nhẹ khoản ${Money.format(p.owed)} từ ngày ${DateUtil.toVN(p.since)} nhé. Khi nào tiện thì chuyển lại giúp mình. Cảm ơn bạn!`; },
+  fromOpts(st) { return Forms.accountOptions(st).filter(o => { const a = st.accounts.find(x => x.id === o.value); return a && a.type !== 'lend'; }); },
+  defFrom(st) { const d = st.settings.defaultAccountId; const ok = id => st.accounts.some(a => a.id === id && a.active && a.type !== 'lend'); return ok(d) ? d : (st.accounts.find(a => a.active && LIQUID_TYPES.includes(a.type)) || {}).id; },
+  /** Cho mượn / nhận trả. dir: 'out' (cho mượn) | 'in' (trả lại). */
+  open(dir = 'out', p = null) {
+    const st = App.state; const today = DateUtil.today(); const out = dir === 'out';
+    const form = h('form', { novalidate: true, id: 'lend-form' }); const fe = F.formError();
+    const names = this.accs(st).map(a => a.name);
+    const who = F.input('who', p ? p.a.name : '', { maxlength: 80, list: 'lend-names', placeholder: 'VD: Nam, Chị Hoa', autofocus: !p });
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Người', who, { required: true, name: 'who' }), h('datalist', { id: 'lend-names' }, names.map(n => h('option', { value: n }))),
+      F.field('Số tiền', F.money('amount', !out && p ? p.owed : null), { required: true, name: 'amount' }),
+      F.field(out ? 'Chuyển từ tài khoản' : 'Nhận vào tài khoản', F.select('acc', this.fromOpts(st), this.defFrom(st)), { required: true, name: 'acc' }),
+      F.field('Ngày', F.date('date', today), { required: true, name: 'date' }),
+      F.field('Ghi chú', F.input('note', '', { maxlength: 200, placeholder: out ? 'VD: mượn tiền sửa xe' : '' }), { name: 'note', full: true })), fe);
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const errs = {};
+      const name = F.val(form, 'who').trim(); if (!name) errs.who = 'Nhập tên người.';
+      const amt = F.moneyVal(form, 'amount'); if (!amt.ok) errs.amount = amt.error;
+      const date = F.dateVal(form, 'date'); if (!date) errs.date = 'Ngày không hợp lệ.';
+      const acc = F.val(form, 'acc'); if (!acc) errs.acc = 'Chọn tài khoản.';
+      if (!out && name && !this.accs(st).some(a => Util.norm(a.name) === Util.norm(name))) errs.who = 'Chưa có người này trong danh sách đang nợ.';
+      if (Object.keys(errs).length) return F.showErrors(form, errs);
+      try {
+        await App.commit(out ? 'Cho mượn' : 'Nhận trả nợ', d => {
+          const lid = this.ensure(d, name, date);
+          d.transactions.push(Model.transaction({ id: Util.uid('txn'), type: 'transfer', date, amount: amt.value, accountId: out ? acc : lid, toAccountId: out ? lid : acc, payee: name, note: F.val(form, 'note') || (out ? 'Cho mượn' : 'Trả lại tiền mượn'), createdAt: Util.nowISO() }));
+        });
+        Toast.show(out ? `Đã ghi ${name} nợ ${Money.format(amt.value)}` : `Đã ghi ${name} trả ${Money.format(amt.value)}`, { type: 'success' }); m.close();
+      } catch (er) { fe.textContent = er.message; }
+    });
+    m = Modal.open({ title: out ? 'Cho mượn tiền' : `Nhận tiền trả${p ? ' — ' + p.a.name : ''}`, body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'lend-form' }, 'Lưu')] });
+  },
+  /** Chia hóa đơn: anh trả toàn bộ; phần của anh ghi là chi tiêu, phần người khác ghi là họ nợ anh. */
+  openSplit() {
+    const st = App.state; const today = DateUtil.today();
+    const form = h('form', { novalidate: true, id: 'bill-form' }); const fe = F.formError();
+    const names = this.accs(st).map(a => a.name);
+    const rowsBox = h('div', { class: 'bill-rows' }); const sumEl = h('div', { class: 'small muted' });
+    const mode = F.select('mode', [{ value: 'eq', label: 'Chia đều' }, { value: 'custom', label: 'Tự nhập phần từng người' }], 'eq');
+    const addRow = (name = '') => {
+      const r = h('div', { class: 'bill-row' }, h('input', { class: 'input', name: 'p_name', value: name, list: 'lend-names2', placeholder: 'Tên người', maxlength: 80 }), h('input', { class: 'input money', name: 'p_amt', inputmode: 'numeric', placeholder: 'Phần tiền' }), C.iconBtn('trash', 'Bỏ', () => { r.remove(); calc(); }));
+      r.querySelectorAll('input').forEach(i => i.addEventListener('input', calc)); rowsBox.append(r);
+    };
+    const calc = () => {
+      const tot = Money.parse(F.val(form, 'total'), { allowEmpty: true }); const T = tot.ok ? tot.value || 0 : 0;
+      const rows = [...rowsBox.querySelectorAll('.bill-row')]; const eq = form.elements.mode.value === 'eq';
+      rows.forEach(r => { const x = r.querySelector('[name=p_amt]'); x.disabled = eq; if (eq) x.value = rows.length ? Money.num(Math.floor(T / (rows.length + 1))) : ''; });
+      const others = Util.sum(rows, r => { const v = Money.parse(r.querySelector('[name=p_amt]').value, { allowEmpty: true }); return v.ok ? v.value || 0 : 0; });
+      sumEl.textContent = T ? `Phần của anh: ${Money.format(T - others)} · ${rows.length} người nợ lại ${Money.format(others)}` : '';
+      return { T, others, rows };
+    };
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Tổng hóa đơn', F.money('total', null), { required: true, name: 'total' }),
+      F.field('Anh trả từ', F.select('acc', this.fromOpts(st), this.defFrom(st)), { required: true, name: 'acc' }),
+      F.field('Danh mục (phần của anh)', F.select('cat', Forms.categoryOptions(st, 'expense'), (st.categories.find(c => c.id === 'cat_exp_food') || {}).id), { required: true, name: 'cat' }),
+      F.field('Ngày', F.date('date', today), { required: true, name: 'date' }),
+      F.field('Nội dung', F.input('payee', '', { maxlength: 80, placeholder: 'VD: Ăn tối nhóm, tiền phòng Đà Lạt' }), { name: 'payee' }),
+      F.field('Cách chia', mode, { name: 'mode' }),
+      h('div', { class: 'field full' }, h('label', {}, 'Những người cùng chia (ngoài anh)'), rowsBox, h('datalist', { id: 'lend-names2' }, names.map(n => h('option', { value: n }))), C.btn('Thêm người', () => { addRow(); calc(); }, { cls: 'btn-sm btn-ghost', icon: 'plus' }), sumEl)), fe);
+    addRow(); addRow();
+    form.addEventListener('input', e => { if (e.target.name === 'total') calc(); }); mode.addEventListener('change', calc);
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const errs = {};
+      const tot = F.moneyVal(form, 'total'); if (!tot.ok) errs.total = tot.error;
+      const date = F.dateVal(form, 'date'); if (!date) errs.date = 'Ngày không hợp lệ.';
+      const acc = F.val(form, 'acc'), cat = F.val(form, 'cat'); if (!acc) errs.acc = 'Chọn tài khoản.'; if (!cat) errs.cat = 'Chọn danh mục.';
+      const { T, others, rows } = calc(); const parts = [];
+      for (const r of rows) { const n = r.querySelector('[name=p_name]').value.trim(); const v = Money.parse(r.querySelector('[name=p_amt]').value, { allowEmpty: true }); if (!n && !(v.ok && v.value)) continue; if (!n || !v.ok || !v.value) { fe.textContent = 'Mỗi người cần có tên và phần tiền > 0.'; return; } parts.push({ n, v: v.value }); }
+      if (!parts.length) { fe.textContent = 'Thêm ít nhất một người cùng chia.'; return; }
+      if (new Set(parts.map(x => Util.norm(x.n))).size < parts.length) { fe.textContent = 'Tên người bị trùng.'; return; }
+      if (tot.ok && others >= T) errs.total = 'Phần của người khác không được ≥ tổng hóa đơn.';
+      if (Object.keys(errs).length) return F.showErrors(form, errs);
+      const payee = F.val(form, 'payee').trim() || 'Chia hóa đơn'; const now = Util.nowISO();
+      try {
+        await App.commit('Chia hóa đơn', d => {
+          d.transactions.push(Model.transaction({ id: Util.uid('txn'), type: 'expense', date, amount: T - others, accountId: acc, categoryId: cat, payee, note: `Phần của mình · tổng ${Money.format(T)}, chia với ${parts.map(x => x.n).join(', ')}`, createdAt: now }));
+          for (const x of parts) { const lid = this.ensure(d, x.n, date); d.transactions.push(Model.transaction({ id: Util.uid('txn'), type: 'transfer', date, amount: x.v, accountId: acc, toAccountId: lid, payee: x.n, note: `Phần chia: ${payee}`, createdAt: now })); }
+        });
+        Toast.show(`Đã chia: anh ${Money.format(T - others)}, ${parts.length} người nợ lại ${Money.format(others)}`, { type: 'success', timeout: 5000 }); m.close();
+      } catch (er) { fe.textContent = er.message; }
+    });
+    m = Modal.open({ title: 'Chia hóa đơn', size: 'lg', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'bill-form' }, 'Lưu')] });
+    calc();
+  }
+};
+Pages.lendCard = function (st) {
+  const ps = Lend.people(st); const owing = ps.filter(p => p.owed > 0); const done = ps.filter(p => p.owed <= 0 && p.a.active);
+  const acts = [C.btn('Chia hóa đơn', () => Lend.openSplit(), { cls: 'btn-sm', icon: 'swap' }), C.btn('Cho mượn', () => Lend.open('out'), { cls: 'btn-sm btn-primary', icon: 'plus' })];
+  if (!ps.length) return C.card('Cho mượn & chia tiền', h('p', { class: 'small muted', text: 'Ghi lại ai đang nợ anh: cho bạn mượn tiền, hoặc anh trả trước hóa đơn chung rồi chia lại. Mỗi người là một tài khoản "phải thu" — tiền vẫn là của anh nên không tính là chi tiêu, và anh sẽ được nhắc nếu quá 14 ngày chưa trả.' }), { actions: acts });
+  const row = p => h('div', { class: 'lend-row' + (p.owed > 0 ? '' : ' done') },
+    h('div', { class: 'txn-ico', text: '🤝' }),
+    h('div', { class: 'lend-main' }, h('b', {}, p.a.name), h('div', { class: 'tiny muted' }, p.owed > 0 ? `nợ từ ${DateUtil.toVN(p.since)} · ${p.days} ngày` : p.owed < 0 ? `anh đang nợ lại ${Money.format(-p.owed)}` : 'đã trả hết', p.back ? ` · đã trả ${Money.compact(p.back)}` : '')),
+    h('div', { class: 'lend-amt ' + (p.owed > 0 ? (p.days > 14 ? 'neg-text' : '') : 'muted') }, Money.format(p.owed)),
+    h('div', { class: 'cc-act' },
+      p.owed > 0 ? C.btn('Đã trả', () => Lend.open('in', p), { cls: 'btn-sm' }) : null,
+      p.owed > 0 ? C.iconBtn('copy', 'Chép tin nhắn nhắc', () => Pages.copy(Lend.remindText(p))) : null,
+      C.iconBtn('plus', 'Cho mượn thêm', () => Lend.open('out', p)),
+      C.iconBtn('history', 'Lịch sử', () => { Object.assign(App.ui.txnFilter, { q: '', from: '', to: '', type: '', categoryId: '', accountId: p.a.id, page: 1 }); App.navigate('transactions'); }),
+      C.iconBtn('edit', 'Sửa', () => Forms.openAccount(p.a))));
+  const body = h('div', { class: 'lend-list' }, owing.map(row), done.length ? h('details', { class: 'mt-8' }, h('summary', { class: 'small muted' }, `${done.length} người đã trả hết`), done.map(row)) : null);
+  return C.card('Cho mượn & chia tiền', body, { sub: owing.length ? `${owing.length} người đang nợ anh tổng ${Money.format(Util.sum(owing, p => p.owed))}` : 'Không ai còn nợ', actions: acts });
+};
 /** v1.30 — Kỳ sao kê thẻ tín dụng: ngày chốt, hạn trả, số phải trả trước hạn để không mất lãi. */
 const CardCycle = {
   at(y, m, day) { const t = y * 12 + (m - 1); const yy = Math.floor(t / 12), mm = t % 12 + 1; return DateUtil.make(yy, mm, Math.min(day, DateUtil.dim(yy, mm))); },
@@ -11113,10 +11255,10 @@ Pages.cardCycleCard = function (st) {
   return C.card('Kỳ sao kê thẻ tín dụng', h('div', { class: 'cc-list' }, rows), { sub: 'Trả đủ "dư nợ sao kê" trước ngày hạn thì không mất lãi; khoản chi sau ngày chốt sang kỳ sau. Số dư tính từ giao dịch đã ghi — đối chiếu lại với sao kê ngân hàng.' });
 };
 const Notify = {
-  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
+  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', lend: 'Có người nợ anh quá 14 ngày chưa trả', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
   supported() { return typeof window !== 'undefined' && 'Notification' in window; },
   perm() { return this.supported() ? Notification.permission : 'unsupported'; },
-  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, log: true, hour: 20 }, App.prefs.notify || {}); },
+  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, lend: true, log: true, hour: 20 }, App.prefs.notify || {}); },
   active() { return this.cfg().on && this.perm() === 'granted'; },
   /** Danh sách việc cần nhắc tại thời điểm `now` — hàm thuần, chỉ đọc state. */
   items(st, today = DateUtil.today(), hour = new Date().getHours(), c = this.cfg()) {
@@ -11142,6 +11284,7 @@ const Notify = {
         out.push({ key: `bud:${mk}:${id}:${lvl}`, title: lvl === 'over' ? `Vượt ngân sách: ${name}` : `Sắp chạm hạn mức: ${name}`, body: `Đã chi ${M(r.spent)} / ${M(r.limit)} (${Number.isFinite(r.pct) ? Math.round(r.pct) : '>100'}%) trong ${DateUtil.monthLabel(mk).toLowerCase()}.`, route: 'budgets' });
       }
     }
+    if (c.lend) for (const p of Lend.people(st, today)) if (p.owed > 0 && p.days >= 14) out.push({ key: `lend:${p.a.id}:${p.since}:${Math.floor(p.days / 14)}`, title: `${p.a.name} còn nợ ${M(p.owed)}`, body: `Đã ${p.days} ngày (từ ${DateUtil.toVN(p.since)}). Mở FinPilot để chép tin nhắn nhắc khéo.`, route: 'accounts' });
     if (c.log && hour >= c.hour && st.accounts.length && !st.transactions.some(t => t.date === today && (t.type === 'expense' || t.type === 'income'))) out.push({ key: `log:${today}`, title: 'Hôm nay chưa ghi khoản chi nào', body: 'Ghi nhanh trong 10 giây để số liệu cuối tháng chính xác.', route: 'transactions', quick: true });
     return out;
   },
@@ -12764,7 +12907,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
