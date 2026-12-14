@@ -275,6 +275,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .toast-detail{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;line-height:1.45;color:#c9d4ea}.toast-detail li{padding-left:16px;position:relative;margin-top:3px}.toast-detail li::before{position:absolute;left:0;top:0}
 .toast-detail .td-info::before{content:'•'}.toast-detail .td-warn{color:#f6c46a}.toast-detail .td-warn::before{content:'▲'}.toast-detail .td-danger{color:#f5a0a0}.toast-detail .td-danger::before{content:'!'}.toast-detail .td-idea{color:#9fe3c4}.toast-detail .td-idea::before{content:'💡';font-size:11px}
 .toast:has(.toast-detail){max-width:440px;align-items:flex-start}
+.regroup-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--primary) 7%,var(--surface));border:1px dashed color-mix(in srgb,var(--primary) 35%,var(--border));font-size:13px}
 .opp-card{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#10b981 7%,var(--surface));border:1px solid color-mix(in srgb,#10b981 28%,var(--border))}
 .opp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}.opp-cell{padding:8px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}.opp-val{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 @media (max-width:720px){.opp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -853,7 +854,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.26.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -6198,7 +6199,9 @@ const Forms = {
     const payee = F.input('payee', '', { maxlength: 120 }), note = F.textarea('note', '', { maxlength: 500, rows: 2 }), tags = F.input('tags', '', { placeholder: 'VD: gia đình, công tác' });
     const err = h('div', { class: 'qt-err', role: 'alert' });
     const advice = h('div', { class: 'qt-advice', 'aria-live': 'polite' });
-    const renderAdvice = () => { const ls = type === 'expense' ? Advisor.lines(App.state, catId, { forDate: F.dateVal(form, 'date') || today }) : []; advice.replaceChildren(...ls.map(l => h('div', { class: 'td-' + l.tone }, (l.tone === 'idea' ? '💡 ' : l.tone === 'warn' ? '▲ ' : l.tone === 'danger' ? '! ' : '• ') + l.text))); };
+    const renderAdvice = () => { const ls = type === 'expense' ? Advisor.lines(App.state, catId, { forDate: F.dateVal(form, 'date') || today }) : []; advice.replaceChildren(...ls.map(l => h('div', { class: 'td-' + l.tone }, (l.tone === 'idea' ? '💡 ' : l.tone === 'warn' ? '▲ ' : l.tone === 'danger' ? '! ' : '• ') + l.text)));
+      const c = type === 'expense' && catId && Cats.parentId(App.state, catId) ? App.state.categories.find(x => x.id === catId) : null; const n = c ? Regroup.count(App.state, c) : 0;
+      if (n) advice.append(h('div', {}, `↺ Còn ${n} giao dịch ${c.name} cũ nằm ở danh mục cha. `, h('a', { href: '#', onclick: e => { e.preventDefault(); m.close(); Regroup.open(c); } }, 'Gom ngay →'))); };
     const accLbl = h('div', { class: 'qt-label' }), payLbl = h('span', {});
     const renderCats = () => {
       const top = topCats(type);
@@ -7727,6 +7730,65 @@ Pages.inlineCatSelect = function (t) {
   });
   return sel;
 };
+/** v1.26 — Gom giao dịch cũ vào một danh mục (thường là danh mục con mới tạo, vd "Cafe"):
+ *  tìm khoản chi có nội dung/ghi chú/thẻ khớp từ khóa (so khớp không dấu, nguyên từ), xem trước, bỏ chọn từng khoản, chuyển một lần, hoàn tác được. */
+const Regroup = {
+  PRESETS: [
+    [/^(cafe|ca phe|cf|coffee)$/, 'cafe, cf, cà phê, caphe, coffee, highlands, starbucks, phúc long, katinat, cộng cà phê, trung nguyên, the coffee house, tch, phindi, cafe muối, bạc xỉu'],
+    [/^tra sua$/, 'trà sữa, ts, milk tea, gong cha, tocotoco, koi thé, phúc long, trà chanh, bubble tea'],
+    [/^(xang|xang xe)$/, 'xăng, đổ xăng, petrolimex, pvoil'],
+    [/^(an vat|do an vat)$/, 'ăn vặt, bánh tráng, snack, kem, bánh']
+  ],
+  defaultKeywords(cat) { const n = Util.norm(cat.name); const p = this.PRESETS.find(([re]) => re.test(n)); return p ? p[1] : cat.name.toLowerCase(); },
+  parse(text) { return Array.from(new Set(String(text || '').split(',').map(x => Util.norm(x).replace(/\s+/g, ' ')).filter(x => x.length >= 2))); },
+  /** Danh sách khoản chi khớp. scope: 'parent' = chỉ trong danh mục cha (hoặc mọi danh mục nếu không có cha), 'all' = mọi danh mục chi. */
+  find(st, cat, keywords, scope = 'parent') {
+    if (!keywords.length) return [];
+    const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+    const re = new RegExp('(^|[^a-z0-9])(' + keywords.map(esc).join('|') + ')(?=$|[^a-z0-9])');
+    const pid = Cats.parentId(st, cat.id);
+    return st.transactions.filter(t => t.type === cat.kind && t.categoryId !== cat.id && t.categoryId !== INTEREST_CAT_ID && (scope === 'all' || !pid || t.categoryId === pid))
+      .filter(t => re.test(Util.norm([t.payee, t.note, (t.tags || []).join(' ')].join(' | '))))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  },
+  open(cat) {
+    const st = App.state; const cats = Util.byId(st.categories); const pid = Cats.parentId(st, cat.id); const parent = pid ? cats.get(pid) : null;
+    const kw = F.input('kw', this.defaultKeywords(cat), { maxlength: 400 });
+    const scope = F.select('scope', [{ value: 'parent', label: parent ? `Chỉ trong "${parent.name}"` : 'Mọi danh mục chi' }].concat(parent ? [{ value: 'all', label: 'Mọi danh mục ' + (cat.kind === 'expense' ? 'chi' : 'thu') }] : []), 'parent');
+    const sum = h('div', { class: 'small', style: { margin: '10px 0 6px' } }); const box = h('div', { class: 'table-wrap', style: { maxHeight: '46vh' } });
+    let found = [], picked = new Set(); let m; const go = h('button', { class: 'btn btn-primary', type: 'button' }, 'Chuyển');
+    const L = lookups(st);
+    const paint = () => {
+      const tot = Util.sum(found.filter(t => picked.has(t.id)), t => t.amount);
+      sum.replaceChildren(found.length ? h('span', {}, 'Tìm thấy ', h('b', { text: String(found.length) }), ' giao dịch · đã chọn ', h('b', { text: String(picked.size) }), ' · tổng ', h('b', { text: Money.format(tot) })) : h('span', { class: 'muted', text: 'Không có giao dịch nào khớp từ khóa.' }));
+      go.textContent = `Chuyển ${picked.size} giao dịch sang ${cat.name}`; go.disabled = !picked.size;
+    };
+    const all = h('input', { type: 'checkbox', checked: true, 'aria-label': 'Chọn tất cả', onchange: e => { picked = new Set(e.target.checked ? found.map(t => t.id) : []); render(); } });
+    const render = () => {
+      box.replaceChildren(found.length ? h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', {}, all), h('th', {}, 'Ngày'), h('th', {}, 'Nội dung'), h('th', {}, 'Đang ở'), h('th', { class: 'num' }, 'Số tiền'))),
+        h('tbody', {}, found.slice(0, 1000).map(t => { const i = TxnView.info(t, L); return h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: picked.has(t.id), 'aria-label': 'Chọn', onchange: e => { if (e.target.checked) picked.add(t.id); else picked.delete(t.id); paint(); } })), h('td', { class: 'small' }, DateUtil.toVN(t.date)), h('td', {}, h('div', { class: 'cell-main', text: i.title }), t.note ? h('div', { class: 'cell-sub', text: t.note }) : null), h('td', { class: 'small' }, (cats.get(t.categoryId) || { name: '—' }).name), h('td', { class: 'num' }, C.money(t.amount))); }))) : null);
+      all.checked = found.length > 0 && picked.size === found.length; paint();
+    };
+    const scan = () => { found = this.find(App.state, cat, this.parse(kw.value), scope.value); picked = new Set(found.map(t => t.id)); render(); };
+    let tm; kw.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(scan, 200); }); scope.addEventListener('change', scan);
+    go.addEventListener('click', async () => {
+      const ids = new Set(picked); if (!ids.size) return; go.disabled = true; const now = Util.nowISO();
+      try {
+        const res = await App.commit(`Gom giao dịch vào ${cat.name}`, d => { for (const t of d.transactions) if (ids.has(t.id) && t.type === cat.kind) { t.categoryId = cat.id; t.updatedAt = now; } }, { undoLabel: `Đã gom ${ids.size} giao dịch vào ${cat.name}` });
+        m.close();
+        Toast.show(`Đã chuyển ${ids.size} giao dịch sang ${cat.name}` + (res.durable ? '' : ' (chưa lưu bền vững)'), { type: res.durable ? 'success' : 'warn', action: { label: 'Hoàn tác', fn: () => App.undo() }, detail: cat.kind === 'expense' ? Advisor.lines(App.state, cat.id).filter(l => l.tone === 'idea') : null });
+      } catch (e) { Toast.show(e.message, { type: 'error' }); go.disabled = false; }
+    });
+    const body = h('div', {},
+      h('p', { class: 'small muted', style: { marginTop: 0 }, text: `Tìm các khoản ${cat.kind === 'expense' ? 'chi' : 'thu'} có nội dung, ghi chú hoặc thẻ chứa từ khóa (không phân biệt dấu, khớp nguyên từ) rồi chuyển sang "${Cats.label(st, cat)}". Bỏ chọn khoản nào không đúng trước khi chuyển.` }),
+      h('div', { class: 'form-grid' }, F.field('Từ khóa (cách nhau dấu phẩy)', kw, { name: 'kw', full: true }), F.field('Tìm trong', scope, { name: 'scope' })),
+      sum, box);
+    m = Modal.open({ title: `Gom giao dịch cũ vào ${cat.icon ? cat.icon + ' ' : ''}${cat.name}`, body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng'), go] });
+    scan();
+  },
+  /** Số khoản có thể gom (dùng để hiện gợi ý). */
+  count(st, cat) { return this.find(st, cat, this.parse(this.defaultKeywords(cat)), 'parent').length; }
+};
 Pages.toggleOneOff = async function (t) {
   if (t.type !== 'expense') return;
   const clean = Model.transaction({ ...t, isOneOff: !t.isOneOff, updatedAt: Util.nowISO() });
@@ -7750,6 +7812,7 @@ Pages.reportDrill = function (st, p, catId) {
   const panel = h('section', { class: 'card drill-panel', style: { '--drill': color }, 'aria-label': 'Chi tiết danh mục' },
     h('div', { class: 'drill-head' }, h('div', {}, h('div', { class: 'card-title' }, h('span', { class: 'dot', style: { background: color } }), `Chi tiết: ${c ? c.name : '?'}`), h('div', { class: 'small muted', text: `${list.length} khoản · ${Money.format(Util.sum(list, x => x.amount))} trong ${p.range}` })),
       h('div', { class: 'flex flex-wrap', style: { gap: '6px' } }, C.btn('Mở trong sổ giao dịch →', () => Pages.openLedgerFor(p, { categoryId: catId }), { cls: 'btn-sm btn-ghost' }), C.btn('× Đóng chi tiết', close, { cls: 'btn-sm' }))),
+    Pages.regroupHint(st, catId),
     Pages.opportunityCard(st, catId),
     h('div', { class: 'drill-grid' },
       h('div', { class: 'drill-trend' }, h('div', { class: 'small mb-8', style: { fontWeight: '600' }, text: 'Xu hướng 6 kỳ gần nhất' }), ch, h('div', { class: 'tiny muted', text: `Đường nét đứt: trung bình 6 kỳ ${Money.format(avg)}` })),
@@ -7757,6 +7820,12 @@ Pages.reportDrill = function (st, p, catId) {
         list.length > 300 ? note('Hiển thị 300 khoản gần nhất.') : null)));
   lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: rs.map(r => r.label), tipLabels: rs.map(r => Period.rangeText(r.from, r.to)), series: [{ name: c ? c.name : '?', color, values: vals }], refLine: { value: avg, label: 'TB ' + Money.compact(avg) }, emptyText: 'Danh mục chưa có chi tiêu trong 6 kỳ gần nhất' })));
   return panel;
+};
+/** v1.26 — gợi ý gom giao dịch cũ (chỉ cho danh mục con còn khoản nằm ở danh mục cha). */
+Pages.regroupHint = function (st, catId) {
+  const c = st.categories.find(x => x.id === catId); if (!c || !c.active || !Cats.parentId(st, catId)) return null;
+  const n = Regroup.count(st, c); if (!n) return null;
+  return h('div', { class: 'regroup-hint' }, h('span', {}, `Còn ${n} giao dịch cũ trong "${(st.categories.find(x => x.id === Cats.parentId(st, catId)) || {}).name}" có vẻ là ${c.name}. Gom vào để số liệu và chi phí cơ hội chính xác hơn.`), C.btn('Xem & gom', () => Regroup.open(c), { cls: 'btn-sm btn-primary' }));
 };
 /** v1.25 — Chi phí cơ hội của một thói quen chi (hiện trong khung chi tiết danh mục ở Báo cáo). */
 Pages.opportunityCard = function (st, catId) {
@@ -8406,7 +8475,7 @@ Pages.settings = function (view) {
   // Danh mục
   const catList = kind => h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('tbody', {}, Cats.ordered(st, st.categories.filter(c => c.kind === kind)).map(c => {
     const n = st.transactions.filter(t => t.categoryId === c.id).length; const isChild = !!Cats.parentId(st, c.id);
-    return h('tr', { style: c.active ? null : { opacity: .55 } }, h('td', { style: isChild ? { paddingLeft: '28px' } : null }, isChild ? h('span', { class: 'muted', text: '↳ ' }) : null, C.catChip(c), c.pinned ? ' ' : '', c.pinned ? C.badge('📌 Ghi nhanh', 'blue') : null, c.system ? ' ' : '', c.system ? C.badge('hệ thống', 'blue') : null, !c.active ? ' ' : '', !c.active ? C.badge('ngừng', 'amber') : null), h('td', { class: 'num small muted' }, `${n} GD`), h('td', { class: 'actions' }, C.iconBtn('edit', 'Sửa', () => Forms.openCategory(c)), !c.system ? C.iconBtn(c.active ? 'eyeOff' : 'eye', c.active ? 'Ngừng sử dụng' : 'Dùng lại', async () => { try { await App.commit('Đổi trạng thái danh mục', d => { const x = d.categories.find(y => y.id === c.id); x.active = !x.active; }); } catch (e) { Toast.show(e.message, { type: 'error' }); } }) : null, !c.system ? C.iconBtn('trash', 'Xóa', () => Forms.deleteCategory(c), 'danger') : null));
+    return h('tr', { style: c.active ? null : { opacity: .55 } }, h('td', { style: isChild ? { paddingLeft: '28px' } : null }, isChild ? h('span', { class: 'muted', text: '↳ ' }) : null, C.catChip(c), c.pinned ? ' ' : '', c.pinned ? C.badge('📌 Ghi nhanh', 'blue') : null, c.system ? ' ' : '', c.system ? C.badge('hệ thống', 'blue') : null, !c.active ? ' ' : '', !c.active ? C.badge('ngừng', 'amber') : null), h('td', { class: 'num small muted' }, `${n} GD`), h('td', { class: 'actions' }, C.iconBtn('edit', 'Sửa', () => Forms.openCategory(c)), !c.system && c.active ? C.iconBtn('search', 'Gom giao dịch cũ theo từ khóa vào danh mục này', () => Regroup.open(c)) : null, !c.system ? C.iconBtn(c.active ? 'eyeOff' : 'eye', c.active ? 'Ngừng sử dụng' : 'Dùng lại', async () => { try { await App.commit('Đổi trạng thái danh mục', d => { const x = d.categories.find(y => y.id === c.id); x.active = !x.active; }); } catch (e) { Toast.show(e.message, { type: 'error' }); } }) : null, !c.system ? C.iconBtn('trash', 'Xóa', () => Forms.deleteCategory(c), 'danger') : null));
   }))));
   grid.append(C.card('Danh mục chi tiêu', catList('expense'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'expense'), { cls: 'btn-sm', icon: 'plus' })] }));
   grid.append(C.card('Danh mục thu nhập', catList('income'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'income'), { cls: 'btn-sm', icon: 'plus' })] }));
@@ -10855,7 +10924,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
