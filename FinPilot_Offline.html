@@ -149,6 +149,12 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .flex{display:flex;align-items:center;gap:8px}.flex-wrap{flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}
 .right{text-align:right}
 
+.cc-list{display:flex;flex-direction:column}
+.cc-row{display:grid;grid-template-columns:minmax(160px,1.4fr) 1fr 1.1fr 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.cc-row:first-child{border-top:0}
+.cc-col .badge{margin-top:3px}
+.cc-act{display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:760px){.cc-row{grid-template-columns:1fr 1fr}.cc-name,.cc-act{grid-column:1/-1}.cc-act{justify-content:flex-start}}
 /* ===== Badges, progress ===== */
 .badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--surface-3);color:var(--text-2);white-space:nowrap;line-height:19px}
 .badge.green{background:var(--green-50);color:var(--green)}
@@ -1863,7 +1869,16 @@ const Model = {
   debt(r) {
     r = Util.isObj(r) ? r : {};
     const adj = Array.isArray(r.adjustments) ? r.adjustments.filter(Util.isObj).map(x => ({ id: this.s(x.id, 80), date: x.date, direction: x.direction, amount: x.amount, note: this.s(x.note, 200) })) : [];
-    return { id: this.s(r.id, 80), name: this.s(r.name, 80), type: r.type, initialBalance: r.initialBalance, interestRate: (r.interestRate === null || r.interestRate === undefined || r.interestRate === '') ? null : r.interestRate, startDate: r.startDate, dueDate: this.optDate(r.dueDate), termMonths: (r.termMonths === null || r.termMonths === undefined || r.termMonths === '') ? null : r.termMonths, note: this.s(r.note, 300), active: r.active !== false, rateType: r.rateType === 'fixed' || r.rateType === 'floating' ? r.rateType : '', adjustments: adj, createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt) };
+    return { id: this.s(r.id, 80), name: this.s(r.name, 80), type: r.type, initialBalance: r.initialBalance, interestRate: (r.interestRate === null || r.interestRate === undefined || r.interestRate === '') ? null : r.interestRate, startDate: r.startDate, dueDate: this.optDate(r.dueDate), termMonths: (r.termMonths === null || r.termMonths === undefined || r.termMonths === '') ? null : r.termMonths, note: this.s(r.note, 300), active: r.active !== false, rateType: r.rateType === 'fixed' || r.rateType === 'floating' ? r.rateType : '', adjustments: adj, ...this.cardCycle(r), createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt) };
+  },
+  /** Kỳ sao kê thẻ tín dụng: ngày chốt, ngày hạn trả (1–31) và hạn mức — chỉ giữ khi là thẻ và hợp lệ. */
+  cardCycle(r) {
+    if (r.type !== 'credit_card') return {};
+    const day = v => (Number.isInteger(v) && v >= 1 && v <= 31) ? v : null; const o = {};
+    if (day(r.stmtDay)) o.stmtDay = r.stmtDay;
+    if (day(r.dueDay)) o.dueDay = r.dueDay;
+    if (Number.isSafeInteger(r.creditLimit) && r.creditLimit > 0) o.creditLimit = r.creditLimit;
+    return o;
   },
   goal(r) {
     r = Util.isObj(r) ? r : {};
@@ -6989,6 +7004,11 @@ const Forms = {
   openDebt(debt = null) {
     const editing = !!debt;
     const form = h('form', { novalidate: true, id: 'debt-form' }); const fe = F.formError();
+    const dayOpts = [{ value: '', label: 'Chưa đặt' }].concat(Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: i === 30 ? 'Ngày 31 / cuối tháng' : 'Ngày ' + (i + 1) })));
+    const cardFields = [
+      F.field('Ngày chốt sao kê', F.select('stmtDay', dayOpts, debt && debt.stmtDay ? String(debt.stmtDay) : ''), { name: 'stmtDay', hint: 'In trên sao kê / app ngân hàng. Tháng ngắn hơn sẽ lấy ngày cuối tháng.' }),
+      F.field('Ngày hạn thanh toán', F.select('dueDay', dayOpts, debt && debt.dueDay ? String(debt.dueDay) : ''), { name: 'dueDay', hint: 'Thường sau ngày chốt 15–25 ngày. Trả đủ dư nợ sao kê trước hạn để không mất lãi.' }),
+      F.field('Hạn mức thẻ', F.money('creditLimit', debt && debt.creditLimit ? debt.creditLimit : null, { placeholder: 'Không bắt buộc' }), { name: 'creditLimit', hint: 'Để tính tỷ lệ sử dụng hạn mức (nên dưới 30%).' })];
     form.append(h('div', { class: 'form-grid' },
       F.field('Tên khoản nợ', F.input('name', debt ? debt.name : '', { maxlength: 80, autofocus: true, placeholder: 'VD: Vay mua nhà MB, Thẻ VISA' }), { required: true, name: 'name' }),
       F.field('Loại nợ', F.select('type', Object.entries(DEBT_TYPES).map(([v, l]) => ({ value: v, label: l })), debt ? debt.type : 'bank'), { required: true, name: 'type' }),
@@ -6998,7 +7018,10 @@ const Forms = {
       F.field('Loại lãi suất', F.select('rateType', [{ value: '', label: 'Chưa rõ' }, { value: 'fixed', label: 'Cố định' }, { value: 'floating', label: 'Thả nổi (theo lãi cơ sở + biên)' }], debt ? debt.rateType || '' : ''), { name: 'rateType', hint: 'Dùng cho nguyên tắc "không vay lãi thả nổi" ở trang Quỹ & lớp tài sản.' }),
       F.field('Kỳ hạn (tháng)', F.input('termMonths', debt && debt.termMonths !== null ? debt.termMonths : '', { inputmode: 'numeric', placeholder: 'VD: 240' }), { name: 'termMonths' }),
       F.field('Ngày đến hạn', F.date('dueDate', debt ? debt.dueDate : ''), { name: 'dueDate' }),
+      ...cardFields,
       F.field('Ghi chú', F.textarea('note', debt ? debt.note : '', { maxlength: 300 }), { name: 'note', full: true })), fe);
+    const syncCard = () => { const on = F.val(form, 'type') === 'credit_card'; for (const el of cardFields) el.style.display = on ? '' : 'none'; };
+    form.elements.type.addEventListener('change', syncCard); syncCard();
     let m;
     form.addEventListener('submit', async e => {
       e.preventDefault(); F.clearErrors(form); const errs = {};
@@ -7007,7 +7030,11 @@ const Forms = {
       const ddRaw = F.val(form, 'dueDate').trim(); const dd = ddRaw ? F.dateVal(form, 'dueDate') : ''; if (ddRaw && !dd) errs.dueDate = 'Ngày không hợp lệ.';
       const rate = this.parseRate(F.val(form, 'interestRate')); if (!rate.ok) errs.interestRate = rate.error;
       const tmRaw = F.val(form, 'termMonths').trim(); const tm = tmRaw === '' ? null : (/^\d+$/.test(tmRaw) ? Number(tmRaw) : NaN);
-      const rec = Model.debt({ ...(debt || {}), id: debt ? debt.id : Util.uid('debt'), name: F.val(form, 'name'), type: F.val(form, 'type'), initialBalance: ib.ok ? (ib.value || 0) : NaN, startDate: sd, dueDate: dd || '', interestRate: rate.ok ? rate.value : null, rateType: F.val(form, 'rateType'), termMonths: tm, note: F.val(form, 'note'), active: debt ? debt.active : true, adjustments: debt ? debt.adjustments : [], createdAt: debt ? debt.createdAt : Util.nowISO() });
+      const cl = F.moneyVal(form, 'creditLimit', { allowEmpty: true }); if (!cl.ok && F.val(form, 'type') === 'credit_card') errs.creditLimit = cl.error;
+      const sdy = Number(F.val(form, 'stmtDay')) || null, ddy = Number(F.val(form, 'dueDay')) || null;
+      if (F.val(form, 'type') === 'credit_card' && !!sdy !== !!ddy) errs[sdy ? 'dueDay' : 'stmtDay'] = 'Cần cả ngày chốt và ngày hạn thanh toán.';
+      if (sdy && ddy && sdy === ddy) errs.dueDay = 'Ngày hạn phải khác ngày chốt sao kê.';
+      const rec = Model.debt({ ...(debt || {}), stmtDay: sdy, dueDay: ddy, creditLimit: cl.ok ? cl.value : null, id: debt ? debt.id : Util.uid('debt'), name: F.val(form, 'name'), type: F.val(form, 'type'), initialBalance: ib.ok ? (ib.value || 0) : NaN, startDate: sd, dueDate: dd || '', interestRate: rate.ok ? rate.value : null, rateType: F.val(form, 'rateType'), termMonths: tm, note: F.val(form, 'note'), active: debt ? debt.active : true, adjustments: debt ? debt.adjustments : [], createdAt: debt ? debt.createdAt : Util.nowISO() });
       Object.assign(errs, Validation.debt(rec), errs);
       if (editing && sd) { const early = App.state.transactions.find(t => t.debtId === rec.id && t.date < sd); if (early) errs.startDate = `Đã có giao dịch của khoản nợ từ ${DateUtil.toVN(early.date)}.`; }
       if (Object.keys(errs).length) return F.showErrors(form, errs);
@@ -7194,6 +7221,7 @@ Pages.dashboard = function (view) {
   const due = Recurring.due(st);
   if (due.length) view.append(h('div', { class: 'banner warn' }, Icon('repeat'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${due.length} giao dịch định kỳ đến hạn chờ xác nhận` }), h('div', { class: 'small', text: due.slice(0, 3).map(d => `${DateUtil.shortVN(d.date)} · ${d.rule.name}`).join(' — ') + (due.length > 3 ? '…' : '') })), h('a', { class: 'btn btn-sm', href: '#/recurring' }, 'Xem & xác nhận')));
 
+  const ccd = CardCycle.dueSoon(st, today, 7); if (ccd.length) view.append(h('div', { class: 'mb-12' }, C.callout(ccd.some(x => x.daysLeft <= 3) ? 'alert' : 'clock', h('span', {}, ccd.map(x => `${CardCycle.label(x.d)}: còn ${Money.format(x.remaining)} — ${x.daysLeft < 0 ? `quá hạn ${-x.daysLeft} ngày` : x.daysLeft === 0 ? 'hạn hôm nay' : `hạn ${DateUtil.toVN(x.due)} (${x.daysLeft} ngày)`}`).join(' · ') + '. ', h('a', { href: '#/assets' }, 'Trả sao kê →')))));
   const dc = Pages.debtCard(st); if (dc) view.append(dc);
   const fr = Pages.freshness ? Pages.freshness(st) : null; if (fr) view.append(fr);
   const sdue = (st.sectors || []).length ? Sectors.due(st.sectors, DateUtil.today()) : [];
@@ -8652,6 +8680,7 @@ Pages.assets = function (view) {
           C.iconBtn('trash', 'Xóa', () => Pages.deleteDebt(d), 'danger')));
     })))) || C.empty('coins', 'Chưa có khoản nợ', 'Ghi nhận khoản vay ngân hàng, vay cá nhân, dư nợ thẻ tín dụng…', [C.btn('Thêm khoản nợ', () => Forms.openDebt(), { icon: 'plus', cls: 'btn-primary' })]);
   view.append(h('div', { style: { height: '16px' } }), C.card('Nợ phải trả', debtBody, { sub: 'Trả nợ: phần gốc làm giảm dư nợ (không là chi tiêu), phần lãi được ghi vào chi tiêu "Trả lãi vay" và cộng vào cột Lãi của khoản nợ.', actions: settledToggle && debtRows.length ? [settledToggle] : undefined }));
+  const ccc = Pages.cardCycleCard(st); if (ccc) view.append(h('div', { style: { height: '16px' } }), ccc);
   const unl = Pages.unlinkedInterestCard(st); if (unl) view.append(h('div', { style: { height: '16px' } }), unl);
   const ch = chartBox(220); const nwMode = Pages.nwMode(); const pts = Snapshots.group(st.snapshots, nwMode).slice(nwMode === 'month' ? -36 : -104);
   view.append(h('div', { style: { height: '16px' } }), C.card('Lịch sử tài sản ròng', ch, { sub: `${st.snapshots.length} bản chụp đã lưu · tự chụp 2 tuần/lần`, actions: [Pages.nwModeSeg(), C.btn('Chụp số liệu hôm nay', () => Pages.manualSnapshot(), { cls: 'btn-sm', icon: 'camera' }), C.btn('Xem báo cáo', () => { App.ui.reportTab = 'networth'; App.navigate('reports'); }, { cls: 'btn-sm btn-ghost' })] }));
@@ -11039,8 +11068,52 @@ Pages.stmtImport = function () {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.30 — Kỳ sao kê thẻ tín dụng: ngày chốt, hạn trả, số phải trả trước hạn để không mất lãi. */
+const CardCycle = {
+  at(y, m, day) { const t = y * 12 + (m - 1); const yy = Math.floor(t / 12), mm = t % 12 + 1; return DateUtil.make(yy, mm, Math.min(day, DateUtil.dim(yy, mm))); },
+  /** Ngày chốt gần nhất ≤ today. */
+  lastStmt(d, today) { const [y, m] = DateUtil.ymd(today); const c = this.at(y, m, d.stmtDay); return c <= today ? c : this.at(y, m - 1, d.stmtDay); },
+  nextStmt(S, d) { const [y, m] = DateUtil.ymd(S); return this.at(y, m + 1, d.stmtDay); },
+  dueAfter(S, d) { const [y, m] = DateUtil.ymd(S); const c = this.at(y, m, d.dueDay); return c > S ? c : this.at(y, m + 1, d.dueDay); },
+  info(st, d, today = DateUtil.today()) {
+    if (d.type !== 'credit_card' || !d.stmtDay || !d.dueDay) return null;
+    const S = this.lastStmt(d, today), due = this.dueAfter(S, d), next = this.nextStmt(S, d);
+    const bal = Math.max(0, Ledger.debtBalances(st, today).get(d.id) || 0);
+    const started = S >= d.startDate;
+    const stmtBal = started ? Math.max(0, Ledger.debtBalances(st, S).get(d.id) || 0) : 0;
+    let paid = 0, spend = 0;
+    for (const t of st.transactions) {
+      if (t.debtId !== d.id || t.date <= S || t.date > today) continue;
+      if (t.type === 'debt_payment') paid += t.principal; else if (t.type === 'expense') spend += t.amount;
+    }
+    const remaining = Math.max(0, stmtBal - paid); const daysLeft = DateUtil.diffDays(today, due);
+    const status = !started || stmtBal <= 0 ? 'none' : remaining <= 0 ? 'paid' : daysLeft < 0 ? 'overdue' : daysLeft <= 3 ? 'soon' : 'open';
+    return { d, S, due, next, bal, stmtBal, paid, remaining, spend, daysLeft, status, limit: d.creditLimit || 0, util: d.creditLimit ? bal / d.creditLimit : null, started };
+  },
+  all(st, today = DateUtil.today()) { return st.debts.filter(d => d.active && d.type === 'credit_card').map(d => this.info(st, d, today) || { d, unset: true }); },
+  /** Thẻ cần chú ý trong `days` ngày tới (còn phải trả). */
+  dueSoon(st, today = DateUtil.today(), days = 7) { return this.all(st, today).filter(x => !x.unset && x.remaining > 0 && x.daysLeft <= days); },
+  label(d) { return /^thẻ/i.test(d.name) ? d.name : 'Thẻ ' + d.name; },
+  pay(x) { Forms.openTxn({ preset: { type: 'debt_payment', debtId: x.d.id, amount: x.remaining, principal: x.remaining, interest: 0, payee: x.d.name, note: `Thanh toán sao kê ${DateUtil.toVN(x.S)}` } }); }
+};
+Pages.cardCycleCard = function (st) {
+  const today = DateUtil.today(); const list = CardCycle.all(st, today); if (!list.length) return null;
+  const M = v => Money.format(v); const tone = { overdue: 'red', soon: 'amber', open: 'blue', paid: 'green', none: '' };
+  const label = x => x.status === 'overdue' ? `Quá hạn ${-x.daysLeft} ngày` : x.status === 'soon' ? (x.daysLeft === 0 ? 'Hạn hôm nay' : `Còn ${x.daysLeft} ngày`) : x.status === 'paid' ? 'Đã trả đủ sao kê' : x.status === 'open' ? `Còn ${x.daysLeft} ngày` : 'Không có dư nợ sao kê';
+  const rows = list.map(x => {
+    if (x.unset) return h('div', { class: 'cc-row' }, h('div', { class: 'cc-name' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, 'Chưa đặt ngày chốt sao kê / hạn thanh toán')), C.btn('Đặt kỳ sao kê', () => Forms.openDebt(x.d), { cls: 'btn-sm', icon: 'edit' }));
+    const util = x.util !== null ? h('div', { class: 'tiny ' + (x.util > 0.5 ? 'neg-text' : x.util > 0.3 ? 'warn-text' : 'muted') }, `Dùng ${Util.fmtPct(x.util * 100, 0)} hạn mức ${Money.compact(x.limit)}${x.util > 0.3 ? ' — nên dưới 30%' : ''}`) : null;
+    return h('div', { class: 'cc-row' },
+      h('div', { class: 'cc-name' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, `Chốt ngày ${x.d.stmtDay} · hạn ngày ${x.d.dueDay} · kỳ tới chốt ${DateUtil.toVN(x.next)}`), util),
+      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, x.started ? `Sao kê ${DateUtil.toVN(x.S)}` : 'Chưa có sao kê'), h('div', {}, M(x.stmtBal)), x.paid ? h('div', { class: 'tiny pos-text' }, `đã trả ${Money.compact(x.paid)}`) : null),
+      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, `Phải trả trước ${DateUtil.toVN(x.due)}`), h('div', { class: x.remaining > 0 ? 'neg-text' : 'pos-text' }, h('b', {}, M(x.remaining))), C.badge(label(x), tone[x.status])),
+      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, 'Chi trong kỳ hiện tại'), h('div', {}, M(x.spend)), h('div', { class: 'tiny muted' }, `dư nợ thẻ ${Money.compact(x.bal)}`)),
+      h('div', { class: 'cc-act' }, x.remaining > 0 ? C.btn('Trả sao kê', () => CardCycle.pay(x), { cls: 'btn-sm btn-primary' }) : null, C.iconBtn('edit', 'Sửa kỳ sao kê', () => Forms.openDebt(x.d))));
+  });
+  return C.card('Kỳ sao kê thẻ tín dụng', h('div', { class: 'cc-list' }, rows), { sub: 'Trả đủ "dư nợ sao kê" trước ngày hạn thì không mất lãi; khoản chi sau ngày chốt sang kỳ sau. Số dư tính từ giao dịch đã ghi — đối chiếu lại với sao kê ngân hàng.' });
+};
 const Notify = {
-  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
+  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
   supported() { return typeof window !== 'undefined' && 'Notification' in window; },
   perm() { return this.supported() ? Notification.permission : 'unsupported'; },
   cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, log: true, hour: 20 }, App.prefs.notify || {}); },
@@ -11056,6 +11129,7 @@ const Notify = {
         out.push({ key: `rec:${r.id}:${d}`, title: `Sắp đến hạn: ${r.name || r.template.payee || 'khoản định kỳ'}`, body: `${M(Recurring.amount(r.template))} vào ${d === DateUtil.addDays(today, 1) ? 'ngày mai' : DateUtil.toVN(d)}. Chuẩn bị đủ tiền trong tài khoản.`, route: 'recurring' });
       }
     }
+    if (c.bills) for (const x of CardCycle.dueSoon(st, today, 3)) out.push({ key: `card:${x.d.id}:${x.due}:${x.daysLeft < 0 ? 'late' : 'due'}`, title: x.daysLeft < 0 ? `${CardCycle.label(x.d)} quá hạn thanh toán` : `${CardCycle.label(x.d)}: hạn trả ${x.daysLeft === 0 ? 'hôm nay' : x.daysLeft === 1 ? 'ngày mai' : `sau ${x.daysLeft} ngày`}`, body: `Còn ${M(x.remaining)} của sao kê ${DateUtil.toVN(x.S)} — trả đủ trước ${DateUtil.toVN(x.due)} để không mất lãi.`, route: 'assets' });
     if (c.funds) for (const x of Goals.annual(st, today).items) {
       if (x.days >= 0 && x.days <= 7 && !x.p.reached) out.push({ key: `fund:${x.g.id}:${x.g.deadline}`, title: `Quỹ "${x.g.name}" đến hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Còn thiếu ${M(x.p.remaining)} so với ${M(x.g.target)}.`, route: 'goals' });
       else if (x.days >= 0 && x.days <= 7) out.push({ key: `fund-ok:${x.g.id}:${x.g.deadline}`, title: `Quỹ "${x.g.name}" đến hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Đã đủ ${M(x.g.target)}. Chi xong bấm "Đã chi → năm sau".`, route: 'goals' });
@@ -12690,7 +12764,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
