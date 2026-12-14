@@ -207,6 +207,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .qt-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .qt-cat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:8px 4px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.2;text-align:center}
 .qt-cat .ic{font-size:20px;line-height:1}
+.qt-cat{position:relative}.qt-cat .qt-pin{position:absolute;top:3px;right:5px;font-size:10px;opacity:.7}.qt-cat .qt-sub{font-size:10.5px;font-weight:500;color:var(--muted);line-height:1}
 .qt-cat.active{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--primary)}
 .qt-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qt-label{font-size:12.5px;font-weight:600;color:var(--text-2);margin:14px 0 6px}
@@ -845,8 +846,9 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.23.0';
-const SCHEMA_VERSION = 8; // v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
+const APP_VERSION = '1.24.0';
+const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
+const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1469,11 +1471,51 @@ function lowerBound(arr, date) { let lo = 0, hi = arr.length; while (lo < hi) { 
 function upperBound(arr, date) { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid].date <= date) lo = mid + 1; else hi = mid; } return lo; }
 function sliceRange(arr, from, to) { return arr.slice(lowerBound(arr, from), upperBound(arr, to)); }
 
+/** v1.24 — Gieo dữ liệu mặc định mới cho người dùng cũ (mỗi mục chỉ chạy một lần, ghi dấu vào settings.seeded). */
+const Seeds = {
+  cafe(d) {
+    const seeded = d.settings.seeded || (d.settings.seeded = []);
+    if (!seeded.includes('cafe')) seeded.push('cafe');
+    const food = d.categories.find(c => c.id === 'cat_exp_food' && c.kind === 'expense' && !c.parentId) || d.categories.find(c => c.kind === 'expense' && !c.parentId && Util.norm(c.name) === 'an uong');
+    const exist = d.categories.find(c => c.id === CAFE_CAT_ID) || d.categories.find(c => c.kind === 'expense' && ['cafe', 'ca phe', 'cf', 'coffee'].includes(Util.norm(c.name)));
+    if (exist) {
+      // Đã có danh mục Cafe riêng: chỉ gắn vào Ăn uống (nếu chưa có cha) và ghim.
+      if (food && !exist.parentId && exist.id !== food.id && !exist.system && !d.categories.some(c => c.parentId === exist.id)) exist.parentId = food.id;
+      exist.pinned = true; exist.active = true;
+      return;
+    }
+    d.categories.push(Model.category({ id: CAFE_CAT_ID, name: 'Cafe', kind: 'expense', color: '#a16207', icon: '☕', active: true, parentId: food ? food.id : '', pinned: true, updatedAt: '' }));
+  }
+};
+
+/** v1.24 — Danh mục 2 cấp. parentId chỉ có hiệu lực khi cha tồn tại, cùng loại, là danh mục gốc; dữ liệu sai sẽ được coi như danh mục gốc. */
+const Cats = {
+  parentMap(st) {
+    return memo(st, 'catParent', () => {
+      const byId = new Map(st.categories.map(c => [c.id, c])); const m = new Map();
+      for (const c of st.categories) { const p = c.parentId && byId.get(c.parentId); if (p && p.id !== c.id && p.kind === c.kind && !p.parentId && !c.system && !p.system) m.set(c.id, p.id); }
+      return m;
+    });
+  },
+  parentId(st, id) { return this.parentMap(st).get(id) || ''; },
+  /** id của danh mục gốc (chính nó nếu không có cha). */
+  rootId(st, id) { return this.parentId(st, id) || id; },
+  childrenOf(st, id) { const m = this.parentMap(st); return st.categories.filter(c => m.get(c.id) === id); },
+  /** "Ăn uống › Cafe" cho danh mục con, tên thường cho danh mục gốc. */
+  label(st, c) { if (!c) return ''; const pid = this.parentId(st, c.id); const p = pid && st.categories.find(x => x.id === pid); return p ? `${p.name} › ${c.name}` : c.name; },
+  /** Sắp xếp: mỗi danh mục gốc theo sau là các danh mục con của nó (giữ thứ tự gốc). */
+  ordered(st, list) {
+    const m = this.parentMap(st); const ids = new Set(list.map(c => c.id)); const out = [];
+    for (const c of list) { if (m.has(c.id) && ids.has(m.get(c.id))) continue; out.push(c); for (const k of list) if (m.get(k.id) === c.id) out.push(k); }
+    return out;
+  }
+};
+
 /* --------------------------- Dữ liệu mặc định --------------------------- */
 const Defaults = {
   categories() {
     const now = Util.nowISO();
-    const C = (id, name, kind, color, icon, system = false) => ({ id, name, kind, color, icon, active: true, system, passive: kind === 'income' && (id === 'cat_inc_invest' || id === 'cat_inc_dividend'), updatedAt: '' });
+    const C = (id, name, kind, color, icon, system = false, extra = {}) => ({ id, name, kind, color, icon, active: true, system, passive: kind === 'income' && (id === 'cat_inc_invest' || id === 'cat_inc_dividend'), parentId: '', pinned: false, ...extra, updatedAt: '' });
     void now;
     return [
       C('cat_inc_salary', 'Lương', 'income', '#0b8f63', '💼'),
@@ -1483,6 +1525,7 @@ const Defaults = {
       C('cat_inc_dividend', 'Cổ tức', 'income', '#0e7490', '💰'),
       C('cat_inc_other', 'Thu nhập khác', 'income', '#65a30d', '➕'),
       C('cat_exp_food', 'Ăn uống', 'expense', '#f97316', '🍜'),
+      C(CAFE_CAT_ID, 'Cafe', 'expense', '#a16207', '☕', false, { parentId: 'cat_exp_food', pinned: true }),
       C('cat_exp_housing', 'Nhà ở', 'expense', '#8b5cf6', '🏠'),
       C('cat_exp_transport', 'Đi lại', 'expense', '#2563eb', '🚗'),
       C('cat_exp_family', 'Gia đình', 'expense', '#db2777', '👨‍👩‍👧'),
@@ -1502,12 +1545,12 @@ const Defaults = {
   /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
   waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), updatedAt: '' };
   },
   state() {
     return {
       meta: { schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION, createdAt: Util.nowISO(), revision: 0, updatedAt: '' },
-      settings: this.settings(), categories: this.categories(), accounts: [], transactions: [], budgets: [],
+      settings: { ...this.settings(), seeded: ['cafe'] }, categories: this.categories(), accounts: [], transactions: [], budgets: [],
       assets: [], debts: [], goals: [], recurring: [], snapshots: [], allocations: [], commitLog: [], commitNotes: [], holdings: [], decisions: [], metrics: [], sectors: [], tombstones: []
     };
   }
@@ -1531,7 +1574,7 @@ const Model = {
   },
   category(r) {
     r = Util.isObj(r) ? r : {};
-    return { id: this.s(r.id, 80), name: this.s(r.name, 40), kind: r.kind, color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#64748b', icon: this.s(r.icon, 8), active: r.active !== false, system: r.id === INTEREST_CAT_ID, passive: r.kind === 'income' && (r.passive === true || (r.passive === undefined && (r.id === 'cat_inc_invest' || r.id === 'cat_inc_dividend'))), ...(r.kind === 'expense' && EXP_NATURE[r.expenseNature] ? { expenseNature: r.expenseNature } : {}), updatedAt: this.ts(r.updatedAt) };
+    return { id: this.s(r.id, 80), name: this.s(r.name, 40), kind: r.kind, color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#64748b', icon: this.s(r.icon, 8), active: r.active !== false, system: r.id === INTEREST_CAT_ID, passive: r.kind === 'income' && (r.passive === true || (r.passive === undefined && (r.id === 'cat_inc_invest' || r.id === 'cat_inc_dividend'))), ...(r.kind === 'expense' && EXP_NATURE[r.expenseNature] ? { expenseNature: r.expenseNature } : {}), parentId: r.id !== INTEREST_CAT_ID && this.s(r.parentId, 80) !== this.s(r.id, 80) ? this.s(r.parentId, 80) : '', pinned: r.pinned === true, updatedAt: this.ts(r.updatedAt) };
   },
   account(r) {
     r = Util.isObj(r) ? r : {};
@@ -1699,6 +1742,7 @@ const Model = {
     if (typeof r.budgetCarryOver === 'boolean') out.budgetCarryOver = r.budgetCarryOver;
     if (Array.isArray(r.defaultBudgets)) out.defaultBudgets = r.defaultBudgets.filter(Util.isObj).map(x => { const cid = this.s(x.categoryId, 80); return cid === BUDGET_ALL ? { categoryId: cid, limit: x.limit, exclude: this.excludeList(x.exclude) } : { categoryId: cid, limit: x.limit }; }).filter(x => Validation.amt(x.limit));
     if (Number.isInteger(r.disciplineEpoch) && r.disciplineEpoch >= 0) out.disciplineEpoch = r.disciplineEpoch;
+    if (Array.isArray(r.seeded)) out.seeded = r.seeded.map(x => this.s(x, 40)).filter(Boolean).slice(0, 50);
     out.layerPlan = this.layerPlan(r.layerPlan);
     out.principles = this.principles(r.principles);
     out.projection = this.projection(r.projection);
@@ -1877,6 +1921,13 @@ const Validation = {
     if (!c.name) e.name = 'Vui lòng nhập tên danh mục.';
     else if (!o.skipUnique && st.categories.some(x => x.id !== c.id && x.kind === c.kind && Util.norm(x.name) === Util.norm(c.name))) e.name = 'Tên danh mục đã tồn tại.';
     if (c.kind !== 'income' && c.kind !== 'expense') e.kind = 'Loại danh mục không hợp lệ.';
+    if (c.parentId) {
+      const p = st.categories.find(x => x.id === c.parentId);
+      if (!p || p.kind !== c.kind) e.parentId = 'Danh mục cha không hợp lệ.';
+      else if (p.parentId) e.parentId = 'Chỉ hỗ trợ 2 cấp: không chọn danh mục con làm danh mục cha.';
+      else if (c.system || p.system) e.parentId = 'Danh mục hệ thống không tham gia phân cấp.';
+      else if (st.categories.some(x => x.parentId === c.id && x.id !== c.id)) e.parentId = 'Danh mục này đang có danh mục con nên không thể làm danh mục con.';
+    }
     return e;
   },
   budget(b, st, o = {}) {
@@ -2267,28 +2318,34 @@ const Budget = {
     return memo(st, 'bud:' + month, () => {
       const spent = Ledger.byCategory(st, 'expense', DateUtil.monthStart(month), DateUtil.monthEnd(month));
       const cats = Util.byId(st.categories);
+      // v1.24 — danh mục cha cộng dồn chi tiêu của danh mục con (ngân sách "Ăn uống" tính cả "Cafe").
+      const pm = Cats.parentMap(st); const rolled = new Map();
+      for (const [cid, v] of spent) for (const k of [cid, pm.get(cid)]) { if (!k) continue; const o = rolled.get(k) || { amount: 0, count: 0 }; o.amount += v.amount; o.count += v.count; rolled.set(k, o); }
       const allB = st.budgets.find(b => b.month === month && b.categoryId === BUDGET_ALL) || null;
       const rows = st.budgets.filter(b => b.month === month && b.categoryId !== BUDGET_ALL).map(b => {
-        const s = (spent.get(b.categoryId) || { amount: 0 }).amount;
+        const s = (rolled.get(b.categoryId) || { amount: 0 }).amount;
         const carry = this.carry(st, month, b.categoryId); const lim = this.adjLimit(b.limit, carry);
         const pct = lim > 0 ? s / lim * 100 : carry > 0 ? (s > 0 ? Infinity : 100) : null;
         return { budget: b, cat: cats.get(b.categoryId), limit: lim, baseLimit: b.limit, carry, spent: s, remaining: lim - s, pct, status: this.status(pct) };
       }).sort((a, b) => (b.pct || 0) - (a.pct || 0));
       const budgeted = new Set(rows.map(r => r.budget.categoryId));
       const unbudgeted = [];
-      for (const [cid, v] of spent) if (!budgeted.has(cid)) unbudgeted.push({ cat: cats.get(cid), categoryId: cid, spent: v.amount, count: v.count });
+      for (const [cid, v] of spent) if (!budgeted.has(cid) && !budgeted.has(pm.get(cid))) unbudgeted.push({ cat: cats.get(cid), categoryId: cid, spent: v.amount, count: v.count });
       unbudgeted.sort((a, b) => b.spent - a.spent);
-      const limit = Util.sum(rows, r => r.limit), used = Util.sum(rows, r => r.spent);
+      // Hạn mức của danh mục con nằm trong hạn mức của cha (nếu cha cũng có ngân sách) → không cộng lặp.
+      const nested = r => budgeted.has(pm.get(r.budget.categoryId)); const top = rows.filter(r => !nested(r));
+      const limit = Util.sum(top, r => r.limit), used = Util.sum(top, r => r.spent);
       // Ngân sách "Tất cả chi tiêu": đã chi = mọi khoản chi trong tháng (kể cả danh mục không có ngân sách riêng), TRỪ các danh mục người dùng loại ra.
       const ex = new Set(allB ? (allB.exclude || []).filter(id => cats.has(id)) : []);
+      const exNamed = new Set(ex); for (const [c, p] of pm) if (ex.has(p)) ex.add(c); // loại cha ⇒ loại luôn con
       let rawTotal = 0, totalSpent = 0, excludedSpent = 0;
       for (const [cid, v] of spent) { rawTotal += v.amount; if (ex.has(cid)) excludedSpent += v.amount; else totalSpent += v.amount; }
       const mk = (lim, s) => { const p = lim > 0 ? s / lim * 100 : lim === 0 && s > 0 ? Infinity : null; return { limit: lim, spent: s, remaining: lim - s, pct: p, status: this.status(p) }; };
-      const exNames = Array.from(ex).map(id => cats.get(id).name);
+      const exNames = Array.from(exNamed).map(id => cats.get(id).name);
       const allCarry = allB ? this.carry(st, month, BUDGET_ALL) : 0;
       const all = allB ? { budget: allB, ...mk(this.adjLimit(allB.limit, allCarry), totalSpent), baseLimit: allB.limit, carry: allCarry, exclude: Array.from(ex), excludeNames: exNames, excludedSpent, label: this.allLabel(exNames), short: exNames.length ? `tổng, trừ ${exNames.join(', ')}` : 'tất cả chi tiêu' } : null;
       // Hạn mức riêng của các danh mục nằm TRONG phạm vi ngân sách tổng (để so sánh với hạn mức tổng).
-      const inScopeLimit = Util.sum(rows.filter(r => !ex.has(r.budget.categoryId)), r => r.limit);
+      const inScopeLimit = Util.sum(top.filter(r => !ex.has(r.budget.categoryId)), r => r.limit);
       const catPart = rows.length ? mk(limit, used) : null;
       // Số "đầu bảng" dùng ở Tổng quan / Báo cáo: ưu tiên ngân sách tổng nếu có.
       const headline = all ? { ...mk(all.limit, totalSpent), scope: 'all' } : catPart ? { ...catPart, scope: 'categories' } : null;
@@ -5680,7 +5737,7 @@ const QuickAdd = {
   INCOME_WORDS: /\b(luong|thuong|co tuc|hoan tien|cashback|duoc cho|duoc tang|thu nhap|lai tiet kiem|lai tien gui|ban hang|tien ve)\b/,
   // [mẫu từ khóa, danh mục mặc định, tên danh mục riêng của bạn nên ưu tiên (so khớp không dấu)]
   CAT_HINTS: [
-    [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep)\b/, 'cat_exp_food', ['ca phe', 'tra sua', 'do uong', 'an uong']],
+    [/\b(cf|cafe|ca phe|coffee|tra sua|ts|tra da|sinh to|nuoc ep)\b/, 'cat_exp_cafe', ['cafe', 'ca phe', 'tra sua', 'do uong', 'an uong']],
     [/\b(an vat|banh trang|snack|kem)\b/, 'cat_exp_food', ['an vat', 'an uong']],
     [/\b(an|an sang|an trua|an toi|bun|pho|com|banh mi|lau|nuong|nhau|do an|grabfood|shopeefood|di cho|sieu thi)\b/, 'cat_exp_food', ['an uong']],
     [/\b(grab|be|xanh sm|taxi|xang|gui xe|ve xe|ve may bay|sua xe|rua xe)\b/, 'cat_exp_transport', ['di lai', 'xang']],
@@ -5823,7 +5880,7 @@ const Forms = {
     return st.debts.filter(d => (d.active || includeIds.includes(d.id)) && (!filter || filter(d))).map(d => ({ value: d.id, label: `${d.name} · dư nợ ${Money.format(db.get(d.id) || 0)}` }));
   },
   categoryOptions(st, kind, includeIds = []) {
-    return st.categories.filter(c => c.kind === kind && (c.active || includeIds.includes(c.id))).map(c => ({ value: c.id, label: `${CatIcon.of(c) ? CatIcon.of(c) + ' ' : ''}${c.name}` }));
+    return Cats.ordered(st, st.categories.filter(c => c.kind === kind && (c.active || includeIds.includes(c.id)))).map(c => ({ value: c.id, label: `${Cats.parentId(st, c.id) ? '   ↳ ' : ''}${CatIcon.of(c) ? CatIcon.of(c) + ' ' : ''}${Cats.label(st, c)}` }));
   },
   rawFromTxn(t) {
     const raw = { amount: t.amount ? Money.num(t.amount) : '', date: t.date ? DateUtil.toVN(t.date) : DateUtil.toVN(DateUtil.today()), accountId: t.accountId || '', toAccountId: t.toAccountId || '', categoryId: t.categoryId || '', debtId: t.debtId || '', principal: t.principal ? Money.num(t.principal) : '', interest: t.interest ? Money.num(t.interest) : '', direction: t.direction || 'in', goalId: t.goalId || '', goalDir: t.goalDir || 'in', payee: t.payee || '', note: t.note || '', tags: (t.tags || []).join(', '), reconciled: !!t.reconciled, isOneOff: !!t.isOneOff };
@@ -6043,7 +6100,9 @@ const Forms = {
     const topCats = t => {
       const cnt = new Map(); for (const x of st.transactions) if (x.type === t && x.date >= since && x.categoryId) cnt.set(x.categoryId, (cnt.get(x.categoryId) || 0) + 1);
       const act = st.categories.filter(c => c.kind === t && c.active && !(t === 'income' && isDividendCat(st, c.id)));
-      return act.slice().sort((a, b) => (cnt.get(b.id) || 0) - (cnt.get(a.id) || 0)).slice(0, 6);
+      // v1.24 — danh mục ghim luôn hiện trước (giữ thứ tự ghim), phần còn lại theo tần suất 180 ngày.
+      const pinned = act.filter(c => c.pinned).slice(0, 6);
+      return pinned.concat(act.filter(c => !c.pinned).sort((a, b) => (cnt.get(b.id) || 0) - (cnt.get(a.id) || 0)).slice(0, Math.max(0, 6 - pinned.length)));
     };
     const accFor = t => {
       const l = lastOf(t); const ok = id => st.accounts.some(a => a.id === id && a.active);
@@ -6065,9 +6124,9 @@ const Forms = {
     const accLbl = h('div', { class: 'qt-label' }), payLbl = h('span', {});
     const renderCats = () => {
       const top = topCats(type);
-      cats.replaceChildren(...top.map(c => h('button', { type: 'button', class: 'qt-cat' + (c.id === catId ? ' active' : ''), onclick: () => { catId = c.id; other.value = ''; err.textContent = ''; renderCats(); } }, h('span', { class: 'ic' }, c.icon || '•'), h('span', {}, c.name))));
-      const rest = st.categories.filter(c => c.kind === type && c.active && !top.some(t => t.id === c.id));
-      other.replaceChildren(h('option', { value: '' }, rest.length ? 'Danh mục khác…' : '— Không còn danh mục khác —'), ...rest.map(c => h('option', { value: c.id, selected: c.id === catId }, `${c.icon ? c.icon + ' ' : ''}${c.name}${type === 'income' && isDividendCat(st, c.id) ? ' (mở form đầy đủ để gắn mã)' : ''}`)));
+      cats.replaceChildren(...top.map(c => { const pid = Cats.parentId(st, c.id); const par = pid && st.categories.find(x => x.id === pid); return h('button', { type: 'button', class: 'qt-cat' + (c.id === catId ? ' active' : ''), title: Cats.label(st, c) + (c.pinned ? ' · đã ghim' : ''), onclick: () => { catId = c.id; other.value = ''; err.textContent = ''; renderCats(); } }, c.pinned ? h('span', { class: 'qt-pin', 'aria-hidden': 'true' }, '📌') : null, h('span', { class: 'ic' }, c.icon || '•'), h('span', {}, c.name), par ? h('span', { class: 'qt-sub' }, par.name) : null); }));
+      const rest = Cats.ordered(st, st.categories.filter(c => c.kind === type && c.active && !top.some(t => t.id === c.id)));
+      other.replaceChildren(h('option', { value: '' }, rest.length ? 'Danh mục khác…' : '— Không còn danh mục khác —'), ...rest.map(c => h('option', { value: c.id, selected: c.id === catId }, `${c.icon ? c.icon + ' ' : ''}${Cats.label(st, c)}${type === 'income' && isDividendCat(st, c.id) ? ' (mở form đầy đủ để gắn mã)' : ''}`)));
       other.hidden = !rest.length;
     };
     const renderAcc = () => {
@@ -6216,13 +6275,20 @@ const Forms = {
       F.field('Tên danh mục', F.input('name', cat ? cat.name : '', { maxlength: 40, autofocus: true }), { required: true, name: 'name' }),
       F.field('Loại', F.select('kind', [{ value: 'expense', label: 'Chi tiêu' }, { value: 'income', label: 'Thu nhập' }], kind, { disabled: editing }), { name: 'kind', hint: editing ? 'Không đổi loại danh mục đã tạo để bảo toàn dữ liệu.' : null }),
       h('div', { class: 'field full' }, F.check('passive', cat ? cat.passive : false, 'Thu nhập thụ động (cổ tức, lãi tiền gửi, tiền thuê…)'), h('div', { class: 'field-hint', text: 'Chỉ áp dụng cho danh mục thu nhập. Được cộng vào "Thu nhập thụ động" ở trang Quỹ & lớp tài sản.' })),
+      F.field('Thuộc danh mục cha', F.select('parentId', [{ value: '', label: '— Không (danh mục gốc) —' }].concat(App.state.categories.filter(c => c.kind === kind && !c.parentId && !c.system && (!cat || c.id !== cat.id) && (c.active || (cat && cat.parentId === c.id))).map(c => ({ value: c.id, label: `${CatIcon.of(c) ? CatIcon.of(c) + ' ' : ''}${c.name}` }))), cat ? cat.parentId || '' : '', { disabled: !!(cat && (cat.system || Cats.childrenOf(App.state, cat.id).length)) }), { name: 'parentId', full: true, hint: cat && Cats.childrenOf(App.state, cat.id).length ? 'Danh mục này đang có danh mục con nên luôn là danh mục gốc.' : 'VD: "Cafe" thuộc "Ăn uống". Ngân sách đặt cho danh mục cha sẽ tính cả chi tiêu của các danh mục con.' }),
+      h('div', { class: 'field full' }, F.check('pinned', cat ? !!cat.pinned : false, '📌 Ghim vào Ghi nhanh'), h('div', { class: 'field-hint', text: 'Luôn hiện thành nút bấm ngay khi mở Ghi nhanh, bất kể tần suất dùng.' })),
       F.field('Bản chất chi tiêu', F.select('expenseNature', [{ value: '', label: 'Tự động theo tên' + (cat && cat.kind === 'expense' ? ` (hiện: ${EXP_NATURE[RBI.natureByName(cat)]})` : '') }].concat(Object.entries(EXP_NATURE).map(([v, l]) => ({ value: v, label: l }))), cat && cat.expenseNature ? cat.expenseNature : ''), { name: 'expenseNature', full: true, hint: 'Chỉ áp dụng cho danh mục chi. Dùng cho góc nhìn "Theo bản chất" ở trang Báo cáo.' }),
       F.field('Màu', colorRow, { full: true, name: 'color' }), F.field('Biểu tượng', emojiRow, { full: true, name: 'icon' }));
     form.append(grid, fe);
+    if (!editing && form.elements.kind && form.elements.parentId) {
+      const ps = form.elements.parentId;
+      const fill = () => { const k = form.elements.kind.value; ps.replaceChildren(h('option', { value: '' }, '— Không (danh mục gốc) —'), ...App.state.categories.filter(c => c.kind === k && c.active && !c.parentId && !c.system).map(c => h('option', { value: c.id }, `${CatIcon.of(c) ? CatIcon.of(c) + ' ' : ''}${c.name}`))); };
+      form.elements.kind.addEventListener('change', fill);
+    }
     let m;
     form.addEventListener('submit', async e => {
       e.preventDefault(); F.clearErrors(form);
-      const rec = Model.category({ ...(cat || {}), id: cat ? cat.id : Util.uid('cat'), name: F.val(form, 'name'), kind: editing ? cat.kind : F.val(form, 'kind'), color, icon, passive: !!(form.elements.passive && form.elements.passive.checked), expenseNature: form.elements.expenseNature ? F.val(form, 'expenseNature') : '', active: cat ? cat.active : true });
+      const rec = Model.category({ ...(cat || {}), id: cat ? cat.id : Util.uid('cat'), name: F.val(form, 'name'), kind: editing ? cat.kind : F.val(form, 'kind'), color, icon, passive: !!(form.elements.passive && form.elements.passive.checked), expenseNature: form.elements.expenseNature ? F.val(form, 'expenseNature') : '', parentId: form.elements.parentId && !form.elements.parentId.disabled ? F.val(form, 'parentId') : (cat ? cat.parentId || '' : ''), pinned: !!(form.elements.pinned && form.elements.pinned.checked), active: cat ? cat.active : true });
       const errs = Validation.category(rec, App.state); if (Object.keys(errs).length) return F.showErrors(form, errs);
       try { await App.commit(editing ? 'Sửa danh mục' : 'Thêm danh mục', d => { if (editing) { const i = d.categories.findIndex(x => x.id === rec.id); d.categories[i] = rec; } else d.categories.push(rec); }); Toast.show('Đã lưu danh mục', { type: 'success' }); m.close(); }
       catch (er) { fe.textContent = er.message; }
@@ -6238,7 +6304,7 @@ const Forms = {
     const nDef = st.settings.defaultBudgets.filter(b => b.categoryId === cat.id).length;
     if (!nTx && !nBud && !nRec && !nDef) {
       if (!(await Modal.confirm({ title: 'Xóa danh mục?', message: `Xóa danh mục "${cat.name}"? Danh mục chưa được sử dụng.`, confirmText: 'Xóa', danger: true }))) return;
-      try { await App.commit('Xóa danh mục', d => { d.categories = d.categories.filter(x => x.id !== cat.id); }, { undoLabel: 'Đã xóa danh mục' }); Toast.show('Đã xóa danh mục', { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
+      try { await App.commit('Xóa danh mục', d => { d.categories = d.categories.filter(x => x.id !== cat.id); for (const x of d.categories) if (x.parentId === cat.id) x.parentId = ''; }, { undoLabel: 'Đã xóa danh mục' }); Toast.show('Đã xóa danh mục', { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); } catch (e) { Toast.show(e.message, { type: 'error' }); }
       return;
     }
     const targets = st.categories.filter(c => c.kind === cat.kind && c.id !== cat.id && c.active);
@@ -6258,6 +6324,7 @@ const Forms = {
       try {
         await App.commit('Chuyển danh mục', d => {
           for (const t of d.transactions) if (t.categoryId === cat.id) t.categoryId = target;
+          for (const x of d.categories) if (x.parentId === cat.id) x.parentId = '';
           for (const r of d.recurring) if (r.template.categoryId === cat.id) r.template.categoryId = target;
           const moved = d.budgets.filter(b => b.categoryId === cat.id);
           d.budgets = d.budgets.filter(b => b.categoryId !== cat.id);
@@ -8243,9 +8310,9 @@ Pages.settings = function (view) {
   grid.append(C.card('Ngân sách mặc định', dbForm, { cls: 'span-6', sub: `${defMap.get(BUDGET_ALL) ? `Ngân sách tổng: ${Money.format(defMap.get(BUDGET_ALL))}/tháng${defAllB && defAllB.exclude && defAllB.exclude.length ? ' (trừ ' + defAllB.exclude.map(id => (st.categories.find(c => c.id === id) || { name: '?' }).name).join(', ') + ')' : ''} · ` : ''}Tổng các danh mục: ${Money.format(Util.sum(s.defaultBudgets.filter(b => b.categoryId !== BUDGET_ALL), b => b.limit))}/tháng · áp dụng bằng nút "Áp dụng mặc định" ở trang Ngân sách (không tự áp vào tháng nào)` }));
 
   // Danh mục
-  const catList = kind => h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('tbody', {}, st.categories.filter(c => c.kind === kind).map(c => {
-    const n = st.transactions.filter(t => t.categoryId === c.id).length;
-    return h('tr', { style: c.active ? null : { opacity: .55 } }, h('td', {}, C.catChip(c), c.system ? ' ' : '', c.system ? C.badge('hệ thống', 'blue') : null, !c.active ? ' ' : '', !c.active ? C.badge('ngừng', 'amber') : null), h('td', { class: 'num small muted' }, `${n} GD`), h('td', { class: 'actions' }, C.iconBtn('edit', 'Sửa', () => Forms.openCategory(c)), !c.system ? C.iconBtn(c.active ? 'eyeOff' : 'eye', c.active ? 'Ngừng sử dụng' : 'Dùng lại', async () => { try { await App.commit('Đổi trạng thái danh mục', d => { const x = d.categories.find(y => y.id === c.id); x.active = !x.active; }); } catch (e) { Toast.show(e.message, { type: 'error' }); } }) : null, !c.system ? C.iconBtn('trash', 'Xóa', () => Forms.deleteCategory(c), 'danger') : null));
+  const catList = kind => h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('tbody', {}, Cats.ordered(st, st.categories.filter(c => c.kind === kind)).map(c => {
+    const n = st.transactions.filter(t => t.categoryId === c.id).length; const isChild = !!Cats.parentId(st, c.id);
+    return h('tr', { style: c.active ? null : { opacity: .55 } }, h('td', { style: isChild ? { paddingLeft: '28px' } : null }, isChild ? h('span', { class: 'muted', text: '↳ ' }) : null, C.catChip(c), c.pinned ? ' ' : '', c.pinned ? C.badge('📌 Ghi nhanh', 'blue') : null, c.system ? ' ' : '', c.system ? C.badge('hệ thống', 'blue') : null, !c.active ? ' ' : '', !c.active ? C.badge('ngừng', 'amber') : null), h('td', { class: 'num small muted' }, `${n} GD`), h('td', { class: 'actions' }, C.iconBtn('edit', 'Sửa', () => Forms.openCategory(c)), !c.system ? C.iconBtn(c.active ? 'eyeOff' : 'eye', c.active ? 'Ngừng sử dụng' : 'Dùng lại', async () => { try { await App.commit('Đổi trạng thái danh mục', d => { const x = d.categories.find(y => y.id === c.id); x.active = !x.active; }); } catch (e) { Toast.show(e.message, { type: 'error' }); } }) : null, !c.system ? C.iconBtn('trash', 'Xóa', () => Forms.deleteCategory(c), 'danger') : null));
   }))));
   grid.append(C.card('Danh mục chi tiêu', catList('expense'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'expense'), { cls: 'btn-sm', icon: 'plus' })] }));
   grid.append(C.card('Danh mục thu nhập', catList('income'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'income'), { cls: 'btn-sm', icon: 'plus' })] }));
@@ -8254,7 +8321,7 @@ Pages.settings = function (view) {
   grid.append(C.card('Thông tin ứng dụng & quyền riêng tư', h('div', {},
     h('dl', { class: 'kv' }, h('dt', {}, 'Ứng dụng'), h('dd', {}, `${APP_NAME} v${APP_VERSION}`), h('dt', {}, 'Cấu trúc dữ liệu'), h('dd', {}, 'v' + SCHEMA_VERSION), h('dt', {}, 'Lưu trữ'), h('dd', {}, StorageService.modeLabel()), h('dt', {}, 'Đồng bộ'), h('dd', {}, SyncService.isEnabled() ? 'Google Drive (đã bật)' : 'Tắt'), h('dt', {}, 'Múi giờ'), h('dd', {}, TZ), h('dt', {}, 'Văn bản'), h('dd', {}, h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Quyền riêng tư'), ' · ', h('a', { href: 'terms.html', target: '_blank', rel: 'noopener' }, 'Điều khoản'))),
     h('div', { class: 'mt-12' }, C.callout('shield', 'Ứng dụng không có máy chủ, không tài khoản, không theo dõi hay gửi dữ liệu đi đâu. Kết nối mạng chỉ xảy ra khi bạn chủ động bật đồng bộ Google Drive (chỉ tới Google). Lưu ý: dữ liệu lưu cục bộ KHÔNG được mã hóa — người có quyền truy cập máy tính hoặc hồ sơ trình duyệt của bạn có thể xem được.')),
-    h('div', { class: 'btn-group mt-12' }, C.btn('Khôi phục cài đặt mặc định', async () => { if (!(await Modal.confirm({ title: 'Khôi phục cài đặt mặc định?', message: 'Chỉ đặt lại các tùy chọn hiển thị và mặc định. Không xóa dữ liệu tài chính, danh mục hay ngân sách mặc định.', confirmText: 'Khôi phục' }))) return; App.setPref('theme', 'system'); App.setPref('privacyMode', false); App.applyTheme(); App.applyPrivacy(); save('Khôi phục cài đặt', x => { const d = Defaults.settings(); const keep = x.defaultBudgets; Object.assign(x, d, { defaultBudgets: keep }); }); }, { icon: 'undo' }))), { cls: 'span-12' }));
+    h('div', { class: 'btn-group mt-12' }, C.btn('Khôi phục cài đặt mặc định', async () => { if (!(await Modal.confirm({ title: 'Khôi phục cài đặt mặc định?', message: 'Chỉ đặt lại các tùy chọn hiển thị và mặc định. Không xóa dữ liệu tài chính, danh mục hay ngân sách mặc định.', confirmText: 'Khôi phục' }))) return; App.setPref('theme', 'system'); App.setPref('privacyMode', false); App.applyTheme(); App.applyPrivacy(); save('Khôi phục cài đặt', x => { const d = Defaults.settings(); const keep = x.defaultBudgets, seeded = x.seeded; Object.assign(x, d, { defaultBudgets: keep, seeded }); }); }, { icon: 'undo' }))), { cls: 'span-12' }));
 };
 
 
@@ -10381,6 +10448,10 @@ const App = {
     window.addEventListener('hashchange', () => this.onRoute());
     this.onRoute(true);
     if (!this.writeBlocked && StorageService.info.mode !== 'memory') this.setSave('ok', loaded ? 'Đã tải dữ liệu' : 'Sẵn sàng');
+    // v1.24 — gieo danh mục con "Cafe" (thuộc Ăn uống, ghim vào Ghi nhanh) đúng một lần cho dữ liệu cũ.
+    if (!this.writeBlocked && loaded && !(this.state.settings.seeded || []).includes('cafe')) {
+      try { await this.commit('Thêm danh mục Cafe', d => Seeds.cafe(d), { silentSync: false }); } catch (e) { console.warn(e); }
+    }
     // Tự chụp số liệu tài sản ròng của hôm nay (nếu đổi)
     if (!this.writeBlocked && this.state.accounts.length + this.state.assets.length + this.state.debts.length > 0) {
       const probe = Util.clone(this.state); if (Snapshots.upsertToday(probe)) { try { await this.commit('Chụp số liệu tự động', () => {}, { silentSync: false }); } catch (e) { console.warn(e); } }
@@ -10690,7 +10761,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
