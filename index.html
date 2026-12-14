@@ -11767,7 +11767,7 @@ const Notify = {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.check(); });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
       const d = e.data || {}; if (d.type !== 'fp-open') return;
-      try { const u = new URL(d.url); if (u.searchParams.get('quick') === '1') Forms.quickTxn(); else if (u.hash.startsWith('#/')) App.navigate(u.hash.slice(2) || 'dashboard'); } catch (er) { /* bỏ qua */ }
+      try { const u = new URL(d.url); if (u.searchParams.get('quick')) PWA.runQuick(u.searchParams.get('quick')); else if (u.hash.startsWith('#/')) App.navigate(u.hash.slice(2) || 'dashboard'); } catch (er) { /* bỏ qua */ }
     });
   }
 };
@@ -12748,9 +12748,14 @@ const PWA = {
   /** Lối tắt "Ghi nhanh" trên biểu tượng app (?quick=1) — mở ngay hộp Ghi nhanh. */
   handleShortcut() {
     let q = null; try { q = new URLSearchParams(location.search).get('quick'); } catch (e) {}
-    if (q !== '1') return;
+    if (!q) return;
     try { history.replaceState(null, '', location.pathname + (location.hash || '#/dashboard')); } catch (e) {}
-    if (!App.writeBlocked) setTimeout(() => Forms.quickTxn(), 50);
+    setTimeout(() => this.runQuick(q), 50);
+  },
+  /** v1.31 — phím tắt trên biểu tượng app: 1 = ghi nhanh, voice = nói để ghi, sms = dán tin nhắn ngân hàng. */
+  runQuick(q) {
+    if (App.writeBlocked) return;
+    if (q === 'voice' && Voice.supported()) Pages.voiceAdd(); else if (q === 'sms') Pages.stmtImport({ sms: true }); else Forms.quickTxn();
   }
 };
 
