@@ -829,6 +829,9 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .split-list{display:grid;gap:8px;margin:10px 0}.split-row{display:grid;grid-template-columns:1fr 170px 34px;gap:8px;align-items:center}.split-amt .money-out{display:block;font-weight:600;text-align:right;padding-right:6px}.split-amt .tiny{text-align:right;padding-right:6px}.split-sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem}.split-badge{margin-left:4px;cursor:pointer;border:0;background:var(--surface-3);font:inherit;font-size:.72rem}
 @media(max-width:560px){.split-row{grid-template-columns:1fr 120px 34px}}
 .ntf-types{display:grid;gap:6px;margin:10px 0 4px;padding-left:4px}
+.qa-row{display:flex;gap:6px;align-items:center}.qa-row .qa-input{flex:1}.qa-mic.on,.voice-mic.on{background:var(--red);color:#fff;animation:vpulse 1.2s infinite}.qa-save{margin-left:auto;padding:2px 12px}
+.voice-box{display:grid;gap:10px;justify-items:center;text-align:center}.voice-box .field{width:100%;text-align:left}.voice-mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--primary,#4f46e5);color:#fff;display:grid;place-items:center;cursor:pointer}.voice-status{font-size:.9rem;color:var(--muted)}.voice-heard{font-size:1.1rem;font-weight:600;min-height:1.4em}.voice-prev{justify-self:stretch;text-align:left}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
 .stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
@@ -1277,6 +1280,7 @@ const ICON_PATHS = {
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
   printer: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'
 };
@@ -6563,7 +6567,8 @@ const Forms = {
     const btnSave = h('button', { class: 'btn btn-primary', type: 'submit', form: 'qt-form' }, 'Lưu');
     const btnAgain = h('button', { class: 'btn', type: 'button', onclick: () => save(true) }, 'Lưu & tiếp');
     form.addEventListener('submit', e => { e.preventDefault(); save(false); });
-    m = Modal.open({ title: 'Ghi nhanh', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: toFull, title: 'Chuyển tiền, trả nợ, vay, điều chỉnh, cổ tức…' }, 'Form đầy đủ'), btnAgain, btnSave] });
+    const micB = Voice.supported() ? h('button', { class: 'btn btn-ghost', type: 'button', title: 'Nói để ghi (VD: "cà phê hai mươi lăm nghìn")', onclick: () => { m.close(); Pages.voiceAdd(); } }, Icon('mic', 16), ' Nói') : null;
+    m = Modal.open({ title: 'Ghi nhanh', body: form, footer: [micB, h('button', { class: 'btn btn-ghost', type: 'button', onclick: toFull, title: 'Chuyển tiền, trả nợ, vay, điều chỉnh, cổ tức…' }, 'Form đầy đủ'), btnAgain, btnSave] });
     setTimeout(() => amt.focus(), 60);
   },
   async deleteTxn(txn) {
@@ -7289,7 +7294,7 @@ Pages.quickAddBar = function (onSaved) {
       h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name : '' }),
       h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }),
       P.payee ? h('span', { text: '“' + P.payee + '”' }) : null,
-      P.error ? h('span', { class: 'neg', text: P.error }) : h('span', { class: 'tiny muted', text: '↵ Enter để lưu' }));
+      P.error ? h('span', { class: 'neg', text: P.error }) : h('span', { class: 'tiny muted', text: '↵ Enter để lưu' }), P.error ? null : h('button', { type: 'button', class: 'btn btn-sm btn-primary qa-save', onclick: () => save() }, 'Lưu'));
   };
   const save = async () => {
     draw(); const P = parsed; if (!P || P.error || !P.draft) return Toast.show(P && P.error || 'Nhập nội dung và số tiền', { type: 'warn' });
@@ -7303,7 +7308,10 @@ Pages.quickAddBar = function (onSaved) {
   inp.addEventListener('input', draw);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } else if (e.key === 'Escape') { inp.value = ''; draw(); } });
   draw();
-  return h('div', { class: 'qa-bar' }, inp, prev);
+  // v1.29 — micro: đọc câu vào ô Nhập nhanh (số tiền nói bằng chữ được đổi sang số), xem trước rồi bấm Lưu.
+  const mic = Voice.supported() ? h('button', { type: 'button', class: 'icon-btn qa-mic', title: 'Nói để nhập (VD: "ăn trưa tám mươi lăm nghìn")', 'aria-label': 'Nói để nhập' }, Icon('mic', 18)) : null;
+  if (mic) { let stop = null; mic.addEventListener('click', async () => { if (stop) { stop(); return; } if (!(await Voice.consent())) return; mic.classList.add('on'); inp.placeholder = 'Đang nghe…'; stop = Voice.listen({ onText: t => { inp.value = Voice.normalize(t); draw(); }, onError: msg => Toast.show(msg, { type: 'warn' }), onEnd: () => { stop = null; mic.classList.remove('on'); inp.placeholder = 'Nhập nhanh: "cf 20k", "ăn trưa 85k visa", "+5tr thưởng mb" rồi nhấn Enter...'; inp.focus(); } }); }); }
+  return h('div', { class: 'qa-bar' }, mic ? h('div', { class: 'qa-row' }, inp, mic) : inp, prev);
 };
 Pages.renderTxnResults = function (box) {
   const st = App.state; const f = App.ui.txnFilter; const L = lookups(st);
@@ -10871,6 +10879,119 @@ Pages.notifyCard = function () {
   }
   return C.card('Nhắc nhở bằng thông báo', body, { cls: 'span-12', sub: 'Lưu riêng trên thiết bị này' });
 };
+/* ==========================================================================
+   v1.29 — GHI NHANH BẰNG GIỌNG NÓI. Dùng bộ nhận dạng giọng nói có sẵn của trình duyệt (Web Speech API, vi-VN).
+   Âm thanh do dịch vụ của trình duyệt xử lý (Chrome: Google; Safari: Apple) — FinPilot chỉ nhận lại chữ,
+   rồi đổi cách nói số tiền tiếng Việt ("hai mươi lăm nghìn", "một triệu rưỡi", "1 triệu 2") sang dạng Nhập nhanh hiểu được.
+   ========================================================================== */
+const Voice = {
+  DIG: { khong: 0, mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 },
+  SCALE: { nghin: 1e3, ngan: 1e3, k: 1e3, ca: 1e3, canh: 1e3, trieu: 1e6, cu: 1e6, ty: 1e9 },
+  AFTER_TENS: { lam: 5, mot: 1, tu: 4, nham: 5 }, // "hai lăm" = 25, "ba tư" = 34, "hai mốt" = 21
+  supported() { return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+  kind(n) {
+    if (/^\d+([.,]\d+)*$/.test(n)) return 'num';
+    if (n in this.DIG) return 'dig';
+    if (n === 'muoi' || n === 'chuc' || n === 'tram' || n in this.SCALE) return 'scale';
+    if (n === 'ruoi' || n === 'linh' || n === 'le') return 'aux';
+    return '';
+  },
+  /** Giá trị của một cụm số (mảng từ đã bỏ dấu). Trả null nếu cụm không thành số. */
+  value(ws) {
+    let total = 0, group = 0, pend = null, lastScale = 0, prev = '', tens = false;
+    for (const w of ws) {
+      const k = this.kind(w);
+      if (k === 'num') { const v = /^\d{1,3}([.,]\d{3})+$/.test(w) ? Number(w.replace(/[.,]/g, '')) : Number(w.replace(',', '.')); if (!Number.isFinite(v)) return null; pend = (pend || 0) + v; }
+      else if (k === 'dig') {
+        if (!tens && pend !== null && pend >= 2 && pend <= 9 && this.kind(prev) === 'dig' && w in this.AFTER_TENS) pend = pend * 10 + this.AFTER_TENS[w]; // "hai lăm" = 25
+        else pend = (pend || 0) + this.DIG[w];
+        tens = false;
+      }
+      else if (w === 'muoi' || w === 'chuc') { group += (pend === null ? 1 : pend) * 10; pend = null; tens = true; }
+      else if (w === 'tram') { group += (pend === null ? 1 : pend) * 100; pend = null; tens = false; }
+      else if (k === 'scale') { const sc = this.SCALE[w]; total += (group + (pend || 0) || 1) * sc; group = 0; pend = null; lastScale = sc; tens = false; }
+      else if (w === 'ruoi') { if (prev === 'tram') group += 50; else if (lastScale) total += lastScale / 2; }
+      prev = w;
+    }
+    const rest = group + (pend || 0); const lastK = this.kind(ws[ws.length - 1]);
+    if (lastScale && rest) total += rest < 10 && (lastK === 'dig' || lastK === 'num') ? rest * lastScale / 10 : rest * (lastScale / 1000); // "1 triệu 2" = 1,2 tr · "1 triệu 200" = 1,2 tr
+    else if (!lastScale) total = rest;
+    return total > 0 ? Math.round(total) : null;
+  },
+  /** Chữ nhận dạng được → câu cho Nhập nhanh: số tiền nói bằng chữ thành con số; giữ nguyên phần mô tả có dấu. */
+  normalize(text) {
+    const orig = String(text || '').replace(/[“”"!?]/g, ' ').split(/\s+/).filter(Boolean);
+    const toks = orig.map(w => { const n = Util.norm(w).replace(/[^a-z0-9.,+\-đ]/g, ''); return n.replace(/^(\d+(?:[.,]\d+)*)(d|đ|dong)$/, '$1'); });
+    const out = []; let i = 0;
+    while (i < toks.length) {
+      // gom cụm số liên tiếp; tách khi hai chữ số đơn đứng sát nhau không có hàng ở giữa ("tấm ba mươi" → "tấm" + "ba mươi")
+      let j = i; const run = [];
+      while (j < toks.length && this.kind(toks[j])) {
+        const k = this.kind(toks[j]), prev = run[run.length - 1];
+        if (prev && !run.some(x => this.kind(x) === 'scale') && (k === 'dig' || k === 'num') && (this.kind(prev) === 'dig' || this.kind(prev) === 'num') && !(k === 'dig' && this.kind(prev) === 'dig' && toks[j] in this.AFTER_TENS)) break;
+        if (prev && k === 'num' && this.kind(prev) === 'num') break;
+        run.push(toks[j]); j++;
+      }
+      const numeric = run.length && run.some(x => this.kind(x) === 'num' || this.kind(x) === 'scale') && !(run.length === 1 && this.kind(run[0]) === 'scale');
+      if (numeric) {
+        const v = this.value(run);
+        if (v) { const plus = out.length && /^(cong|\+)$/.test(Util.norm(out[out.length - 1])); if (plus) out.pop(); out.push((plus ? '+' : '') + (run.some(x => x in this.SCALE) || v >= 1000 ? String(v) + 'đ' : String(v))); if (j < toks.length && /^(dong|vnd|d|đ)$/.test(toks[j])) j++; i = j; continue; }
+      }
+      out.push(orig[i]); i++;
+    }
+    return out.join(' ').replace(/\s+([,.])/g, '$1').trim();
+  },
+  listen({ onText, onEnd, onError } = {}) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR();
+    r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+    let final = '';
+    r.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t + ' '; else interim += t; } if (onText) onText((final + interim).trim(), !interim); };
+    r.onerror = e => { if (onError) onError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Trình duyệt chưa được phép dùng micro — bấm biểu tượng ổ khóa cạnh thanh địa chỉ để cho phép.' : e.error === 'no-speech' ? 'Không nghe thấy gì — thử nói lại gần micro hơn.' : e.error === 'network' ? 'Nhận dạng giọng nói cần mạng (do trình duyệt xử lý).' : 'Không nhận dạng được: ' + e.error); };
+    r.onend = () => { if (onEnd) onEnd(final.trim()); };
+    r.start(); return () => { try { r.stop(); } catch (e) { /* đã dừng */ } };
+  },
+  /** Lần đầu: nói rõ âm thanh đi đâu, rồi mới bật micro. */
+  async consent() {
+    if (App.prefs.voiceOk) return true;
+    const ok = await Modal.confirm({ title: 'Ghi bằng giọng nói', message: 'Trình duyệt sẽ dùng micro và gửi âm thanh tới dịch vụ nhận dạng giọng nói của chính trình duyệt (Chrome: Google · Safari: Apple) để đổi thành chữ. FinPilot chỉ nhận lại chữ, không lưu âm thanh. Nói ví dụ: "cà phê hai mươi lăm nghìn", "ăn trưa 85 nghìn thẻ visa", "cộng 5 triệu thưởng".', confirmText: 'Đồng ý, bật micro' });
+    if (ok) App.setPref('voiceOk', true); return ok;
+  }
+};
+/** Hộp thoại nói → xem trước → lưu. Dùng từ nút micro ở Ghi nhanh. */
+Pages.voiceAdd = async function () {
+  if (!Voice.supported()) return Toast.show('Trình duyệt này chưa hỗ trợ nhận dạng giọng nói. Dùng Chrome (Android/máy tính) hoặc Safari (iPhone), hoặc bấm biểu tượng micro trên bàn phím điện thoại để đọc vào ô Nhập nhanh.', { type: 'warn', timeout: 9000 });
+  if (!App.state.accounts.some(a => a.active)) return Forms.openTxn();
+  if (!(await Voice.consent())) return;
+  const heard = h('div', { class: 'voice-heard', 'aria-live': 'polite' }); const prev = h('div', { class: 'qa-prev small voice-prev' }); const status = h('div', { class: 'voice-status' });
+  const text = h('input', { type: 'text', class: 'qa-input', 'aria-label': 'Câu đã nhận dạng (sửa được)' });
+  let stop = null, P = null; const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Lưu');
+  const draw = () => {
+    P = QuickAdd.parse(text.value, App.state); saveBtn.disabled = !P || !!P.error || !P.draft;
+    if (!P) return prev.replaceChildren();
+    prev.replaceChildren(...[C.badge(TXN_TYPES[P.type].label, P.type === 'income' ? 'green' : 'red'), P.amount ? h('b', { class: 'money ' + (P.type === 'income' ? 'pos' : 'neg'), text: (P.type === 'income' ? '+' : '−') + Money.format(P.amount) }) : null, P.cat ? C.catChip(P.cat) : null,
+      h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name : '' }), h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }), P.payee ? h('span', { text: '“' + P.payee + '”' }) : null, P.error ? h('span', { class: 'neg', text: P.error }) : null].filter(Boolean));
+  };
+  text.addEventListener('input', draw);
+  const micBtn = h('button', { type: 'button', class: 'voice-mic', 'aria-label': 'Nói lại' }, Icon('mic', 30));
+  const start = () => {
+    if (stop) { stop(); return; }
+    micBtn.classList.add('on'); status.textContent = 'Đang nghe… nói số tiền và nội dung'; heard.textContent = '';
+    stop = Voice.listen({ onText: t => { heard.textContent = t; text.value = Voice.normalize(t); draw(); }, onError: msg => { status.textContent = msg; }, onEnd: () => { stop = null; micBtn.classList.remove('on'); if (status.textContent.startsWith('Đang nghe')) status.textContent = text.value ? 'Kiểm tra lại rồi bấm Lưu (sửa được ở ô dưới). Bấm micro để nói lại.' : 'Bấm micro để nói.'; } });
+  };
+  micBtn.addEventListener('click', start);
+  const body = h('div', { class: 'voice-box' }, micBtn, status, heard, F.field('Câu sẽ ghi (sửa được)', text, { full: true }), prev,
+    h('p', { class: 'tiny muted', text: 'Mẹo: "cộng" hoặc "lương/thưởng" để ghi khoản thu · nói tên tài khoản/thẻ (vcb, mb, visa, tiền mặt) · "hôm qua" để đổi ngày.' }));
+  saveBtn.addEventListener('click', async () => {
+    draw(); if (!P || P.error || !P.draft) return;
+    const now = Util.nowISO(); const t = Model.transaction({ ...P.draft, createdAt: now, updatedAt: now });
+    try {
+      await App.commit('Ghi bằng giọng nói', d => { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError(Validation.first(e)); d.transactions.push(t); });
+      m.close(); Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${P.cat ? ' · ' + P.cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } }, detail: t.type === 'expense' ? Advisor.lines(App.state, t.categoryId, { forDate: t.date }) : null });
+    } catch (e) { status.textContent = e.message; }
+  });
+  const m = Modal.open({ title: 'Nói để ghi giao dịch', body, size: 'md', onClose: () => { if (stop) stop(); }, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn', type: 'button', onclick: () => { m.close(); Forms.openTxn({ preset: P && P.draft ? { ...P.draft } : {} }); } }, 'Mở form đầy đủ'), saveBtn] });
+  start();
+};
 Pages.installCard = function () {
   const body = h('div', {});
   if (!PWA.web()) {
@@ -12311,7 +12432,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Voice, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
