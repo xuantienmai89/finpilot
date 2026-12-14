@@ -6681,6 +6681,7 @@ const Forms = {
         }, { undoLabel: editing ? 'Đã cập nhật giao dịch' : null });
         const msg = (editing ? 'Đã cập nhật giao dịch' : 'Đã thêm giao dịch') + (res.durable ? '' : ' (chưa lưu bền vững)');
         Toast.show(msg, { type: res.durable ? 'success' : 'warn', action: editing ? { label: 'Hoàn tác', fn: () => App.undo() } : null, detail: !editing && clean.type === 'expense' ? Advisor.lines(App.state, clean.categoryId, { forDate: clean.date }) : null });
+        if (!editing) Anomaly.warn(clean);
         if (again) {
           raw.amount = ''; raw.principal = ''; raw.interest = ''; raw.payee = ''; raw.note = ''; raw.tags = ''; raw.reconciled = false;
           this.captureRaw(form, raw); raw.amount = ''; raw.principal = ''; raw.interest = ''; raw.payee = ''; raw.note = ''; raw.tags = '';
@@ -6779,6 +6780,7 @@ const Forms = {
         const res = await App.commit('Thêm giao dịch', d => { d.transactions.push(t); });
         const c = st.categories.find(x => x.id === catId);
         Toast.show(`Đã ghi ${type === 'expense' ? 'chi' : 'thu'} ${Money.format(a.value)} · ${c ? c.name : ''}` + (res.durable ? '' : ' (chưa lưu bền vững)'), { type: res.durable ? 'success' : 'warn', action: { label: 'Hoàn tác', fn: () => App.undo() }, detail: type === 'expense' ? Advisor.lines(App.state, t.categoryId, { forDate: t.date }) : null });
+        Anomaly.warn(t);
         if (again) { amt.value = ''; payee.value = ''; note.value = ''; tags.value = ''; catId = ''; renderCats(); btnSave.disabled = btnAgain.disabled = false; amt.focus(); }
         else m.close();
       } catch (e) { err.textContent = e.message; btnSave.disabled = btnAgain.disabled = false; }
@@ -7284,6 +7286,7 @@ Pages.dashboard = function (view) {
   const due = Recurring.due(st);
   if (due.length) view.append(h('div', { class: 'banner warn' }, Icon('repeat'), h('div', { class: 'b-body' }, h('div', { class: 'b-title', text: `${due.length} giao dịch định kỳ đến hạn chờ xác nhận` }), h('div', { class: 'small', text: due.slice(0, 3).map(d => `${DateUtil.shortVN(d.date)} · ${d.rule.name}`).join(' — ') + (due.length > 3 ? '…' : '') })), h('a', { class: 'btn btn-sm', href: '#/recurring' }, 'Xem & xác nhận')));
 
+  { const ig = Anomaly.ignored(); const an = Anomaly.recent(st, today, 14).filter(r => !ig.has(r.t.id)); if (an.length) view.append(h('div', { class: 'mb-12' }, C.callout('alert', h('span', {}, `${an.length} khoản chi cần xem lại (${an.slice(0, 2).map(r => r.f[0].kind === 'dup' ? 'có thể trừ trùng' : r.f[0].kind === 'price' ? 'tăng giá ' + (r.t.payee || '') : 'cao bất thường').join(', ')}). `, h('a', { href: '#/advisor' }, 'Xem →'))))); }
   const dcs = Docs.soon(st, today, 30); if (dcs.length) view.append(h('div', { class: 'mb-12' }, C.callout(dcs.some(x => x.days <= 7) ? 'alert' : 'clock', h('span', {}, dcs.slice(0, 3).map(x => `${x.d.name} ${x.days < 0 ? `quá hạn ${-x.days} ngày` : x.days === 0 ? 'hết hạn hôm nay' : `còn ${x.days} ngày`}${x.d.amount ? ` (≈${Money.compact(x.d.amount)})` : ''}`).join(' · ') + (dcs.length > 3 ? ` · +${dcs.length - 3} mục` : '') + '. ', h('a', { href: '#/assets' }, 'Xem giấy tờ →')))));
   const ccd = CardCycle.dueSoon(st, today, 7); if (ccd.length) view.append(h('div', { class: 'mb-12' }, C.callout(ccd.some(x => x.daysLeft <= 3) ? 'alert' : 'clock', h('span', {}, ccd.map(x => `${CardCycle.label(x.d)}: còn ${Money.format(x.remaining)} — ${x.daysLeft < 0 ? `quá hạn ${-x.daysLeft} ngày` : x.daysLeft === 0 ? 'hạn hôm nay' : `hạn ${DateUtil.toVN(x.due)} (${x.daysLeft} ngày)`}`).join(' · ') + '. ', h('a', { href: '#/assets' }, 'Trả sao kê →')))));
   const dc = Pages.debtCard(st); if (dc) view.append(dc);
@@ -7536,7 +7539,7 @@ Pages.quickAddBar = function (onSaved) {
     try {
       await App.commit('Nhập nhanh', d => { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError(Validation.first(e)); d.transactions.push(t); });
       Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${P.cat ? ' · ' + P.cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } } });
-      inp.value = ''; draw(); inp.focus(); if (onSaved) onSaved();
+      Anomaly.warn(t); inp.value = ''; draw(); inp.focus(); if (onSaved) onSaved();
     } catch (e) { Toast.show(e.message, { type: 'error' }); }
   };
   inp.addEventListener('input', draw);
@@ -8939,6 +8942,7 @@ Pages.advisor = function (view) {
   view.append(C.pageHead('Trợ lý tài chính', 'Phân tích chủ động trên dữ liệu của bạn: việc cần làm tuần này, dòng tiền 30 ngày tới, khoản lặp lại, cân nhắc trước khi mua, tiến độ tự do tài chính, thuế và bảo hiểm. Mọi con số là ước tính để ra quyết định — không phải tư vấn chuyên môn.', [C.btn('Tổng kết năm', () => { App.ui.reportTab = 'year'; App.navigate('reports'); }, { icon: 'chart', cls: 'btn-sm' })]));
   if (!st.accounts.length) { view.append(C.callout('info', 'Hãy tạo tài khoản và ghi vài giao dịch để Trợ lý có dữ liệu phân tích.')); return; }
   const grid = h('div', { class: 'grid-12' }); view.append(grid);
+  const anc = Pages.anomalyCard(st); if (anc) grid.append(anc);
 
   /* ---- 1. Tổng kết tuần ---- */
   const wk = Planner.week(st, today);
@@ -11240,6 +11244,57 @@ Pages.stmtImport = function (opt = {}) {
    khi đang mở (kể cả chạy nền ở tab/app đã cài) — lúc mở, mỗi 30 phút và khi quay lại app.
    Mỗi việc chỉ nhắc 1 lần (ghi nhớ trên thiết bị, prefs.notified). Cài đặt lưu riêng từng thiết bị.
    ========================================================================== */
+/** v1.31 — Phát hiện khoản tăng giá, cao bất thường, bị trừ trùng. Hàm thuần, chỉ đọc state. */
+const Anomaly = {
+  key(t) { return StmtImport.key(t.payee || '') || ''; },
+  median(a) { const s = a.slice().sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; },
+  /** Các cảnh báo cho một giao dịch chi. */
+  check(st, t) {
+    if (!t || t.type !== 'expense' || t.splitId) return [];
+    const out = []; const k = this.key(t); const M = v => Money.compact(v);
+    const prior = st.transactions.filter(x => x.id !== t.id && x.type === 'expense' && x.date <= t.date);
+    // 1) Trừ trùng: cùng số tiền, cùng nơi (hoặc cùng tài khoản/thẻ + danh mục), cùng ngày
+    const dup = prior.find(x => x.amount === t.amount && x.date === t.date && !x.splitId && ((k && this.key(x) === k) || (!k && (x.accountId || x.debtId) === (t.accountId || t.debtId) && x.categoryId === t.categoryId)));
+    if (dup && t.amount >= 20000) out.push({ kind: 'dup', other: dup, text: `Có thể bị ghi / trừ hai lần: đã có khoản ${M(dup.amount)}${dup.payee ? ' "' + dup.payee + '"' : ''} ngày ${DateUtil.toVN(dup.date)}.` });
+    // 2) Tăng giá khoản lặp lại: cùng nơi, các lần trước gần như bằng nhau
+    const same = k.length >= 3 ? prior.filter(x => this.key(x) === k && x.categoryId === t.categoryId && x !== dup).sort((a, b) => a.date.localeCompare(b.date)) : [];
+    if (same.length >= 2) {
+      const last = same[same.length - 1], prev = same[same.length - 2]; const stable = Math.abs(last.amount - prev.amount) <= Math.max(1000, last.amount * 0.02);
+      const gap = DateUtil.diffDays(prev.date, last.date); const periodic = gap >= 25 && gap <= 380;
+      if (stable && periodic && t.amount > last.amount * 1.03 && t.amount - last.amount >= 5000 && t.amount < last.amount * 3) out.push({ kind: 'price', text: `Tăng giá: ${t.payee || 'khoản định kỳ'} từ ${M(last.amount)} lên ${M(t.amount)} (+${Util.fmtPct((t.amount / last.amount - 1) * 100, 0)}).` });
+    }
+    // 3) Cao bất thường so với chính nơi đó hoặc danh mục
+    if (!out.some(o => o.kind === 'price')) {
+      if (same.length >= 3) { const md = this.median(same.slice(-12).map(x => x.amount)); if (md > 0 && t.amount >= md * 1.5 && t.amount - md >= 50000) out.push({ kind: 'high', text: `Cao bất thường: ${t.payee} thường khoảng ${M(md)}, lần này ${M(t.amount)} (gấp ${(t.amount / md).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần).` }); }
+      else if (t.categoryId) {
+        const from = DateUtil.addDays(t.date, -180); const cat = prior.filter(x => x.categoryId === t.categoryId && x.date >= from).map(x => x.amount);
+        if (cat.length >= 8) { const md = this.median(cat); const sorted = cat.slice().sort((a, b) => a - b); const p95 = sorted[Math.floor(sorted.length * 0.95)];
+          if (t.amount >= Math.max(md * 3, p95 * 1.2) && t.amount >= 200000) { const c = st.categories.find(x => x.id === t.categoryId); out.push({ kind: 'high', text: `Khoản ${M(t.amount)} cao hơn hẳn thường lệ của "${c ? c.name : 'danh mục'}" (thường ~${M(md)}). Kiểm tra lại số tiền?` }); } }
+      }
+    }
+    return out;
+  },
+  /** Quét các khoản chi gần đây (mặc định 60 ngày). */
+  recent(st, today = DateUtil.today(), days = 60) {
+    return memo(st, `anom:${today}:${days}`, () => { const from = DateUtil.addDays(today, -days); const res = [];
+      for (const t of st.transactions) if (t.type === 'expense' && t.date >= from && t.date <= today) { const f = this.check(st, t); if (f.length) res.push({ t, f }); }
+      // cặp trùng chỉ báo một lần (khoản ghi sau)
+      return res.filter(r => !r.f.every(x => x.kind === 'dup' && (x.other.date > r.t.date || (x.other.date === r.t.date && x.other.id > r.t.id)))).sort((a, b) => b.t.date.localeCompare(a.t.date)); });
+  },
+  ignored() { return new Set(App.prefs.anomIgnore || []); },
+  warn(t) { const f = this.check(App.state, t); if (!f.length) return; setTimeout(() => Toast.show('⚠️ ' + f.map(x => x.text).join(' '), { type: 'warn', timeout: 9000, action: f.some(x => x.kind === 'dup') ? { label: 'Xem lại', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } } : null }), 400); }
+};
+Pages.anomalyCard = function (st) {
+  const ig = Anomaly.ignored(); const L = Anomaly.recent(st).filter(r => !ig.has(r.t.id));
+  if (!L.length) return null;
+  const icon = { dup: '🔁', price: '📈', high: '❗' };
+  const rows = L.slice(0, 12).map(r => h('div', { class: 'lend-row' },
+    h('div', { class: 'txn-ico', text: icon[r.f[0].kind] }),
+    h('div', { class: 'lend-main' }, h('b', {}, `${r.t.payee || 'Khoản chi'} · ${Money.format(r.t.amount)}`), h('div', { class: 'tiny muted' }, DateUtil.toVN(r.t.date) + ' — ' + r.f.map(x => x.text).join(' '))),
+    h('div', {}),
+    h('div', { class: 'cc-act' }, C.iconBtn('edit', 'Xem / sửa giao dịch', () => Forms.openTxn({ txn: r.t })), C.iconBtn('check', 'Bình thường, bỏ qua', () => { App.setPref('anomIgnore', [...ig, r.t.id].slice(-300)); App.render(); }))));
+  return C.card('Khoản cần xem lại', h('div', { class: 'lend-list' }, rows), { cls: 'span-12', sub: `${L.length} khoản chi 60 ngày qua: có thể bị trừ trùng, tăng giá so với các lần trước, hoặc cao bất thường.` });
+};
 /** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
 const Docs = {
   REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
@@ -11760,10 +11815,10 @@ Pages.cardCycleCard = function (st) {
   return C.card('Kỳ sao kê thẻ tín dụng', h('div', { class: 'cc-list' }, rows), { sub: 'Trả đủ "dư nợ sao kê" trước ngày hạn thì không mất lãi; khoản chi sau ngày chốt sang kỳ sau. Số dư tính từ giao dịch đã ghi — đối chiếu lại với sao kê ngân hàng.' });
 };
 const Notify = {
-  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', lend: 'Có người nợ anh quá 14 ngày chưa trả', docs: 'Giấy tờ / bảo hiểm / đăng kiểm sắp hết hạn (trước 30 và 7 ngày)', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
+  TYPES: { bills: 'Hóa đơn / khoản định kỳ sắp đến hạn (trước 2 ngày), hạn trả thẻ tín dụng (trước 3 ngày)', funds: 'Quỹ chi theo năm sắp đến hạn (trước 7 ngày)', budget: 'Ngân sách chạm 80% / vượt hạn mức', anom: 'Khoản chi bất thường: trừ trùng, tăng giá, cao hơn hẳn mọi khi', lend: 'Có người nợ anh quá 14 ngày chưa trả', docs: 'Giấy tờ / bảo hiểm / đăng kiểm sắp hết hạn (trước 30 và 7 ngày)', log: 'Buổi tối chưa ghi khoản chi nào trong ngày' },
   supported() { return typeof window !== 'undefined' && 'Notification' in window; },
   perm() { return this.supported() ? Notification.permission : 'unsupported'; },
-  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, lend: true, docs: true, log: true, hour: 20 }, App.prefs.notify || {}); },
+  cfg() { return Object.assign({ on: false, bills: true, funds: true, budget: true, anom: true, lend: true, docs: true, log: true, hour: 20 }, App.prefs.notify || {}); },
   active() { return this.cfg().on && this.perm() === 'granted'; },
   /** Danh sách việc cần nhắc tại thời điểm `now` — hàm thuần, chỉ đọc state. */
   items(st, today = DateUtil.today(), hour = new Date().getHours(), c = this.cfg()) {
@@ -11789,6 +11844,7 @@ const Notify = {
         out.push({ key: `bud:${mk}:${id}:${lvl}`, title: lvl === 'over' ? `Vượt ngân sách: ${name}` : `Sắp chạm hạn mức: ${name}`, body: `Đã chi ${M(r.spent)} / ${M(r.limit)} (${Number.isFinite(r.pct) ? Math.round(r.pct) : '>100'}%) trong ${DateUtil.monthLabel(mk).toLowerCase()}.`, route: 'budgets' });
       }
     }
+    if (c.anom) { const ig = new Set(App.prefs.anomIgnore || []); for (const r of Anomaly.recent(st, today, 3)) if (!ig.has(r.t.id)) out.push({ key: `anom:${r.t.id}`, title: r.f[0].kind === 'dup' ? 'Có thể bị trừ tiền hai lần' : r.f[0].kind === 'price' ? 'Phát hiện tăng giá' : 'Khoản chi cao bất thường', body: r.f.map(x => x.text).join(' '), route: 'advisor' }); }
     if (c.docs) for (const x of Docs.soon(st, today, 30)) { const lv = x.days < 0 ? 'late' : x.days <= 7 ? '7' : '30'; out.push({ key: `doc:${x.d.id}:${x.d.due}:${lv}`, title: x.days < 0 ? `${x.d.name} đã quá hạn` : `${x.d.name} hết hạn ${x.days === 0 ? 'hôm nay' : `sau ${x.days} ngày`}`, body: `Ngày ${DateUtil.toVN(x.d.due)}${x.d.amount ? ` · chuẩn bị ≈ ${M(x.d.amount)}` : ''}.`, route: 'assets' }); }
     if (c.lend) for (const p of Lend.people(st, today)) if (p.owed > 0 && p.days >= 14) out.push({ key: `lend:${p.a.id}:${p.since}:${Math.floor(p.days / 14)}`, title: `${p.a.name} còn nợ ${M(p.owed)}`, body: `Đã ${p.days} ngày (từ ${DateUtil.toVN(p.since)}). Mở FinPilot để chép tin nhắn nhắc khéo.`, route: 'accounts' });
     if (c.log && hour >= c.hour && st.accounts.length && !st.transactions.some(t => t.date === today && (t.type === 'expense' || t.type === 'income'))) out.push({ key: `log:${today}`, title: 'Hôm nay chưa ghi khoản chi nào', body: 'Ghi nhanh trong 10 giây để số liệu cuối tháng chính xác.', route: 'transactions', quick: true });
@@ -13418,7 +13474,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
