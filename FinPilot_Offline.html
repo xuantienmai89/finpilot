@@ -162,6 +162,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .mr-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mr-kpi{border:1px solid var(--border);border-radius:10px;padding:8px 10px}.mr-kpi b{font-size:17px;font-variant-numeric:tabular-nums}
 .mr-bars{display:flex;flex-direction:column;gap:6px}.mr-bar{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr auto;gap:8px;align-items:center;font-size:14px}.mr-track{height:10px;background:var(--border);border-radius:6px;overflow:hidden}.mr-track>div{height:100%;background:var(--primary);border-radius:6px}.mr-bar b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mr-lines{margin:12px 0 8px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.rc-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--border);font-size:14px}.rc-item .rc-t{flex:1}.rc-item.fit{background:color-mix(in srgb,var(--primary) 8%,transparent);border-radius:8px;padding:6px 8px}.rc-fit{color:var(--primary);font-size:12px}.rc-due{color:var(--warn,#b45309)}
 .nlq-form{display:flex;gap:8px}.nlq-form .nlq-in{flex:1;min-width:0}
 .nlq-res:empty{display:none}.nlq-card{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface))}
 .nlq-head{font-size:13px;color:var(--text-muted,var(--muted))}.nlq-val{font-size:22px;font-weight:700;margin:2px 0 4px;font-variant-numeric:tabular-nums}
@@ -2066,6 +2067,7 @@ const Model = {
       out.rule = pc(q.needs) && pc(q.wants) && pc(q.save) && q.needs + q.wants + q.save === 100 ? { on: q.on === true, needs: q.needs, wants: q.wants, save: q.save, map } : { ...out.rule, on: q.on === true, map }; }
     if (Array.isArray(r.docs)) { const ids = new Set(); out.docs = r.docs.filter(x => Util.isObj(x) && DateUtil.isISO(x.due) && DOC_KINDS[x.kind]).map(x => ({ id: this.s(x.id, 80), name: this.s(x.name, 80), kind: x.kind, due: x.due, repeat: [0, 1, 3, 6, 12, 24, 36, 60, 120].includes(x.repeat) ? x.repeat : 0, amount: Number.isSafeInteger(x.amount) && x.amount > 0 && x.amount <= MAX_AMOUNT ? x.amount : null, note: this.s(x.note, 200) })).filter(x => x.id && x.name && !ids.has(x.id) && ids.add(x.id)).slice(0, 200); }
     if (Util.isObj(r.vietqr) && /^\d{6}$/.test(r.vietqr.bin) && /^[0-9A-Za-z]{4,19}$/.test(r.vietqr.acct)) out.vietqr = { bin: r.vietqr.bin, acct: r.vietqr.acct, name: this.s(r.vietqr.name, 50) };
+    if (Util.isObj(r.recon)) { out.recon = {}; for (const [k, v] of Object.entries(r.recon).slice(0, 300)) if (Util.isObj(v) && DateUtil.isISO(v.date) && Number.isSafeInteger(v.balance)) out.recon[this.s(k, 80)] = { date: v.date, balance: v.balance }; }
     if (Array.isArray(r.catRules)) { const ids = new Set(); out.catRules = r.catRules.filter(x => Util.isObj(x) && typeof x.match === 'string' && x.match.trim() && typeof x.categoryId === 'string').map(x => ({ id: this.s(x.id, 80) || Util.uid('rule'), match: this.s(x.match, 60).trim(), type: x.type === 'income' ? 'income' : 'expense', categoryId: this.s(x.categoryId, 80), rename: this.s(x.rename || '', 60) })).filter(x => !ids.has(x.id) && ids.add(x.id)).slice(0, 500); }
     out.updatedAt = this.ts(r.updatedAt);
     return out;
@@ -4566,7 +4568,7 @@ const Brief = {
 const Setup = {
   ITEMS: [
     { key: 'accounts', title: 'Tạo tài khoản và nhập số dư', route: 'accounts', done: 'Có ít nhất 1 tài khoản (tiền mặt, ngân hàng, ví…).', stuck: 'Số dư đầu = số tiền đang có HÔM NAY, ngày bắt đầu = hôm nay. Không cần nhập lại lịch sử cũ. Tài khoản chứng khoán chỉ nhập phần tiền mặt.' },
-    { key: 'recent', title: 'Ghi giao dịch thường xuyên', route: 'transactions', done: 'Có giao dịch trong 30 ngày qua.', stuck: 'Bấm "+ Giao dịch" ở góc trên. Mới bắt đầu thì chỉ cần ghi các khoản chi lớn; số dư lệch thì dùng "Điều chỉnh" để khớp lại.' },
+    { key: 'recent', title: 'Ghi giao dịch thường xuyên', route: 'transactions', done: 'Có giao dịch trong 30 ngày qua.', stuck: 'Bấm "+ Giao dịch" ở góc trên. Mới bắt đầu thì chỉ cần ghi các khoản chi lớn; số dư lệch thì dùng "Đối chiếu" để khớp lại.' },
     { key: 'budget', title: 'Đặt ngân sách tháng này', route: 'budgets', done: 'Tháng này có ngân sách tổng hoặc ngân sách theo danh mục.', stuck: 'Cách nhanh nhất: một "Ngân sách tổng" (có thể trừ Nhà ở). Muốn tháng nào cũng có, đặt Ngân sách mặc định trong Cài đặt rồi bấm "Áp dụng mặc định".' },
     { key: 'reserve', title: 'Lập quỹ dự phòng', route: 'goals', done: 'Có mục tiêu loại "Quỹ dự phòng".', stuck: 'Tạo Mục tiêu → loại Quỹ dự phòng. Nên chọn "Theo số dư một tài khoản" nếu bạn để quỹ ở một tài khoản riêng — app tự xếp tài khoản đó vào lớp Dự phòng.' },
     { key: 'alloc', title: 'Đặt quy tắc phân bổ thu nhập', route: 'discipline', done: 'Có quy tắc chia thu nhập (lương) vào các tài khoản/mục tiêu.', stuck: 'Trang Kỷ luật tài chính → bật quy tắc lương. Tăng tỷ lệ áp dụng ngay; giảm tỷ lệ phải chờ 72 giờ — đó là cố ý, để chặn quyết định cảm tính.' },
@@ -6892,7 +6894,7 @@ const Forms = {
       F.field('Mô tả', F.textarea('description', acc ? acc.description : '', { maxlength: 300 }), { full: true, name: 'description' })
     );
     const inc = Forms.incomeFields(acc, { kind: 'account' }); grid.append(inc.el);
-    if (editing) grid.append(h('div', { class: 'field full' }, C.callout('info', 'Số dư hiện tại luôn được tính từ số dư ban đầu và lịch sử giao dịch. Muốn khớp số dư thực tế, hãy dùng "Điều chỉnh số dư" thay vì sửa số dư ban đầu.')));
+    if (editing) grid.append(h('div', { class: 'field full' }, C.callout('info', 'Số dư hiện tại luôn được tính từ số dư ban đầu và lịch sử giao dịch. Muốn khớp số dư thực tế, hãy dùng nút "Đối chiếu" thay vì sửa số dư ban đầu.')));
     form.append(grid, fe);
     let m;
     form.addEventListener('submit', async e => {
@@ -6922,34 +6924,78 @@ const Forms = {
     });
     m = Modal.open({ title: editing ? 'Sửa tài khoản' : 'Thêm tài khoản', body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'acc-form' }, editing ? 'Lưu thay đổi' : 'Tạo tài khoản')] });
   },
+  /** v1.32 — Đối chiếu số dư với ngân hàng: nhập số dư thật → chỉ ra chênh lệch, gợi ý khoản quên ghi / ghi trùng / sai chiều, đánh dấu đã đối soát hoặc ghi điều chỉnh. */
   openAdjust(acc) {
+    const st0 = App.state; const inv = acc.type === 'investment';
     const form = h('form', { novalidate: true, id: 'adj-form' }); const fe = F.formError(); const grid = h('div', { class: 'form-grid' });
-    const info = h('div', { class: 'field full' });
+    const info = h('div', { class: 'field full' }); const sugg = h('div', { class: 'field full rc-sugg' });
+    const last = (st0.settings.recon || {})[acc.id];
     const dateWrap = F.date('date', DateUtil.today());
-    grid.append(F.field(acc.type === 'investment' ? 'Tiền mặt thực tế trong tài khoản' : 'Số dư thực tế', F.money('actual', null, { placeholder: acc.type === 'investment' ? 'Số dư tiền / sức mua trên app CTCK' : 'Theo sao kê / đếm thực tế', autofocus: true }), { required: true, name: 'actual', hint: acc.type === 'investment' ? 'Chỉ nhập phần TIỀN MẶT. Giá trị cổ phiếu đã được tính ở Danh mục chứng khoán — nhập cả vào đây sẽ bị tính hai lần.' : null }), F.field('Tính đến ngày', dateWrap, { required: true, name: 'date' }), F.field('Lý do', F.input('note', 'Đối chiếu số dư', { maxlength: 120 }), { name: 'note', full: true }), info);
+    const markWrap = F.check('markRec', true, 'Đánh dấu các giao dịch của tài khoản đến ngày này là "đã đối soát"');
+    grid.append(F.field(inv ? 'Tiền mặt thực tế trong tài khoản' : 'Số dư thực tế (trên app ngân hàng / đếm thực tế)', F.money('actual', null, { placeholder: inv ? 'Số dư tiền / sức mua trên app CTCK' : 'VD: 12.345.678', autofocus: true }), { required: true, name: 'actual', hint: inv ? 'Chỉ nhập phần TIỀN MẶT. Giá trị cổ phiếu đã được tính ở Danh mục chứng khoán — nhập cả vào đây sẽ bị tính hai lần.' : (last ? `Lần đối chiếu trước: ${DateUtil.toVN(last.date)} (${Money.format(last.balance)}).` : null) }),
+      F.field('Tính đến ngày', dateWrap, { required: true, name: 'date' }), F.field('Lý do (nếu ghi điều chỉnh)', F.input('note', 'Đối chiếu số dư', { maxlength: 120 }), { name: 'note', full: true }), info, sugg, h('div', { class: 'field full' }, markWrap));
+    let m; let diff = null; let lastSig = '';
+    const adjBtn = h('button', { class: 'btn btn-primary', type: 'submit', form: 'adj-form' }, 'Ghi điều chỉnh');
+    const okBtn = h('button', { class: 'btn btn-primary', type: 'button', style: { display: 'none' }, onclick: () => { if (diff === 0) finish(null); } }, 'Xác nhận khớp');
+    /** Các gợi ý giải thích chênh lệch. */
+    const explain = (st, d, dt) => {
+      const out = []; const from = DateUtil.addDays(dt, -60); const A = Math.abs(d);
+      // 1) khoản định kỳ đến hạn chưa ghi
+      for (const it of Recurring.due(st, dt)) { const t = it.rule.template; if (t.accountId !== acc.id && t.toAccountId !== acc.id) continue;
+        const eff = t.type === 'income' || t.type === 'borrow' ? 1 : t.type === 'transfer' ? (t.toAccountId === acc.id ? 1 : -1) : (t.debtId && t.type === 'expense') ? 0 : -1; if (!eff) continue;
+        out.push({ ic: '🔁', text: `Chưa ghi "${it.rule.name}" ngày ${DateUtil.toVN(it.date)} (${eff > 0 ? '+' : '−'}${Money.format(Recurring.amount(t))})`, delta: eff * Recurring.amount(t), fit: eff * Recurring.amount(t) === d, act: ['Ghi ngay', async () => { try { const tx = Recurring.buildTxn(it.rule, it.date); await App.commit('Ghi khoản định kỳ', dr => { if (!dr.transactions.some(x => x.id === tx.id)) dr.transactions.push(tx); }, { undoLabel: 'Đã ghi ' + it.rule.name }); Toast.show('Đã ghi ' + it.rule.name, { type: 'success' }); upd(); } catch (er) { Toast.show(er.message, { type: 'error' }); } }] }); }
+      const mine = st.transactions.filter(t => t.date >= from && t.date <= dt && (t.accountId === acc.id || t.toAccountId === acc.id));
+      const effOf = t => t.type === 'income' || t.type === 'borrow' || (t.type === 'refund' && !t.debtId) ? t.amount : t.type === 'transfer' ? (t.toAccountId === acc.id ? t.amount : -t.amount) : (t.type === 'adjustment' || t.type === 'investment') ? (t.direction === 'in' ? t.amount : -t.amount) : (t.type === 'expense' && t.debtId) ? 0 : -t.amount;
+      // 2) ghi trùng: hai giao dịch giống hệt cùng ngày
+      const seen = new Map(); for (const t of mine) { const k = [t.type, t.date, t.amount, Util.norm(t.payee || '')].join('|'); if (seen.has(k) && !t.splitId) out.push({ ic: '🔁', text: `Có thể ghi trùng: ${t.payee || TXN_TYPES[t.type].label} ${Money.format(t.amount)} ngày ${DateUtil.toVN(t.date)} xuất hiện 2 lần`, delta: -effOf(t), fit: -effOf(t) === d, act: ['Xem', () => { m.close(); Forms.openTxn({ txn: t }); }] }); else seen.set(k, t); }
+      // 3) một khoản có số tiền đúng bằng chênh lệch (quên ghi / ghi sai) hoặc gấp đôi (ghi sai chiều)
+      for (const t of mine) { const e = effOf(t); if (!e) continue;
+        if (Math.abs(e) * 2 === A && Math.sign(e) === -Math.sign(d)) out.push({ ic: '↔️', text: `Có thể ghi sai chiều: ${t.payee || TXN_TYPES[t.type].label} ${Money.format(t.amount)} ngày ${DateUtil.toVN(t.date)} (đổi chiều sẽ khớp)`, fit: true, act: ['Sửa', () => { m.close(); Forms.openTxn({ txn: t }); }] });
+        else if (Math.abs(e) === A && !t.reconciled) out.push({ ic: '🔎', text: `${t.payee || TXN_TYPES[t.type].label} ${Money.format(t.amount)} ngày ${DateUtil.toVN(t.date)} đúng bằng phần chênh — kiểm tra số tiền / có thật đã ${e > 0 ? 'nhận' : 'chi'}?`, fit: false, act: ['Xem', () => { m.close(); Forms.openTxn({ txn: t }); }] }); }
+      // 4) số giao dịch chưa đối soát kể từ lần trước
+      const since = last ? last.date : acc.startDate; const unrec = st.transactions.filter(t => (t.accountId === acc.id || t.toAccountId === acc.id) && t.date > since && t.date <= dt && !t.reconciled).length;
+      if (unrec) out.push({ ic: '📋', text: `${unrec} giao dịch từ ${DateUtil.toVN(since)} chưa đối soát — so từng dòng với sao kê ngân hàng`, fit: false, act: ['Mở sổ', () => { m.close(); Object.assign(App.ui.txnFilter, { q: '', from: DateUtil.addDays(since, 1), to: dt, type: '', group: '', categoryId: '', accountId: acc.id, sort: 'date_asc', page: 1 }); App.navigate('transactions'); }] });
+      if (d < 0 && !inv) out.push({ ic: '💡', text: `Thiếu ${Money.format(A)} so với sổ: thường do quên ghi khoản chi nhỏ (phí, ăn vặt), phí ngân hàng hoặc chuyển khoản.`, fit: false });
+      if (d > 0 && !inv) out.push({ ic: '💡', text: `Dư ${Money.format(A)} so với sổ: thường do quên ghi khoản nhận (hoàn tiền, lãi, người khác chuyển trả).`, fit: false });
+      if (!out.some(x => x.fit)) { const D = out.filter(x => x.delta); outer: for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) if (D[i].delta + D[j].delta === d) { D[i].fit = D[j].fit = 'pair'; break outer; } }
+      return out.sort((a, b) => !!b.fit - !!a.fit).slice(0, 8);
+    };
     const upd = () => {
-      const d = F.dateVal(form, 'date') || DateUtil.today(); const bal = Ledger.accountBalances(App.state, d).get(acc.id) || 0;
+      const st = App.state; const d0 = F.dateVal(form, 'date') || DateUtil.today(); const bal = Ledger.accountBalances(st, d0).get(acc.id) || 0;
       const a = Money.parse(F.val(form, 'actual'), { allowZero: true, allowEmpty: true });
-      const diff = a.ok && a.value !== null ? a.value - bal : null;
-      info.replaceChildren(C.callout('info', h('div', {}, `Số dư theo sổ đến ${DateUtil.toVN(d)}: `, h('b', { class: 'money' }, Money.format(bal)), diff !== null ? h('div', {}, 'Chênh lệch sẽ ghi nhận: ', h('b', { class: 'money ' + (diff > 0 ? 'pos' : diff < 0 ? 'neg' : '') }, Money.format(diff, { sign: true }))) : null)));
+      diff = a.ok && a.value !== null ? a.value - bal : null;
+      const sig = [d0, diff, bal, st.meta.revision, st.transactions.length].join('|'); if (sig === lastSig) return; lastSig = sig;
+      info.replaceChildren(C.callout(diff === 0 ? 'check' : 'info', h('div', {}, `Số dư theo sổ đến ${DateUtil.toVN(d0)}: `, h('b', { class: 'money' }, Money.format(bal)),
+        diff === null ? null : diff === 0 ? h('div', {}, h('b', {}, 'Khớp hoàn toàn. '), 'Bấm "Xác nhận khớp" để lưu mốc đối chiếu.') : h('div', {}, 'Chênh lệch: ', h('b', { class: 'money ' + (diff > 0 ? 'pos' : 'neg') }, Money.format(diff, { sign: true })), diff > 0 ? ' (ngân hàng nhiều hơn sổ)' : ' (ngân hàng ít hơn sổ)')), diff === 0 ? 'good' : ''));
+      sugg.replaceChildren(...(diff ? [h('div', { class: 'tiny muted', style: { margin: '4px 0' } }, 'Có thể do:'), ...explain(st, diff, d0).map(s => h('div', { class: 'rc-item' + (s.fit ? ' fit' : '') }, h('span', {}, s.ic), h('span', { class: 'rc-t' }, s.text, s.fit ? h('b', { class: 'rc-fit' }, s.fit === 'pair' ? ' ← hai mục này cộng lại khớp phần chênh' : ' ← khớp đúng phần chênh') : null), s.act ? h('button', { type: 'button', class: 'btn btn-sm btn-ghost', onclick: s.act[1] }, s.act[0]) : null)), h('div', { class: 'tiny muted', style: { marginTop: '6px' } }, 'Không tìm ra? Bấm "Ghi điều chỉnh" để ghi phần chênh thành một giao dịch điều chỉnh.')] : []));
+      adjBtn.style.display = diff === 0 ? 'none' : ''; okBtn.style.display = diff === 0 ? '' : 'none';
+    };
+    const finish = async (adj) => {
+      const d0 = F.dateVal(form, 'date'); const a = F.moneyVal(form, 'actual', { allowZero: true }); const mark = markWrap.querySelector('input').checked; let n = 0;
+      try {
+        await App.commit(adj ? 'Điều chỉnh số dư' : 'Đối chiếu số dư', dr => {
+          if (adj) dr.transactions.push(adj);
+          if (mark) for (const t of dr.transactions) if ((t.accountId === acc.id || t.toAccountId === acc.id) && t.date <= d0 && !t.reconciled) { t.reconciled = true; n++; }
+          dr.settings.recon = Object.assign({}, dr.settings.recon || {}, { [acc.id]: { date: d0, balance: a.value } });
+        }, { undoLabel: adj ? 'Đã điều chỉnh số dư' : 'Đã đối chiếu số dư' });
+        Toast.show((adj ? `Đã ghi điều chỉnh ${Money.format(diff, { sign: true })}` : 'Số dư khớp — đã lưu mốc đối chiếu') + (n ? ` · ${n} giao dịch đánh dấu đã đối soát` : ''), { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); m.close();
+      } catch (er) { fe.textContent = er.message; }
     };
     form.append(grid, fe);
     form.addEventListener('input', upd); form.addEventListener('change', upd); setTimeout(upd);
-    let m;
     form.addEventListener('submit', async e => {
       e.preventDefault(); F.clearErrors(form);
       const errs = {}; const a = F.moneyVal(form, 'actual', { allowZero: true }); if (!a.ok) errs.actual = a.error;
       const d = F.dateVal(form, 'date'); if (!d) errs.date = 'Ngày không hợp lệ.'; else if (d < acc.startDate) errs.date = 'Ngày phải từ ngày bắt đầu theo dõi tài khoản.';
       if (Object.keys(errs).length) return F.showErrors(form, errs);
-      const bal = Ledger.accountBalances(App.state, d).get(acc.id) || 0; const diff = a.value - bal;
-      if (diff === 0) { Toast.show('Số dư đã khớp — không cần điều chỉnh.', { type: 'success' }); m.close(); return; }
+      const bal = Ledger.accountBalances(App.state, d).get(acc.id) || 0; diff = a.value - bal;
+      if (diff === 0) return finish(null);
       const now = Util.nowISO();
-      const t = Model.transaction({ id: Util.uid('txn'), type: 'adjustment', date: d, amount: Math.abs(diff), accountId: acc.id, direction: diff > 0 ? 'in' : 'out', payee: F.val(form, 'note') || 'Điều chỉnh số dư', createdAt: now, updatedAt: now });
+      const t = Model.transaction({ id: Util.uid('txn'), type: 'adjustment', date: d, amount: Math.abs(diff), accountId: acc.id, direction: diff > 0 ? 'in' : 'out', payee: F.val(form, 'note') || 'Điều chỉnh số dư', reconciled: true, createdAt: now, updatedAt: now });
       const ve = Validation.transaction(t, App.state); if (Object.keys(ve).length) { fe.textContent = Validation.first(ve); return; }
-      try { await App.commit('Điều chỉnh số dư', dr => { dr.transactions.push(t); }, { undoLabel: 'Đã điều chỉnh số dư' }); Toast.show(`Đã ghi nhận điều chỉnh ${Money.format(diff, { sign: true })}`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); m.close(); }
-      catch (er) { fe.textContent = er.message; }
+      finish(t);
     });
-    m = Modal.open({ title: `Điều chỉnh số dư — ${acc.name}`, body: form, size: 'sm', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'adj-form' }, 'Ghi nhận')] });
+    m = Modal.open({ title: `Đối chiếu số dư — ${acc.name}`, body: form, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), okBtn, adjBtn] });
   },
 
   /* ---------------- Danh mục ---------------- */
@@ -7675,7 +7721,7 @@ Pages.exportCsvDialog = function (txns) {
 /* ======================= 3. TÀI KHOẢN ======================= */
 Pages.accounts = function (view) {
   const st = App.state; const cur = Ledger.current(st);
-  view.append(C.pageHead('Tài khoản & số dư', 'Số dư hiện tại = số dư ban đầu + biến động trong sổ giao dịch (tính đến hôm nay). Muốn khớp số dư thực tế, dùng "Điều chỉnh số dư".', [C.btn('Thêm tài khoản', () => Forms.openAccount(), { icon: 'plus', cls: 'btn-primary' })]));
+  view.append(C.pageHead('Tài khoản & số dư', 'Số dư hiện tại = số dư ban đầu + biến động trong sổ giao dịch (tính đến hôm nay). Muốn khớp số dư thực tế, dùng nút "Đối chiếu".', [C.btn('Thêm tài khoản', () => Forms.openAccount(), { icon: 'plus', cls: 'btn-primary' })]));
   if (!st.accounts.length) { view.append(C.card(null, C.empty('wallet', 'Chưa có tài khoản', 'Tạo tài khoản tiền mặt, ngân hàng, ví điện tử, tiết kiệm hoặc đầu tư.', [C.btn('Tạo tài khoản', () => Forms.openAccount(), { cls: 'btn-primary', icon: 'plus' })]))); return; }
   view.append(h('div', { class: 'kpi-grid mb-12' },
     C.kpi({ label: cur.portfolio ? 'Tổng giá trị tài khoản' : 'Tổng số dư', value: C.money(cur.cash + (cur.portfolio || 0)), icon: 'wallet', featured: true, sub: cur.portfolio ? `Tiền ${Money.compact(cur.cash)} + cổ phiếu ${Money.compact(cur.portfolio)} · ${st.accounts.length} tài khoản` : `${st.accounts.length} tài khoản` }),
@@ -7700,11 +7746,12 @@ Pages.accounts = function (view) {
       h('div', { class: 'small muted' }, `${inv ? 'Tiền mặt đầu kỳ' : 'Số dư đầu'} ${Money.format(a.openingBalance)} từ ${DateUtil.toVN(a.startDate)} · ${n} giao dịch`),
       a.type === 'savings' && (a.maturityDate || a.incomeRate) ? h('div', { class: 'small' }, [a.bank, a.incomeRate ? Util.fmtPct(a.incomeRate, 2) + '/năm' : '', a.maturityDate ? 'đáo hạn ' + DateUtil.toVN(a.maturityDate) : ''].filter(Boolean).join(' · '), ' ', h('a', { href: '#/savings' }, 'Sổ tiết kiệm →')) : null,
       a.description ? h('div', { class: 'small', text: a.description }) : null,
+      a.active && a.type !== 'lend' ? (() => { const rc = (st.settings.recon || {})[a.id]; const age = rc ? DateUtil.diffDays(rc.date, DateUtil.today()) : null; return h('div', { class: 'small ' + (rc && age <= 31 ? 'muted' : 'rc-due') }, rc ? `Đối chiếu lần cuối ${DateUtil.toVN(rc.date)}${age > 31 ? ` (${age} ngày trước — nên đối chiếu lại)` : ''}` : (n ? 'Chưa đối chiếu với ngân hàng lần nào' : '')); })() : null,
       h('div', { class: 'ac-actions' },
         C.btn('Giao dịch', () => { Object.assign(App.ui.txnFilter, { q: '', from: '', to: '', type: '', categoryId: '', accountId: a.id, page: 1 }); App.navigate('transactions'); }, { cls: 'btn-sm btn-ghost', icon: 'list' }),
         inv && a.active ? C.btn('Mua / bán', () => Pages.tradeForm({ accountId: a.id }), { cls: 'btn-sm btn-primary', icon: 'swap' }) : null,
         inv && a.active ? C.btn('Nộp / rút tiền', () => Forms.openTxn({ preset: { type: 'transfer', toAccountId: a.id, accountId: (st.accounts.find(x => x.active && x.id !== a.id && x.type !== 'investment') || {}).id } }), { cls: 'btn-sm btn-ghost', icon: 'coins' }) : null,
-        C.btn(inv ? 'Điều chỉnh tiền mặt' : 'Điều chỉnh', () => Forms.openAdjust(a), { cls: 'btn-sm btn-ghost', icon: 'swap', disabled: !a.active }),
+        C.btn(inv ? 'Đối chiếu tiền mặt' : 'Đối chiếu', () => Forms.openAdjust(a), { cls: 'btn-sm btn-ghost', icon: 'check', disabled: !a.active, title: 'So số dư với ngân hàng, tìm khoản quên ghi / ghi trùng' }),
         C.iconBtn('edit', 'Sửa', () => Forms.openAccount(a)),
         C.iconBtn(a.active ? 'eyeOff' : 'eye', a.active ? 'Ngừng hoạt động' : 'Kích hoạt lại', () => Pages.toggleAccount(a)),
         C.iconBtn('trash', 'Xóa', () => Pages.deleteAccount(a), 'danger')));
@@ -7908,7 +7955,7 @@ Forms.openSavings = function (acc = null) {
     F.field('Tên sổ', F.input('name', acc ? acc.name : '', { maxlength: 80, placeholder: 'VD: VCB 12 tháng — quỹ dự phòng', autofocus: !editing }), { required: true, name: 'name' }),
     F.field('Ngân hàng', F.input('bank', acc ? acc.bank : '', { maxlength: 60, list: 'sav-banks', placeholder: 'VD: Vietcombank' }), { name: 'bank', hint: 'Dùng để gom theo ngân hàng và cảnh báo vượt hạn mức bảo hiểm tiền gửi.' }),
     h('datalist', { id: 'sav-banks' }, banks.map(b => h('option', { value: b }))),
-    editing ? h('div', { class: 'field full' }, C.callout('info', `Tiền gửi hiện tại theo sổ giao dịch: ${Money.format(curBal)}. Muốn sửa số gốc, dùng "Điều chỉnh số dư" ở trang Tài khoản (giữ đúng lịch sử).`))
+    editing ? h('div', { class: 'field full' }, C.callout('info', `Tiền gửi hiện tại theo sổ giao dịch: ${Money.format(curBal)}. Muốn sửa số gốc, dùng nút "Đối chiếu" ở trang Tài khoản (giữ đúng lịch sử).`))
       : F.field('Số tiền gửi', F.money('amount', null, { placeholder: 'VD: 100tr' }), { required: true, name: 'amount' }),
     editing ? null : F.field('Nguồn tiền', F.select('source', srcOpts, ''), { name: 'source', full: true, hint: 'Chọn "Chuyển từ…" khi vừa gửi tiền mới: app ghi một giao dịch chuyển tiền (không phải chi tiêu, tài sản ròng không đổi).' }),
     F.field(editing ? 'Ngày gửi kỳ hiện tại' : 'Ngày gửi', F.date('start', start0), { required: true, name: 'start', hint: editing ? 'Sổ tái tục: ngày bắt đầu kỳ đang chạy.' : 'Ngày mở sổ (hoặc ngày tái tục gần nhất).' }),
