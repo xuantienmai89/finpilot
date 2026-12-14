@@ -163,6 +163,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .mr-bars{display:flex;flex-direction:column;gap:6px}.mr-bar{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr auto;gap:8px;align-items:center;font-size:14px}.mr-track{height:10px;background:var(--border);border-radius:6px;overflow:hidden}.mr-track>div{height:100%;background:var(--primary);border-radius:6px}.mr-bar b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mr-lines{margin:12px 0 8px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .rc-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--border);font-size:14px}.rc-item .rc-t{flex:1}.rc-item.fit{background:color-mix(in srgb,var(--primary) 8%,transparent);border-radius:8px;padding:6px 8px}.rc-fit{color:var(--primary);font-size:12px}.rc-due{color:var(--warn,#b45309)}
+.sh-mem{display:flex;flex-direction:column;gap:6px}.sh-mrow{display:flex;gap:6px;align-items:center}.sh-mname{flex:1;min-width:0}.sh-mw{width:56px;text-align:center}.sh-mrow input[type=text]{min-height:36px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}.sh-me{white-space:nowrap;font-size:13px}.sh-h{margin:14px 0 6px;font-size:14px}
 .nlq-form{display:flex;gap:8px}.nlq-form .nlq-in{flex:1;min-width:0}
 .nlq-res:empty{display:none}.nlq-card{margin-top:10px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface))}
 .nlq-head{font-size:13px;color:var(--text-muted,var(--muted))}.nlq-val{font-size:22px;font-weight:700;margin:2px 0 4px;font-variant-numeric:tabular-nums}
@@ -932,7 +933,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -1847,7 +1848,7 @@ const Defaults = {
   /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
   waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   settings() {
-    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), tagBudgets: [], docs: [], catRules: [], rule: { on: false, needs: 50, wants: 30, save: 20, map: {} }, updatedAt: '' };
+    return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], shared: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), tagBudgets: [], docs: [], catRules: [], rule: { on: false, needs: 50, wants: 30, save: 20, map: {} }, updatedAt: '' };
   },
   state() {
     return {
@@ -2068,6 +2069,10 @@ const Model = {
     if (Array.isArray(r.docs)) { const ids = new Set(); out.docs = r.docs.filter(x => Util.isObj(x) && DateUtil.isISO(x.due) && DOC_KINDS[x.kind]).map(x => ({ id: this.s(x.id, 80), name: this.s(x.name, 80), kind: x.kind, due: x.due, repeat: [0, 1, 3, 6, 12, 24, 36, 60, 120].includes(x.repeat) ? x.repeat : 0, amount: Number.isSafeInteger(x.amount) && x.amount > 0 && x.amount <= MAX_AMOUNT ? x.amount : null, note: this.s(x.note, 200) })).filter(x => x.id && x.name && !ids.has(x.id) && ids.add(x.id)).slice(0, 200); }
     if (Util.isObj(r.vietqr) && /^\d{6}$/.test(r.vietqr.bin) && /^[0-9A-Za-z]{4,19}$/.test(r.vietqr.acct)) out.vietqr = { bin: r.vietqr.bin, acct: r.vietqr.acct, name: this.s(r.vietqr.name, 50) };
     if (Util.isObj(r.recon)) { out.recon = {}; for (const [k, v] of Object.entries(r.recon).slice(0, 300)) if (Util.isObj(v) && DateUtil.isISO(v.date) && Number.isSafeInteger(v.balance)) out.recon[this.s(k, 80)] = { date: v.date, balance: v.balance }; }
+    if (Array.isArray(r.shared)) { const sn = v => Number.isSafeInteger(v) && v > 0; out.shared = r.shared.filter(f => Util.isObj(f) && Array.isArray(f.members)).slice(0, 50).map(f => { const mem = f.members.filter(x => Util.isObj(x) && typeof x.id === 'string' && x.id).slice(0, 30).map(x => ({ id: this.s(x.id, 80), name: this.s(x.name, 40) || '?', w: typeof x.w === 'number' && x.w > 0 && x.w <= 1000 ? x.w : 1 })); const ids = new Set(mem.map(x => x.id));
+      return { id: this.s(f.id, 80) || Util.uid('fund'), name: this.s(f.name, 60) || 'Quỹ chung', members: mem, me: ids.has(f.me) ? f.me : '', acc: this.s(f.acc, 80), createdAt: DateUtil.isISO(f.createdAt) ? f.createdAt : '',
+        entries: (Array.isArray(f.entries) ? f.entries : []).filter(e => Util.isObj(e) && DateUtil.isISO(e.date) && sn(e.amount) && ids.has(e.payer)).slice(-2000).map(e => ({ id: this.s(e.id, 80) || Util.uid('se'), date: e.date, desc: this.s(e.desc, 80), amount: e.amount, payer: e.payer, among: Array.isArray(e.among) ? e.among.filter(x => ids.has(x)) : [], cat: this.s(e.cat, 80), txnId: this.s(e.txnId, 80) })),
+        settles: (Array.isArray(f.settles) ? f.settles : []).filter(e => Util.isObj(e) && DateUtil.isISO(e.date) && sn(e.amount) && ids.has(e.from) && ids.has(e.to)).slice(-1000).map(e => ({ id: this.s(e.id, 80) || Util.uid('st'), date: e.date, from: e.from, to: e.to, amount: e.amount })) }; }).filter(f => f.members.length >= 2); }
     if (Array.isArray(r.catRules)) { const ids = new Set(); out.catRules = r.catRules.filter(x => Util.isObj(x) && typeof x.match === 'string' && x.match.trim() && typeof x.categoryId === 'string').map(x => ({ id: this.s(x.id, 80) || Util.uid('rule'), match: this.s(x.match, 60).trim(), type: x.type === 'income' ? 'income' : 'expense', categoryId: this.s(x.categoryId, 80), rename: this.s(x.rename || '', 60) })).filter(x => !ids.has(x.id) && ids.add(x.id)).slice(0, 500); }
     out.updatedAt = this.ts(r.updatedAt);
     return out;
@@ -6952,6 +6957,9 @@ const Forms = {
       for (const t of mine) { const e = effOf(t); if (!e) continue;
         if (Math.abs(e) * 2 === A && Math.sign(e) === -Math.sign(d)) out.push({ ic: '↔️', text: `Có thể ghi sai chiều: ${t.payee || TXN_TYPES[t.type].label} ${Money.format(t.amount)} ngày ${DateUtil.toVN(t.date)} (đổi chiều sẽ khớp)`, fit: true, act: ['Sửa', () => { m.close(); Forms.openTxn({ txn: t }); }] });
         else if (Math.abs(e) === A && !t.reconciled) out.push({ ic: '🔎', text: `${t.payee || TXN_TYPES[t.type].label} ${Money.format(t.amount)} ngày ${DateUtil.toVN(t.date)} đúng bằng phần chênh — kiểm tra số tiền / có thật đã ${e > 0 ? 'nhận' : 'chi'}?`, fit: false, act: ['Xem', () => { m.close(); Forms.openTxn({ txn: t }); }] }); }
+      // 3b) quỹ chi chung chưa quyết toán: sổ chỉ ghi phần của mình → ngân hàng lệch đúng bằng phần chưa quyết toán
+      for (const f of Shared.list(st)) { if (f.acc !== acc.id) continue; const v = Math.round(Shared.mine(f)); if (Math.abs(v) < 1) continue;
+        out.push({ ic: '👥', text: `Quỹ chung "${f.name}" chưa quyết toán: bạn ${v > 0 ? 'đang ứng trước' : 'còn giữ của người khác'} ${Money.format(Math.abs(v))} — sổ chỉ ghi phần của bạn nên ngân hàng ${v > 0 ? 'thấp' : 'cao'} hơn đúng khoản này`, delta: -v, fit: -v === d, act: ['Xem quỹ', () => { m.close(); Shared.open(f.id); }] }); }
       // 4) số giao dịch chưa đối soát kể từ lần trước
       const since = last ? last.date : acc.startDate; const unrec = st.transactions.filter(t => (t.accountId === acc.id || t.toAccountId === acc.id) && t.date > since && t.date <= dt && !t.reconciled).length;
       if (unrec) out.push({ ic: '📋', text: `${unrec} giao dịch từ ${DateUtil.toVN(since)} chưa đối soát — so từng dòng với sao kê ngân hàng`, fit: false, act: ['Mở sổ', () => { m.close(); Object.assign(App.ui.txnFilter, { q: '', from: DateUtil.addDays(since, 1), to: dt, type: '', group: '', categoryId: '', accountId: acc.id, sort: 'date_asc', page: 1 }); App.navigate('transactions'); }] });
@@ -7732,6 +7740,7 @@ Pages.accounts = function (view) {
   if (typeof Holdings !== 'undefined') for (const r of Holdings.rows(st)) { if (!r.holding.qty) continue; const x = hold.get(r.holding.accountId) || { value: 0, n: 0 }; x.value += r.value; x.n++; hold.set(r.holding.accountId, x); }
   const counts = new Map(); for (const t of st.transactions) { counts.set(t.accountId, (counts.get(t.accountId) || 0) + 1); if (t.toAccountId) counts.set(t.toAccountId, (counts.get(t.toAccountId) || 0) + 1); }
   view.append(h('div', { class: 'mb-12' }, Pages.lendCard(st)));
+    view.append(h('div', { class: 'mb-12' }, Pages.sharedCard(st)));
   const sorted = st.accounts.filter(a => a.type !== 'lend').sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, 'vi'));
   view.append(h('div', { class: 'acct-grid' }, sorted.map(a => {
     const bal = cur.balances.get(a.id) || 0; const n = counts.get(a.id) || 0;
@@ -11944,6 +11953,153 @@ const MonthReview = {
     }, 'image/png');
   }
 };
+/** v1.32 — Quỹ chi chung (vợ chồng, nhà ở ghép, nhóm bạn): ghi ai đã trả khoản chung nào, cuối kỳ tính ai chuyển ai bao nhiêu.
+ *  Lưu trong cài đặt (đồng bộ). Tuỳ chọn ghi "phần của tôi" vào sổ chi tiêu → số dư tài khoản khớp ngân hàng sau khi quyết toán. */
+const Shared = {
+  list(st) { return st.settings.shared || []; },
+  get(st, id) { return this.list(st).find(f => f.id === id) || null; },
+  name(f, mid) { const m = f.members.find(x => x.id === mid); return m ? m.name : '?'; },
+  /** Chia số tiền theo trọng số cho các thành viên tham gia; phần lẻ đồng cho người đầu. */
+  shares(f, e) {
+    if (e.parts) return e.parts;
+    const ids = (e.among && e.among.length ? e.among : f.members.map(m => m.id)).filter(id => f.members.some(m => m.id === id));
+    const w = ids.map(id => Math.max(0.01, (f.members.find(m => m.id === id) || {}).w || 1)); const W = w.reduce((s, v) => s + v, 0);
+    const out = {}; let used = 0; ids.forEach((id, i) => { const v = Math.floor(e.amount * w[i] / W); out[id] = v; used += v; });
+    let r = e.amount - used; for (const id of ids) { if (r <= 0) break; out[id]++; r--; }
+    return out;
+  },
+  /** Số dư từng người: > 0 là được nhận lại, < 0 là cần trả. */
+  balances(f) {
+    const b = new Map(f.members.map(m => [m.id, { paid: 0, share: 0, bal: 0 }]));
+    for (const e of f.entries) { const p = b.get(e.payer); if (p) { p.paid += e.amount; p.bal += e.amount; } for (const [id, v] of Object.entries(this.shares(f, e))) { const x = b.get(id); if (x) { x.share += v; x.bal -= v; } } }
+    for (const s of f.settles || []) { const a = b.get(s.from), c = b.get(s.to); if (a) a.bal += s.amount; if (c) c.bal -= s.amount; }
+    return b;
+  },
+  /** Gợi ý chuyển khoản tối thiểu (tham lam: người nợ nhiều nhất trả người được nhận nhiều nhất). */
+  plan(f) {
+    const b = this.balances(f); const deb = [], cre = [];
+    for (const [id, x] of b) { if (x.bal < -0.5) deb.push({ id, v: -x.bal }); else if (x.bal > 0.5) cre.push({ id, v: x.bal }); }
+    deb.sort((a, c) => c.v - a.v); cre.sort((a, c) => c.v - a.v); const out = [];
+    let i = 0, j = 0; while (i < deb.length && j < cre.length) { const v = Math.min(deb[i].v, cre[j].v); out.push({ from: deb[i].id, to: cre[j].id, amount: Math.round(v) }); deb[i].v -= v; cre[j].v -= v; if (deb[i].v < 1) i++; if (cre[j].v < 1) j++; }
+    return out;
+  },
+  mine(f) { return f.me ? (this.balances(f).get(f.me) || { bal: 0 }).bal : 0; },
+  async save(label, fn, opt) { await App.commit(label, d => { const arr = (d.settings.shared || []).map(x => JSON.parse(JSON.stringify(x))); fn(arr, d); d.settings.shared = arr; }, opt); },
+  openFund(f = null) {
+    const st = App.state; const form = h('form', { novalidate: true, id: 'sh-form' }); const fe = F.formError();
+    const mem = f ? f.members.map(m => ({ ...m })) : [{ id: Util.uid('m'), name: 'Tôi', w: 1 }, { id: Util.uid('m'), name: '', w: 1 }];
+    let me = f ? f.me : mem[0].id;
+    const box = h('div', { class: 'sh-mem' });
+    const draw = () => box.replaceChildren(...mem.map((m, i) => h('div', { class: 'sh-mrow' },
+      h('input', { type: 'text', class: 'sh-mname', value: m.name, maxlength: 40, placeholder: `Tên người ${i + 1}`, 'aria-label': 'Tên', oninput: e => { m.name = e.target.value; } }),
+      h('input', { type: 'text', inputmode: 'decimal', class: 'sh-mw', value: String(m.w), 'aria-label': 'Tỷ lệ góp', title: 'Tỷ lệ góp (VD 1 = chia đều, 2 = gánh gấp đôi)', oninput: e => { const v = Number(String(e.target.value).replace(',', '.')); m.w = v > 0 ? v : 1; } }),
+      h('label', { class: 'sh-me' }, h('input', { type: 'radio', name: 'me', checked: m.id === me, onchange: () => { me = m.id; } }), ' là tôi'),
+      mem.length > 2 && !(f && f.entries.some(e => e.payer === m.id || (e.among || []).includes(m.id))) ? C.iconBtn('trash', 'Bỏ người này', () => { mem.splice(i, 1); if (me === m.id) me = mem[0].id; draw(); }) : h('span'))),
+      C.btn('Thêm người', () => { mem.push({ id: Util.uid('m'), name: '', w: 1 }); draw(); }, { cls: 'btn-sm btn-ghost', icon: 'plus' }));
+    draw();
+    const accOpts = [{ value: '', label: 'Không ghi vào sổ' }].concat(Lend.fromOpts(st));
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Tên quỹ', F.input('name', f ? f.name : '', { maxlength: 60, placeholder: 'VD: Nhà mình, Phòng trọ, Đà Lạt 2026', autofocus: !f }), { required: true, name: 'name' }),
+      F.field('Ghi phần của tôi vào sổ từ', F.select('acc', accOpts, f ? f.acc || '' : Lend.defFrom(st) || ''), { name: 'acc', hint: 'Mỗi khoản chung sẽ ghi một khoản chi bằng đúng phần của bạn (thẻ "quy-chung"). Phần chênh được bù khi quyết toán.' }),
+      h('div', { class: 'field full' }, h('label', { class: 'field-label' }, 'Thành viên · tỷ lệ góp · ai là bạn'), box)), fe);
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const name = F.val(form, 'name').trim(); if (!name) return F.showErrors(form, { name: 'Nhập tên quỹ.' });
+      const ms = mem.map(x => ({ id: x.id, name: x.name.trim().slice(0, 40), w: x.w > 0 ? Math.round(x.w * 100) / 100 : 1 })).filter(x => x.name);
+      if (ms.length < 2) { fe.textContent = 'Cần ít nhất 2 người có tên.'; return; }
+      if (!ms.some(x => x.id === me)) me = ms[0].id;
+      const acc = F.val(form, 'acc');
+      try { await this.save(f ? 'Sửa quỹ chung' : 'Tạo quỹ chung', arr => { const x = f ? arr.find(y => y.id === f.id) : null; if (x) Object.assign(x, { name, members: ms, me, acc }); else arr.push({ id: Util.uid('fund'), name, members: ms, me, acc, entries: [], settles: [], createdAt: DateUtil.today() }); }); m.close(); }
+      catch (er) { fe.textContent = er.message; }
+    });
+    const foot = [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'sh-form' }, 'Lưu')];
+    if (f) foot.unshift(h('button', { class: 'btn btn-ghost danger', type: 'button', style: { marginRight: 'auto' }, onclick: async () => { if (!(await Modal.confirm({ title: 'Xóa quỹ chung?', message: `${f.name} — các giao dịch đã ghi vào sổ vẫn giữ nguyên.`, confirmText: 'Xóa', danger: true }))) return; await this.save('Xóa quỹ chung', arr => { const i = arr.findIndex(y => y.id === f.id); if (i >= 0) arr.splice(i, 1); }, { undoLabel: 'Đã xóa quỹ ' + f.name }); m.close(); } }, 'Xóa quỹ'));
+    m = Modal.open({ title: f ? 'Sửa quỹ chung' : 'Tạo quỹ chi chung', body: form, footer: foot });
+  },
+  openEntry(fid, ent = null) {
+    const st = App.state; const f = this.get(st, fid); if (!f) return;
+    const form = h('form', { novalidate: true, id: 'she-form' }); const fe = F.formError();
+    const among = new Set(ent && ent.among && ent.among.length ? ent.among : f.members.map(x => x.id));
+    const chk = h('div', { class: 'chip-row' }, f.members.map(x => { const b = h('button', { type: 'button', class: 'chip-btn' + (among.has(x.id) ? ' active' : ''), onclick: () => { if (among.has(x.id)) { if (among.size > 1) among.delete(x.id); } else among.add(x.id); b.classList.toggle('active', among.has(x.id)); prev(); } }, x.name); return b; }));
+    const pv = h('div', { class: 'tiny muted' });
+    const catSel = F.select('cat', [{ value: '', label: '— Danh mục cho phần của tôi —' }].concat(Forms.categoryOptions(st, 'expense')), ent && ent.cat ? ent.cat : '');
+    form.append(h('div', { class: 'form-grid' },
+      F.field('Số tiền', F.money('amount', ent ? ent.amount : null, { autofocus: true }), { required: true, name: 'amount' }),
+      F.field('Ngày', F.date('date', ent ? ent.date : DateUtil.today()), { required: true, name: 'date' }),
+      F.field('Nội dung', F.input('desc', ent ? ent.desc : '', { maxlength: 80, placeholder: 'VD: Tiền điện, đi chợ, tiền nhà' }), { name: 'desc' }),
+      F.field('Ai trả', F.select('payer', f.members.map(x => ({ value: x.id, label: x.name + (x.id === f.me ? ' (tôi)' : '') })), ent ? ent.payer : f.me), { name: 'payer' }),
+      h('div', { class: 'field full' }, h('label', { class: 'field-label' }, 'Chia cho'), chk, pv),
+      f.acc && f.me ? F.field('Danh mục (phần của tôi)', catSel, { name: 'cat', hint: `Ghi khoản chi bằng phần của bạn từ ${(st.accounts.find(a => a.id === f.acc) || {}).name || 'tài khoản'}.` }) : null), fe);
+    const desc = form.querySelector('[name=desc]');
+    desc.addEventListener('input', () => { if (catSel.dataset.user) return; const g = StmtImport.guessCat(App.state, 'expense', desc.value); if (g.id && g.src !== 'none') catSel.value = g.id; });
+    catSel.addEventListener('change', () => { catSel.dataset.user = '1'; });
+    const prev = () => { const a = Money.parse(F.val(form, 'amount'), { allowEmpty: true }); if (!a.ok || !a.value) { pv.textContent = ''; return; } const sh = this.shares(f, { amount: a.value, among: [...among] }); pv.textContent = Object.entries(sh).map(([id, v]) => `${this.name(f, id)} ${Money.format(v)}`).join(' · '); };
+    form.addEventListener('input', prev); setTimeout(prev);
+    let m;
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); F.clearErrors(form); const errs = {};
+      const a = F.moneyVal(form, 'amount'); if (!a.ok) errs.amount = a.error; const date = F.dateVal(form, 'date'); if (!date) errs.date = 'Ngày không hợp lệ.';
+      const cat = f.acc && f.me ? catSel.value : ''; if (f.acc && f.me && !cat) errs.cat = 'Chọn danh mục cho phần của bạn.';
+      if (Object.keys(errs).length) return F.showErrors(form, errs);
+      const rec = { id: ent ? ent.id : Util.uid('se'), date, desc: F.val(form, 'desc').trim() || 'Khoản chung', amount: a.value, payer: F.val(form, 'payer'), among: among.size === f.members.length ? [] : [...among], cat, txnId: ent ? ent.txnId || '' : '' };
+      const myShare = f.me ? (this.shares(f, rec)[f.me] || 0) : 0; const now = Util.nowISO();
+      try {
+        await this.save(ent ? 'Sửa khoản chung' : 'Thêm khoản chung', (arr, d) => {
+          const x = arr.find(y => y.id === f.id); if (!x) throw new AppError('Quỹ không còn tồn tại.');
+          // phần của tôi trong sổ chi tiêu
+          if (rec.txnId) d.transactions = d.transactions.filter(t => t.id !== rec.txnId);
+          rec.txnId = '';
+          if (x.acc && myShare > 0 && d.accounts.some(ac => ac.id === x.acc)) { const t = Model.transaction({ id: Util.uid('txn'), type: 'expense', date, amount: myShare, accountId: x.acc, categoryId: cat, payee: rec.desc, note: `Phần của tôi trong quỹ "${x.name}" (tổng ${Money.format(rec.amount)}, ${this.name(x, rec.payer)} trả)`, tags: ['quy-chung'], createdAt: now, updatedAt: now });
+            const ve = Validation.transaction(t, d); if (Object.keys(ve).length) throw new AppError(Validation.first(ve)); d.transactions.push(t); rec.txnId = t.id; }
+          const i = x.entries.findIndex(y => y.id === rec.id); if (i >= 0) x.entries[i] = rec; else x.entries.push(rec);
+        }, { undoLabel: 'Đã lưu khoản chung' });
+        Toast.show(`Đã ghi ${Money.format(rec.amount)} vào "${f.name}"` + (myShare && f.acc ? ` · phần của bạn ${Money.format(myShare)}` : ''), { type: 'success' }); m.close();
+      } catch (er) { fe.textContent = er.message; }
+    });
+    const foot = [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'submit', form: 'she-form' }, 'Lưu')];
+    if (ent) foot.unshift(h('button', { class: 'btn btn-ghost danger', type: 'button', style: { marginRight: 'auto' }, onclick: async () => { await this.save('Xóa khoản chung', (arr, d) => { const x = arr.find(y => y.id === f.id); if (x) x.entries = x.entries.filter(y => y.id !== ent.id); if (ent.txnId) d.transactions = d.transactions.filter(t => t.id !== ent.txnId); }, { undoLabel: 'Đã xóa khoản chung' }); m.close(); } }, 'Xóa'));
+    m = Modal.open({ title: ent ? 'Sửa khoản chung' : `Thêm khoản chung — ${f.name}`, body: form, footer: foot });
+  },
+  /** Chi tiết quỹ: số dư từng người, gợi ý quyết toán, lịch sử. */
+  open(fid) {
+    let m; const body = h('div');
+    const draw = () => {
+      const f = this.get(App.state, fid); if (!f) { if (m) m.close(); return; }
+      const B = this.balances(f); const plan = this.plan(f); const M = v => Money.format(Math.round(v));
+      const total = Util.sum(f.entries, e => e.amount);
+      const bal = h('div', { class: 'lend-list' }, f.members.map(x => { const b = B.get(x.id); return h('div', { class: 'lend-row' }, h('div', { class: 'txn-ico', text: x.id === f.me ? '🙋' : '👤' }), h('div', { class: 'lend-main' }, h('b', {}, x.name + (x.id === f.me ? ' (tôi)' : '')), h('div', { class: 'tiny muted' }, `Đã trả ${M(b.paid)} · phần phải gánh ${M(b.share)}`)), h('div', { class: 'num' }, Math.abs(b.bal) < 1 ? h('span', { class: 'muted' }, 'hòa') : h('span', { class: 'money ' + (b.bal > 0 ? 'pos' : 'neg') }, (b.bal > 0 ? 'được nhận ' : 'cần trả ') + M(Math.abs(b.bal)))), h('div')); }));
+      const vq = App.state.settings.vietqr;
+      const pl = plan.length ? h('div', { class: 'lend-list' }, plan.map(p => h('div', { class: 'lend-row' }, h('div', { class: 'txn-ico', text: '➡️' }), h('div', { class: 'lend-main' }, h('b', {}, `${this.name(f, p.from)} chuyển ${this.name(f, p.to)}`), h('div', { class: 'tiny muted' }, M(p.amount))), h('div'),
+        h('div', { class: 'cc-act' }, p.to === f.me ? C.iconBtn('qr', 'Hiện mã QR để nhận', () => VietQR.show([{ name: this.name(f, p.from), amount: p.amount, note: `${this.name(f, p.from)} ${f.name}` }], { title: 'Mã QR quyết toán' })) : null,
+          C.btn('Đã chuyển', async () => { await this.save('Quyết toán quỹ chung', arr => { const x = arr.find(y => y.id === f.id); x.settles = (x.settles || []).concat({ id: Util.uid('st'), date: DateUtil.today(), from: p.from, to: p.to, amount: p.amount }); }, { undoLabel: 'Đã ghi quyết toán' }); Toast.show('Đã ghi nhận', { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); draw(); }, { cls: 'btn-sm' })))))
+        : C.callout('check', f.entries.length ? 'Mọi người đã hòa — không ai nợ ai.' : 'Chưa có khoản chung nào.', 'good');
+      const hist = f.entries.concat((f.settles || []).map(s => ({ ...s, settle: true }))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
+      const histEl = hist.length ? h('div', { class: 'lend-list' }, hist.map(e => e.settle
+        ? h('div', { class: 'lend-row' }, h('div', { class: 'txn-ico', text: '✅' }), h('div', { class: 'lend-main' }, h('span', {}, `${this.name(f, e.from)} đã chuyển ${this.name(f, e.to)} ${M(e.amount)}`), h('div', { class: 'tiny muted' }, DateUtil.toVN(e.date))), h('div'), h('div', { class: 'cc-act' }, C.iconBtn('trash', 'Xóa lần quyết toán này', async () => { await this.save('Xóa quyết toán', arr => { const x = arr.find(y => y.id === f.id); x.settles = (x.settles || []).filter(y => y.id !== e.id); }, { undoLabel: 'Đã xóa' }); draw(); })))
+        : h('div', { class: 'lend-row' }, h('div', { class: 'txn-ico', text: '🧾' }), h('div', { class: 'lend-main' }, h('b', {}, `${e.desc} · ${M(e.amount)}`), h('div', { class: 'tiny muted' }, `${DateUtil.toVN(e.date)} · ${this.name(f, e.payer)} trả · chia ${e.among && e.among.length ? e.among.map(id => this.name(f, id)).join(', ') : 'cả nhóm'}` + (e.txnId ? ' · đã ghi phần của tôi' : ''))), h('div'), h('div', { class: 'cc-act' }, C.iconBtn('edit', 'Sửa', () => { m.close(); this.openEntry(f.id, e); })))))
+        : null;
+      body.replaceChildren(...[h('div', { class: 'tiny muted', style: { marginBottom: '6px' } }, `Tổng chi chung ${M(total)} · ${f.entries.length} khoản`), bal, h('h4', { class: 'sh-h' }, 'Quyết toán'), pl,
+        plan.some(p => p.to === f.me) && !vq ? h('div', { class: 'tiny muted' }, 'Khai tài khoản nhận tiền (VietQR) để hiện mã QR cho người chuyển.') : null, hist.length ? h('h4', { class: 'sh-h' }, 'Lịch sử') : null, histEl].filter(Boolean));
+    };
+    draw();
+    const f0 = this.get(App.state, fid);
+    m = Modal.open({ title: `Quỹ chung — ${f0 ? f0.name : ''}`, body, size: 'lg', footer: [
+      h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, onclick: () => { m.close(); this.openFund(this.get(App.state, fid)); } }, 'Sửa quỹ'),
+      h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng'),
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { m.close(); this.openEntry(fid); } }, 'Thêm khoản chung')] });
+  }
+};
+Pages.sharedCard = function (st) {
+  const L = Shared.list(st);
+  const body = L.length ? h('div', { class: 'lend-list' }, L.map(f => { const b = Shared.mine(f); const n = f.entries.length; return h('div', { class: 'lend-row' },
+    h('div', { class: 'txn-ico', text: '👥' }),
+    h('div', { class: 'lend-main' }, h('b', {}, f.name), h('div', { class: 'tiny muted' }, `${f.members.map(x => x.name).join(', ')} · ${n} khoản`)),
+    h('div', { class: 'num' }, Math.abs(b) < 1 ? h('span', { class: 'muted' }, n ? 'đã hòa' : '') : h('span', { class: 'money ' + (b > 0 ? 'pos' : 'neg') }, (b > 0 ? 'bạn được nhận ' : 'bạn cần trả ') + Money.format(Math.round(Math.abs(b))))),
+    h('div', { class: 'cc-act' }, C.iconBtn('plus', 'Thêm khoản chung', () => Shared.openEntry(f.id)), C.iconBtn('list', 'Chi tiết & quyết toán', () => Shared.open(f.id)))); }))
+    : C.empty('coins', 'Chưa có quỹ chung nào', 'Tạo quỹ cho vợ chồng, nhà ở ghép hay chuyến đi: ghi ai trả khoản nào, cuối kỳ FinPilot tính ai chuyển ai bao nhiêu (kèm mã VietQR).');
+  return C.card('Quỹ chi chung', body, { sub: 'Khác "Cho mượn": dành cho chi tiêu chung lặp lại giữa nhiều người, quyết toán theo kỳ.', actions: [C.btn('Tạo quỹ', () => Shared.openFund(), { cls: 'btn-sm', icon: 'plus' })] });
+};
+
 /** v1.31 — Giấy tờ & hạn định kỳ: bảo hiểm, đăng kiểm, hộ chiếu, tên miền, bảo hành… (lưu trong cài đặt, đồng bộ cùng dữ liệu). */
 const Docs = {
   REPEAT: [[0, 'Một lần'], [1, 'Hằng tháng'], [3, '3 tháng'], [6, '6 tháng'], [12, 'Hằng năm'], [24, '2 năm'], [36, '3 năm'], [60, '5 năm'], [120, '10 năm']],
@@ -14125,7 +14281,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, BatchEntry, FinCal, MonthReview, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, TagReport, IncomeRule, SmsParse, QR, VietQR, Docs, Anomaly, NLQuery, CatRules, Shared, BatchEntry, FinCal, MonthReview, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();

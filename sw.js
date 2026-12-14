@@ -2,7 +2,7 @@
    Chiến lược: ưu tiên mạng (luôn lấy bản mới nhất), mất mạng thì dùng bản đã lưu.
    Không đụng tới request khác nguồn (Google Drive, giá cổ phiếu) và mọi request không phải GET.
    Dữ liệu tài chính nằm trong IndexedDB/localStorage của trình duyệt, không nằm trong cache này. */
-const CACHE = 'finpilot-shell-v3';
+const CACHE = 'finpilot-shell-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
