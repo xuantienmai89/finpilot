@@ -905,8 +905,8 @@ const SAVINGS_TAG = 'sổ tiết kiệm';
 const DEPOSIT_INSURANCE_LIMIT = 125000000; // QĐ 32/2021/QĐ-TTg: tối đa 125 triệu đồng / người / tổ chức tín dụng
 const SAVINGS_BANKS = ['Vietcombank', 'BIDV', 'VietinBank', 'Agribank', 'Techcombank', 'MB', 'ACB', 'VPBank', 'Sacombank', 'TPBank', 'HDBank', 'VIB', 'SHB', 'OCB', 'MSB', 'SeABank', 'LPBank', 'Eximbank', 'Nam A Bank', 'Bac A Bank', 'Cake', 'Timo'];
 const DEBT_TYPES = { bank: 'Vay ngân hàng', personal: 'Vay cá nhân', credit_card: 'Thẻ tín dụng', other: 'Nợ khác' };
-const GOAL_TYPES = { emergency: 'Quỹ dự phòng', house: 'Mua nhà', car: 'Mua xe', travel: 'Du lịch', education: 'Giáo dục', invest: 'Đầu tư', other: 'Mục tiêu khác' };
-const GOAL_ICONS = { emergency: '🛟', house: '🏠', car: '🚗', travel: '✈️', education: '🎓', invest: '📈', other: '⭐' };
+const GOAL_TYPES = { emergency: 'Quỹ dự phòng', house: 'Mua nhà', car: 'Mua xe', travel: 'Du lịch', education: 'Giáo dục', invest: 'Đầu tư', annual: 'Khoản chi theo năm', other: 'Mục tiêu khác' };
+const GOAL_ICONS = { emergency: '🛟', house: '🏠', car: '🚗', travel: '✈️', education: '🎓', invest: '📈', annual: '🔁', other: '⭐' };
 const GOAL_MODES = { manual: 'Ghi nhận thủ công', account: 'Theo số dư một tài khoản', transfer: 'Theo giao dịch chuyển tiền gắn mục tiêu' };
 const GOAL_STATUS = { active: 'Đang thực hiện', paused: 'Tạm dừng', done: 'Hoàn thành' };
 /** Kỳ trả lãi/cổ tức (số tháng mỗi kỳ; "maturity" = trả một lần khi đáo hạn). */
@@ -2063,6 +2063,7 @@ const Validation = {
     if (!GOAL_TYPES[g.type]) e.type = 'Loại mục tiêu không hợp lệ.';
     if (!this.amt(g.target)) e.target = 'Số tiền mục tiêu phải là số nguyên dương.';
     if (!DateUtil.isISO(g.startDate)) e.startDate = 'Ngày bắt đầu không hợp lệ.';
+    if (g.type === 'annual' && !g.deadline) e.deadline = 'Khoản chi theo năm cần ngày đến hạn (lần chi tới).';
     if (g.deadline && !DateUtil.isISO(g.deadline)) e.deadline = 'Hạn hoàn thành không hợp lệ.';
     else if (g.deadline && DateUtil.isISO(g.startDate) && g.deadline < g.startDate) e.deadline = 'Hạn hoàn thành phải sau ngày bắt đầu.';
     if (!PRIORITIES[g.priority]) e.priority = 'Mức ưu tiên không hợp lệ.';
@@ -2687,6 +2688,10 @@ const Planner = {
       const up = moves.find(m => m.cat && m.delta > 0 && m.base > 0 && m.delta / m.base >= 0.3 && m.delta >= 100000); if (up) todos.push({ tone: 'info', text: `${up.cat.name} tuần này ${Money.compact(up.cur)}, nhiều hơn TB 4 tuần ${Math.round(up.delta / up.base * 100)}% — có phải khoản bất thường không?` });
       const pu = subs.find(s => s.type === 'expense' && s.priceUp); if (pu) todos.push({ tone: 'info', text: `"${pu.name}" vừa tăng giá thêm ${Money.compact(pu.priceUp)} — kiểm tra lại gói dịch vụ.` });
       const unl = subs.filter(s => s.type === 'expense' && !s.late).length; if (unl) todos.push({ tone: 'info', text: `${unl} khoản chi lặp lại chưa lập lịch định kỳ — lập lịch để dự báo dòng tiền chính xác hơn.` });
+      for (const x of Goals.annual(st, today).items) {
+        if (x.due) todos.push({ tone: 'warn', text: `${x.g.name} đến hạn ${DateUtil.toVN(x.g.deadline)} — quỹ mới có ${Money.compact(x.p.saved)}/${Money.compact(x.g.target)}, còn thiếu ${Money.compact(x.p.remaining)}.`, route: 'goals' });
+        else if (x.days !== null && x.days < 0) todos.push({ tone: 'info', text: `${x.g.name} đã qua hạn ${DateUtil.toVN(x.g.deadline)} — nếu đã chi, bấm "Đã chi → năm sau" để dời hạn.`, route: 'goals' });
+      }
       if (!bu.rows.length && !bu.all) todos.push({ tone: 'info', text: 'Tháng này chưa có ngân sách — đặt hạn mức cho 2–3 nhóm chi lớn nhất là đủ để bắt đầu.', route: 'budgets' });
       if (unrec > 15) todos.push({ tone: 'info', text: `${unrec} giao dịch 30 ngày qua chưa đối soát với sao kê.` });
       return { mon, today, cur, base, prevs: prevs.length, moves, unrec, hot, soon, fc, todos };
@@ -2710,6 +2715,30 @@ const Goals = {
       else { monthsLeft = Math.max(1, DateUtil.monthsUntil(today, g.deadline)); requiredMonthly = Math.ceil(remaining / monthsLeft); }
     }
     return { saved, target, pct, remaining, monthsLeft, requiredMonthly, overdue, reached: saved >= target };
+  },
+  /** v1.29 — Quỹ chi theo năm (mục tiêu loại 'annual', lặp lại mỗi năm vào ngày đến hạn). */
+  PRESETS: [
+    { name: 'Bảo hiểm xe', icon: '🛵' }, { name: 'Học phí', icon: '🎓' }, { name: 'Quà & chi tiêu Tết', icon: '🧧' }, { name: 'Đăng kiểm & bảo dưỡng xe', icon: '🔧' },
+    { name: 'Bảo hiểm nhân thọ / sức khỏe', icon: '🛡️' }, { name: 'Phí thường niên thẻ', icon: '💳' }, { name: 'Du lịch hè', icon: '✈️' }, { name: 'Hiếu hỉ, sinh nhật', icon: '🎁' }
+  ],
+  annual(st, today = DateUtil.today()) {
+    const items = st.goals.filter(g => g.type === 'annual' && g.status !== 'done').map(g => {
+      const p = this.progress(st, g, today); const days = g.deadline ? DateUtil.diffDays(today, g.deadline) : null;
+      const monthly = g.status === 'paused' ? 0 : p.reached ? 0 : (p.requiredMonthly || (p.overdue ? p.remaining : 0));
+      // Nhịp đều: nếu bắt đầu để dành từ 12 tháng trước hạn thì lẽ ra giờ đã có bao nhiêu.
+      const onTrack = days !== null && days <= 365 ? g.target * Math.min(1, Math.max(0, (365 - days) / 365)) : 0;
+      return { g, p, days, monthly, behind: !p.reached && p.saved + 1 < onTrack * 0.8, due: days !== null && days >= 0 && days <= 60 && !p.reached };
+    }).sort((a, b) => (a.g.deadline || '9') < (b.g.deadline || '9') ? -1 : 1);
+    return { items, monthly: Util.sum(items, x => x.monthly), year: Util.sum(items, x => x.g.target) };
+  },
+  /** Đã chi khoản năm nay → dời hạn sang năm sau; ghi nhận thủ công thì trừ phần đã dùng khỏi quỹ. */
+  rollPatch(d, id, today = DateUtil.today()) {
+    const g = d.goals.find(x => x.id === id); if (!g || g.type !== 'annual') throw new AppError('Không tìm thấy khoản chi theo năm.');
+    const p = this.progress(d, g, today);
+    let next = g.deadline || today; let guard = 0; do { next = DateUtil.addMonths(next, 12); } while (next <= today && guard++ < 50);
+    if (g.mode === 'manual' && p.saved > 0) g.contributions.push({ id: Util.uid('gc'), date: today, amount: Math.min(p.saved, g.target), direction: 'out', note: 'Đã chi khoản năm ' + (g.deadline || today).slice(0, 4) });
+    g.deadline = next; g.status = 'active'; g.updatedAt = Util.nowISO();
+    return g;
   }
 };
 
@@ -6814,8 +6843,8 @@ const Forms = {
   },
 
   /* ---------------- Mục tiêu ---------------- */
-  openGoal(goal = null) {
-    const st = App.state; const editing = !!goal;
+  openGoal(goal = null, preset = null) {
+    const st = App.state; const editing = !!goal; const pv = (k, d) => goal ? goal[k] : preset && preset[k] !== undefined ? preset[k] : d;
     const form = h('form', { novalidate: true, id: 'goal-form' }); const fe = F.formError();
     const modeSel = F.select('mode', Object.entries(GOAL_MODES).map(([v, l]) => ({ value: v, label: l })), goal ? goal.mode : 'manual');
     const accField = F.field('Tài khoản liên kết', F.select('accountId', [{ value: '', label: '— Chọn tài khoản —' }].concat(this.accountOptions(st, { includeIds: goal ? [goal.accountId] : [] })), goal ? goal.accountId : ''), { name: 'accountId', hint: 'Số đã tích lũy = số dư hiện tại của tài khoản này (VD: sổ tiết kiệm riêng).' });
@@ -6827,12 +6856,12 @@ const Forms = {
     };
     modeSel.addEventListener('change', sync);
     form.append(h('div', { class: 'form-grid' },
-      F.field('Tên mục tiêu', F.input('name', goal ? goal.name : '', { maxlength: 80, autofocus: true, placeholder: 'VD: Quỹ dự phòng 6 tháng' }), { required: true, name: 'name' }),
-      F.field('Loại', F.select('type', Object.entries(GOAL_TYPES).map(([v, l]) => ({ value: v, label: GOAL_ICONS[v] + ' ' + l })), goal ? goal.type : 'emergency'), { name: 'type' }),
-      F.field('Số tiền mục tiêu', F.money('target', goal ? goal.target : null), { required: true, name: 'target' }),
+      F.field('Tên mục tiêu', F.input('name', pv('name', ''), { maxlength: 80, autofocus: true, placeholder: 'VD: Quỹ dự phòng 6 tháng' }), { required: true, name: 'name' }),
+      F.field('Loại', F.select('type', Object.entries(GOAL_TYPES).map(([v, l]) => ({ value: v, label: GOAL_ICONS[v] + ' ' + l })), pv('type', 'emergency')), { name: 'type', hint: pv('type', '') === 'annual' ? 'Khoản chi lặp lại mỗi năm. Hạn = lần chi tới; khi đã chi xong bấm "Đã chi → năm sau" để dời hạn.' : null }),
+      F.field('Số tiền mục tiêu', F.money('target', pv('target', null)), { required: true, name: 'target' }),
       F.field('Mức ưu tiên', F.select('priority', Object.entries(PRIORITIES).map(([v, l]) => ({ value: v, label: l })), goal ? goal.priority : 'medium'), { name: 'priority' }),
       F.field('Ngày bắt đầu', F.date('startDate', goal ? goal.startDate : DateUtil.today()), { required: true, name: 'startDate' }),
-      F.field('Hạn hoàn thành', F.date('deadline', goal ? goal.deadline : ''), { name: 'deadline' }),
+      F.field('Hạn hoàn thành', F.date('deadline', pv('deadline', '')), { name: 'deadline' }),
       F.field('Cách theo dõi số đã tích lũy', modeSel, { name: 'mode', full: true }), accField, initField, modeHint,
       F.field('Ghi chú', F.textarea('note', goal ? goal.note : '', { maxlength: 300 }), { full: true, name: 'note' })), fe);
     sync();
@@ -8388,12 +8417,23 @@ Pages.goals = function (view) {
         g.mode === 'manual' && g.status !== 'done' ? C.btn('Góp / rút', () => Forms.openContribution(g), { cls: 'btn-sm btn-primary' }) : null,
         g.mode === 'transfer' && g.status !== 'done' ? C.btn('Chuyển tiền', () => Forms.openTxn({ preset: { type: 'transfer', goalId: g.id } }), { cls: 'btn-sm btn-primary' }) : null,
         (g.mode === 'transfer' || g.mode === 'account') && p.saved > 0 ? C.btn('Rút khỏi quỹ', () => Pages.goalWithdraw(g), { cls: 'btn-sm' }) : null,
+        g.type === 'annual' && g.status !== 'done' ? C.btn('Đã chi → năm sau', () => Pages.annualRoll(g), { cls: 'btn-sm', icon: 'repeat' }) : null,
         g.status === 'active' ? C.btn('Tạm dừng', () => set('paused'), { cls: 'btn-sm btn-ghost' }) : null,
         g.status === 'paused' ? C.btn('Tiếp tục', () => set('active'), { cls: 'btn-sm btn-ghost' }) : null,
         g.status !== 'done' ? C.btn('Hoàn thành', () => set('done'), { cls: 'btn-sm btn-ghost', icon: 'check' }) : C.btn('Mở lại', () => set('active'), { cls: 'btn-sm btn-ghost' }),
         C.iconBtn('edit', 'Sửa', () => Forms.openGoal(g)),
         C.iconBtn('trash', 'Xóa', async () => { if (!(await Modal.confirm({ title: 'Xóa mục tiêu?', message: `Xóa "${g.name}"? Giao dịch chuyển tiền đã gắn (nếu có) vẫn được giữ nguyên.`, confirmText: 'Xóa', danger: true }))) return; try { await App.commit('Xóa mục tiêu', d => { d.goals = d.goals.filter(x => x.id !== g.id); for (const t of d.transactions) if (t.goalId === g.id) { t.archivedGoalId = g.id; t.goalId = ''; t.goalDir = ''; } }, { undoLabel: 'Đã xóa mục tiêu' }); Toast.show('Đã xóa mục tiêu', { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } }); } catch (e) { Toast.show(e.message, { type: 'error' }); } }, 'danger')));
   })));
+};
+
+/** v1.29 — Đánh dấu đã chi khoản năm: dời hạn sang năm sau (hoàn tác được). */
+Pages.annualRoll = async function (g) {
+  const p = Goals.progress(App.state, g); let next = g.deadline || DateUtil.today(); let k = 0; do { next = DateUtil.addMonths(next, 12); } while (next <= DateUtil.today() && k++ < 50);
+  const ok = await Modal.confirm({ title: `Đã chi "${g.name}"?`, confirmText: 'Đã chi — dời sang năm sau',
+    message: `Hạn tới sẽ thành ${DateUtil.toVN(next)}.` + (g.mode === 'manual' && p.saved > 0 ? ` Quỹ được trừ ${Money.format(Math.min(p.saved, g.target))} đã dùng.` : g.mode !== 'manual' ? ' Số đã tích lũy theo số dư/giao dịch chuyển tiền nên sẽ tự giảm khi bạn rút tiền ra chi.' : '') + ' Nhớ ghi khoản chi thực tế ở Giao dịch nếu chưa ghi.' });
+  if (!ok) return;
+  try { await App.commit('Đã chi khoản năm', d => { Goals.rollPatch(d, g.id); }, { undoLabel: `Đã dời "${g.name}" sang ${DateUtil.toVN(next)}` }); }
+  catch (e) { Toast.show(e.message, { type: 'error' }); }
 };
 
 /* ======================= 8. GIAO DỊCH ĐỊNH KỲ ======================= */
@@ -8442,6 +8482,26 @@ Pages.advisor = function (view) {
     h('div', { class: 'tiny muted', style: { marginTop: '6px' } }, `Cách tính: số dư hiện tại + các kỳ định kỳ chưa ghi (kể cả quá hạn ≤ 45 ngày) − chi biến đổi bình quân ${fc.basisDays} ngày gần nhất (bỏ khoản định kỳ, khoản "một lần", chi bằng thẻ tín dụng). Thu nhập không lập lịch không được tính.`)),
     { cls: 'span-6' }));
   lateRender(() => Charts.safe(ch, () => Charts.line(ch, { labels: fc.points.map(p => DateUtil.toVN(p.date).slice(0, 5)), series: [{ name: 'Tiền tiêu được', color: '#4f46e5', values: fc.points.map(p => p.value) }], height: 200 })));
+
+  /* ---- 2b. Quỹ chi theo năm (v1.29) ---- */
+  {
+    const an = Goals.annual(st, today);
+    const presets = h('div', { class: 'ai-sugs' }, Goals.PRESETS.map(x => h('button', { type: 'button', class: 'qt-cat', onclick: () => Forms.openGoal(null, { type: 'annual', name: x.name, priority: 'high', deadline: DateUtil.addMonths(today, 6) }) }, x.icon + ' ' + x.name)));
+    const rows = an.items.map(x => h('tr', {},
+      h('td', {}, h('a', { href: '#/goals' }, GOAL_ICONS.annual + ' ' + x.g.name), x.due ? h('div', {}, C.badge(x.days === 0 ? 'đến hạn hôm nay' : `còn ${x.days} ngày`, 'amber')) : x.days !== null && x.days < 0 ? h('div', {}, C.badge('đã qua hạn — đã chi chưa?', 'red')) : x.behind ? h('div', {}, C.badge('đang để dành chậm', 'amber')) : null),
+      h('td', { class: 'small' }, x.g.deadline ? DateUtil.toVN(x.g.deadline) : '—'),
+      h('td', { class: 'num small' }, Mc(x.p.saved), h('span', { class: 'muted' }, ' / ' + Mc(x.g.target))),
+      h('td', { class: 'num' }, x.p.reached ? h('span', { class: 'pos' }, '✓ đủ') : C.money(x.monthly))));
+    grid.append(C.card('Quỹ chi theo năm', h('div', {},
+      an.items.length ? h('div', {},
+        h('div', { class: 'kpi-grid mb-12' },
+          C.kpi({ label: 'Cần để riêng mỗi tháng', value: C.money(an.monthly), sub: `${an.items.length} khoản · tổng ${Mc(an.year)}/năm` }),
+          C.kpi({ label: 'Bình quân nếu chia đều 12 tháng', value: C.money(Math.round(an.year / 12)), sub: 'Mức để dành đều đặn lý tưởng' })),
+        h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Khoản'), h('th', {}, 'Hạn tới'), h('th', { class: 'num' }, 'Đã để dành'), h('th', { class: 'num' }, 'Cần/tháng'))), h('tbody', {}, rows))),
+        h('div', { class: 'small', style: { fontWeight: '600', margin: '12px 0 4px' } }, 'Thêm khoản khác'), presets)
+      : h('div', {}, h('p', { class: 'small', text: 'Những khoản chỉ chi 1–2 lần mỗi năm (bảo hiểm xe, học phí, Tết, đăng kiểm…) thường làm "vỡ" ngân sách của đúng tháng phải trả. Đặt trước số tiền và ngày đến hạn — FinPilot tính mỗi tháng cần để riêng bao nhiêu và nhắc khi sắp tới hạn.' }), presets)),
+      { cls: 'span-6', sub: 'Chia khoản chi lớn hằng năm thành phần để dành mỗi tháng' }));
+  }
 
   /* ---- 3. Khoản lặp lại chưa lập lịch ---- */
   const subs = Planner.candidates(st, today); const cats = Util.byId(st.categories);
