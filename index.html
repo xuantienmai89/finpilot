@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://bgapidatafeed.vps.com.vn https://dchart-api.vndirect.com.vn">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://bgapidatafeed.vps.com.vn https://dchart-api.vndirect.com.vn https://api.anthropic.com">
 <meta name="description" content="FinPilot Offline — quản lý tài chính cá nhân chạy hoàn toàn trên thiết bị, đồng bộ tùy chọn qua Google Drive.">
 <title>FinPilot Offline</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232f5bd3'/%3E%3Cpath d='M8 22l5-6 4 3 7-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='10' r='2.4' fill='%237ef0c0'/%3E%3C/svg%3E">
@@ -819,6 +819,12 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .print-head{display:block!important}
 }
+.ai-chat [hidden]{display:none!important}.ai-chat{display:flex;flex-direction:column;gap:10px}.ai-log{max-height:min(60vh,560px);min-height:220px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+.ai-msg{max-width:92%;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;word-break:break-word}.ai-user{align-self:flex-end;background:var(--primary-soft,rgba(37,99,235,.12));white-space:pre-wrap}.ai-assistant{align-self:flex-start;background:var(--surface-2,rgba(127,127,127,.08));border:1px solid var(--border)}
+.ai-body p{margin:0 0 8px}.ai-body p:last-child{margin-bottom:0}.ai-body ul,.ai-body ol{margin:4px 0 8px;padding-left:20px}.ai-body li{margin:2px 0}.ai-h{font-weight:700;margin:8px 0 4px}.ai-body code{font-size:12.5px;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}.ai-pre{white-space:pre-wrap;font-size:12.5px;background:rgba(127,127,127,.1);padding:8px;border-radius:8px}.ai-table{font-size:13px}.ai-note{margin-top:6px;color:var(--amber)}.ai-typing{color:var(--muted);font-style:italic}
+.ai-sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ai-sugs .qt-cat{white-space:normal;text-align:left}.ai-compose{display:flex;gap:8px;align-items:flex-end}.ai-input{flex:1;resize:vertical;min-height:64px}.ai-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-key-row{display:flex;gap:8px;max-width:560px}.ai-key-row .input{flex:1}.ai-err{color:var(--red);font-size:12px;margin-top:4px}.ai-err:empty{display:none}.ai-q-preview{white-space:pre-wrap;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:13.5px}.ai-privacy{padding-left:18px;margin:10px 0 0}
+@media (max-width:640px){.ai-compose{flex-direction:column;align-items:stretch}.ai-msg{max-width:100%}}
 </style>
 </head>
 <body>
@@ -857,7 +863,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -1264,6 +1270,7 @@ const ICON_PATHS = {
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
   printer: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'
 };
 function Icon(name, size = 18, extraClass = '') {
@@ -10079,6 +10086,336 @@ Pages.dividendRecord = function () {
 /* ==========================================================================
    v1.7 — Gói cho Claude (người dùng tự xem trước & tự dán) + Checklist thiết lập.
    ========================================================================== */
+/* ==========================================================================
+   HỎI ĐÁP AI (v1.28) — gọi Claude API trực tiếp từ trình duyệt bằng API key của người dùng.
+   - Key chỉ nằm trên thiết bị này (localStorage riêng hoặc chỉ trong bộ nhớ phiên):
+     KHÔNG vào state, file sao lưu hay đồng bộ Drive.
+   - Trước mỗi lần gửi: hiện nguyên văn dữ liệu sẽ gửi đi và chờ người dùng bấm "Gửi".
+   - Hội thoại chỉ giữ trong bộ nhớ, tải lại trang là mất.
+   ========================================================================== */
+const AIChat = {
+  URL: 'https://api.anthropic.com/v1/messages',
+  KEY_LS: 'finpilot.ai.key.v1',
+  MODELS: {
+    'claude-opus-5-5': { label: 'Claude Opus 5.5 — phân tích sâu nhất', inP: 4, outP: 20, fallback: true },
+    'claude-sonnet-5-5': { label: 'Claude Sonnet 5.5 — nhanh, rẻ hơn', inP: 2, outP: 10, fallback: true },
+    'claude-haiku-5-5': { label: 'Claude Haiku 5.5 — rất rẻ, câu hỏi đơn giản', inP: 0.1, outP: 0.5, fallback: false }
+  },
+  DEFAULT_MODEL: 'claude-opus-5-5',
+  SUGGEST: [
+    'Tháng này tôi chi tiêu có ổn không? Nên cắt khoản nào trước?',
+    'Quỹ dự phòng của tôi đã đủ chưa? Nếu chưa thì mỗi tháng nên để ra bao nhiêu?',
+    'Tôi nên ưu tiên trả nợ hay tiếp tục đầu tư?',
+    'Danh mục đầu tư của tôi có đang lệch khỏi nguyên tắc tôi đặt ra không?',
+    'Lập giúp tôi kế hoạch 3 việc cụ thể cho tháng tới.'
+  ],
+  SYSTEM: [
+    'Bạn là trợ lý tài chính cá nhân trong ứng dụng FinPilot (offline, người dùng ở Việt Nam, đơn vị tiền là đồng).',
+    'Bên dưới là gói số liệu do FinPilot tự tổng hợp từ dữ liệu của người dùng. Hãy dựa vào đó để trả lời:',
+    '- Luôn trả lời bằng tiếng Việt, xưng "tôi", gọi người dùng là "bạn"; ngắn gọn, đi thẳng vào việc, ưu tiên gạch đầu dòng và con số cụ thể.',
+    '- Nêu rõ con số nào lấy từ gói số liệu, con số nào là giả định hay ước tính của bạn. Không bịa số liệu không có trong gói.',
+    '- Nếu thiếu dữ liệu để kết luận, nói rõ còn thiếu gì và người dùng có thể ghi thêm ở đâu trong FinPilot.',
+    '- Tôn trọng "Nguyên tắc viết tay" của người dùng (nếu có): chỉ ra chỗ lệch thay vì đề xuất trái nguyên tắc mà không giải thích.',
+    '- Khi nói về cổ phiếu, quỹ, sản phẩm tài chính cụ thể: đưa ra cách suy nghĩ và tiêu chí, không khuyến nghị mua/bán chắc chắn.',
+    '- Kết thúc bằng tối đa 3 việc nên làm tiếp theo khi phù hợp.',
+    'Đây là thông tin tham khảo, không thay thế tư vấn tài chính, thuế hay pháp lý chuyên nghiệp.'
+  ].join('\n'),
+
+  mem: { key: null, chat: [], consent: false, ctrl: null, usage: { in: 0, out: 0, cacheRead: 0, cost: 0 } },
+
+  validKey(k) { return /^sk-ant-[A-Za-z0-9_\-]{20,}$/.test(String(k || '').trim()); },
+  storedKey() { try { return localStorage.getItem(this.KEY_LS) || ''; } catch (e) { return ''; } },
+  getKey() { return this.mem.key || this.storedKey(); },
+  hasKey() { return !!this.getKey(); },
+  setKey(k, remember) {
+    k = String(k || '').trim(); this.mem.key = k;
+    try { if (remember) localStorage.setItem(this.KEY_LS, k); else localStorage.removeItem(this.KEY_LS); } catch (e) {}
+  },
+  forget() { this.mem.key = null; try { localStorage.removeItem(this.KEY_LS); } catch (e) {} },
+  maskKey(k) { k = String(k || ''); return k.length > 14 ? k.slice(0, 10) + '…' + k.slice(-4) : '•••'; },
+  model(id) { return this.MODELS[id] ? id : this.DEFAULT_MODEL; },
+  opts() { return Object.assign({ model: this.DEFAULT_MODEL, amounts: false, notes: false }, Util.isObj(App.prefs.ai) ? App.prefs.ai : {}); },
+
+  /** Phần bổ sung cho Gói cho Claude: thu chi gần đây và cơ cấu chi. Không chứa tên/số tài khoản, ghi chú. */
+  extra(st, { amounts = false } = {}) {
+    const today = DateUtil.today(); const mk = DateUtil.monthKey(today); const L = [];
+    const M = v => Brief.vnd(v); const pct = (a, b) => b > 0 ? Brief.pct(a / b * 100, 0) : '—';
+    const lastFull = DateUtil.addMonthKey(mk, -1);
+    const ms = Ledger.monthly(st, DateUtil.addMonthKey(lastFull, -2), lastFull);
+    L.push('## Thu chi gần đây (FinPilot tự tổng hợp)');
+    L.push('');
+    if (amounts) { L.push('| Tháng | Thu | Chi | Tỷ lệ tiết kiệm |'); L.push('|---|---|---|---|'); }
+    else { L.push('| Tháng | Tỷ lệ tiết kiệm | Chi so với thu |'); L.push('|---|---|---|'); }
+    for (const m of ms) {
+      const rate = m.income > 0 ? (m.income - m.expense) / m.income * 100 : null;
+      L.push(amounts ? `| ${m.month} | ${M(m.income)} | ${M(m.expense)} | ${Brief.pct(rate, 0)} |` : `| ${m.month} | ${Brief.pct(rate, 0)} | ${pct(m.expense, m.income)} |`);
+    }
+    // Tháng này so với cùng kỳ (cùng số ngày) TB 3 tháng trước.
+    const d0 = DateUtil.monthStart(mk); const n = DateUtil.diffDays(d0, today);
+    const cur = Ledger.totals(st, d0, today);
+    const prev = [1, 2, 3].map(i => { const s = DateUtil.monthStart(DateUtil.addMonthKey(mk, -i)); const e = DateUtil.addDays(s, n); return Ledger.totals(st, s, e < DateUtil.monthEnd(DateUtil.addMonthKey(mk, -i)) ? e : DateUtil.monthEnd(DateUtil.addMonthKey(mk, -i))).expense; });
+    const avgPrev = Util.sum(prev, x => x) / 3;
+    L.push('');
+    L.push(`- Tháng này (${Brief.date(d0)} → ${Brief.date(today)}, ${n + 1} ngày): ${amounts ? `thu ${M(cur.income)}, chi ${M(cur.expense)}; ` : ''}chi bằng ${pct(cur.expense, avgPrev)} mức trung bình cùng kỳ 3 tháng trước.`);
+    // Cơ cấu chi: tháng này và TB 3 tháng trọn vẹn, gộp theo danh mục (danh mục con hiện dạng "Cha › Con").
+    const byId = Util.byId(st.categories);
+    const now = Ledger.byCategory(st, 'expense', d0, today);
+    const past = Ledger.byCategory(st, 'expense', DateUtil.monthStart(DateUtil.addMonthKey(lastFull, -2)), DateUtil.monthEnd(lastFull));
+    const totNow = Util.sum([...now.values()], v => v.amount), totPast = Util.sum([...past.values()], v => v.amount);
+    const ids = [...new Set([...now.keys(), ...past.keys()])].sort((a, b) => ((past.get(b) || {}).amount || 0) / 3 + ((now.get(b) || {}).amount || 0) - ((past.get(a) || {}).amount || 0) / 3 - ((now.get(a) || {}).amount || 0)).slice(0, 12);
+    if (ids.length) {
+      L.push('');
+      L.push('## Cơ cấu chi tiêu theo danh mục');
+      L.push('');
+      if (amounts) { L.push('| Danh mục | Tháng này (số khoản) | TB/tháng 3 tháng trước |'); L.push('|---|---|---|'); }
+      else { L.push('| Danh mục | Tỷ trọng tháng này | Tỷ trọng 3 tháng trước |'); L.push('|---|---|---|'); }
+      for (const id of ids) {
+        const c = byId.get(id); const name = Brief.safe(c ? Cats.label(st, c) : 'Không rõ'); const a = now.get(id) || { amount: 0, count: 0 }; const b = past.get(id) || { amount: 0 };
+        L.push(amounts ? `| ${name} | ${M(a.amount)} (${a.count}) | ${M(b.amount / 3)} |` : `| ${name} | ${pct(a.amount, totNow)} | ${pct(b.amount, totPast)} |`);
+      }
+    }
+    // Việc nên làm & dự báo dòng tiền (có số tiền) — chỉ khi người dùng bật kèm số tiền.
+    if (amounts) {
+      try {
+        const wk = Planner.week(st, today);
+        if (wk.fc) { L.push(''); L.push('## Dự báo dòng tiền 30 ngày (tài khoản tiền mặt/ngân hàng/ví)'); L.push(''); L.push(`- Hiện có ${M(wk.fc.start)}; thấp nhất ${M(wk.fc.low.value)} vào ${Brief.date(wk.fc.low.date)}; cuối kỳ ${M(wk.fc.end)}.`); }
+        if (wk.todos && wk.todos.length) { L.push(''); L.push('## Việc Trợ lý FinPilot đang nhắc'); L.push(''); for (const t of wk.todos.slice(0, 5)) L.push('- ' + Brief.safe(t.text)); }
+      } catch (e) { /* bỏ qua phần không tính được */ }
+    }
+    return L.join('\n');
+  },
+  context(st, o = this.opts()) {
+    return BriefData.build(st, { includeAmounts: !!o.amounts, includeNotes: !!o.notes }) + '\n\n' + this.extra(st, { amounts: !!o.amounts });
+  },
+  /** Dựng thân request. messages: [{role, content}] — content của assistant giữ nguyên các khối API trả về. */
+  request(model, ctx, messages) {
+    const m = this.MODELS[this.model(model)];
+    const body = {
+      model: this.model(model), max_tokens: 16000, stream: true,
+      thinking: { type: 'adaptive' }, output_config: { effort: 'medium' },
+      system: [{ type: 'text', text: this.SYSTEM }, { type: 'text', text: ctx, cache_control: { type: 'ephemeral' } }],
+      messages
+    };
+    if (m.fallback) body.fallbacks = 'default';
+    const headers = { 'content-type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' };
+    if (m.fallback) headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+    return { body, headers };
+  },
+  errText(status, j) {
+    const msg = j && j.error && j.error.message ? String(j.error.message) : '';
+    if (status === 401) return 'API key không hợp lệ hoặc đã bị thu hồi. Kiểm tra lại key trong Console của Anthropic.';
+    if (status === 403) return 'Key không có quyền dùng mô hình này.' + (msg ? ' (' + msg + ')' : '');
+    if (status === 404) return 'Không tìm thấy mô hình — thử chọn mô hình khác.' + (msg ? ' (' + msg + ')' : '');
+    if (status === 413) return 'Gói số liệu quá lớn. Bỏ bớt tùy chọn kèm theo rồi thử lại.';
+    if (status === 429) return 'Đang vượt giới hạn tốc độ hoặc hết hạn mức của key. Chờ một lát rồi thử lại.' + (msg ? ' (' + msg + ')' : '');
+    if (status === 529 || status === 503) return 'Máy chủ Claude đang quá tải. Thử lại sau ít phút.';
+    if (status === 400 && /credit|balance|billing/i.test(msg)) return 'Tài khoản API hết tín dụng. Nạp thêm trong Console của Anthropic. (' + msg + ')';
+    return `Lỗi ${status || ''} từ Claude API.` + (msg ? ' ' + msg : '');
+  },
+  /** Gửi request dạng stream (SSE). onText(chunk) mỗi khi có chữ mới. Trả { blocks, text, stop, usage }. */
+  async send({ key, model, ctx, messages, signal, onText }) {
+    const { body, headers } = this.request(model, ctx, messages);
+    headers['x-api-key'] = key;
+    let res;
+    try { res = await fetch(this.URL, { method: 'POST', headers, body: JSON.stringify(body), signal }); }
+    catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw new AppError('Không kết nối được tới api.anthropic.com — kiểm tra mạng (hoặc trình duyệt/tiện ích chặn).');
+    }
+    if (!res.ok) { let j = null; try { j = await res.json(); } catch (e) {} throw new AppError(this.errText(res.status, j)); }
+    const blocks = []; let stop = null; const usage = { in: 0, out: 0, cacheRead: 0, cacheWrite: 0 }; let streamErr = null;
+    const handle = ev => {
+      if (!ev || typeof ev !== 'object') return;
+      if (ev.type === 'message_start' && ev.message && ev.message.usage) { const u = ev.message.usage; usage.in = u.input_tokens || 0; usage.cacheRead = u.cache_read_input_tokens || 0; usage.cacheWrite = u.cache_creation_input_tokens || 0; usage.out = u.output_tokens || 0; }
+      else if (ev.type === 'content_block_start') blocks[ev.index] = Object.assign({}, ev.content_block);
+      else if (ev.type === 'content_block_delta') {
+        const b = blocks[ev.index]; const d = ev.delta || {}; if (!b) return;
+        if (d.type === 'text_delta') { b.text = (b.text || '') + d.text; onText && onText(d.text); }
+        else if (d.type === 'thinking_delta') b.thinking = (b.thinking || '') + d.thinking;
+        else if (d.type === 'signature_delta') b.signature = (b.signature || '') + d.signature;
+      }
+      else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && Number.isFinite(ev.usage.output_tokens)) usage.out = ev.usage.output_tokens; }
+      else if (ev.type === 'error') streamErr = ev.error && ev.error.message ? ev.error.message : 'Lỗi trong khi nhận câu trả lời.';
+    };
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    const flush = chunk => {
+      buf += chunk; let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, i); buf = buf.slice(i + 2);
+        const data = raw.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n');
+        if (data) { try { handle(JSON.parse(data)); } catch (e) {} }
+      }
+    };
+    for (;;) { const { done, value } = await reader.read(); if (done) break; flush(dec.decode(value, { stream: true }).replace(/\r\n/g, '\n')); }
+    flush(dec.decode() + '\n\n');
+    if (streamErr) throw new AppError('Claude báo lỗi: ' + streamErr);
+    const clean = blocks.filter(Boolean);
+    return { blocks: clean, text: clean.filter(b => b.type === 'text').map(b => b.text || '').join(''), stop, usage };
+  },
+  cost(model, u) { const m = this.MODELS[this.model(model)]; return ((u.in + (u.cacheWrite || 0) * 1.25 + (u.cacheRead || 0) * 0.1) * m.inP + u.out * m.outP) / 1e6; },
+
+  /** Markdown tối giản → DOM (không dùng innerHTML): tiêu đề, gạch đầu dòng, danh sách số, bảng, **đậm**, `mã`. */
+  md(text) {
+    const frag = document.createDocumentFragment();
+    const inline = s => { const out = []; const re = /(\*\*[^*]+\*\*|`[^`]+`)/g; let last = 0, m; while ((m = re.exec(s))) { if (m.index > last) out.push(s.slice(last, m.index)); const t = m[0]; out.push(t[0] === '`' ? h('code', { text: t.slice(1, -1) }) : h('b', { text: t.slice(2, -2) })); last = m.index + t.length; } if (last < s.length) out.push(s.slice(last)); return out; };
+    const lines = String(text || '').replace(/\r/g, '').split('\n'); let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (!l.trim()) { i++; continue; }
+      let m;
+      if ((m = /^(#{1,4})\s+(.*)$/.exec(l))) { frag.append(h('div', { class: 'ai-h' }, ...inline(m[2]))); i++; continue; }
+      if (/^\s*[-*•]\s+/.test(l)) { const ul = h('ul'); while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) { ul.append(h('li', {}, ...inline(lines[i].replace(/^\s*[-*•]\s+/, '')))); i++; } frag.append(ul); continue; }
+      if (/^\s*\d+[.)]\s+/.test(l)) { const ol = h('ol'); while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { ol.append(h('li', {}, ...inline(lines[i].replace(/^\s*\d+[.)]\s+/, '')))); i++; } frag.append(ol); continue; }
+      if (/^\s*\|.*\|\s*$/.test(l)) {
+        const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(lines[i]); i++; }
+        const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        const tbl = h('table', { class: 'table ai-table' }); const [head, ...rest] = body;
+        if (head) tbl.append(h('thead', {}, h('tr', {}, cells(head).map(c => h('th', {}, ...inline(c))))));
+        tbl.append(h('tbody', {}, rest.map(r => h('tr', {}, cells(r).map(c => h('td', {}, ...inline(c)))))));
+        frag.append(h('div', { class: 'table-wrap' }, tbl)); continue;
+      }
+      if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; } i++; frag.append(h('pre', { class: 'ai-pre', text: buf.join('\n') })); continue; }
+      const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*•]\s|\s*\d+[.)]\s|\s*\||```)/.test(lines[i])) { para.push(lines[i]); i++; }
+      const p = h('p'); para.forEach((x, k) => { if (k) p.append(h('br')); p.append(...inline(x)); }); frag.append(p);
+    }
+    return frag;
+  }
+};
+
+/** Hộp thoại xác nhận trước khi gửi: hiện nguyên văn mọi thứ sẽ rời khỏi máy. Trả true nếu người dùng đồng ý. */
+Pages.aiConsent = function ({ model, ctx, history, question }) {
+  return new Promise(resolve => {
+    let done = false; const fin = v => { if (done) return; done = true; m.close(); resolve(v); };
+    const sess = h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ai_consent_session' }), 'Không hỏi lại cho đến khi tải lại trang');
+    const full = `=== HƯỚNG DẪN HỆ THỐNG ===\n${AIChat.SYSTEM}\n\n=== GÓI SỐ LIỆU ===\n${ctx}`;
+    const ta = h('textarea', { class: 'brief-text', readonly: true, rows: 12, spellcheck: 'false', 'aria-label': 'Nội dung sẽ gửi' }); ta.value = full;
+    const turns = history.filter(x => x.role === 'user').length;
+    const body = h('div', { class: 'brief' },
+      C.callout('alert', h('div', {}, h('b', {}, 'Nội dung dưới đây sẽ được gửi lên máy chủ của Anthropic'), h('div', { class: 'small' }, `qua API key của bạn, mô hình ${AIChat.MODELS[model].label.split(' — ')[0]}. Không có tên/số tài khoản, tên ngân hàng, ghi chú giao dịch. Theo chính sách API của Anthropic, dữ liệu gửi qua API mặc định không dùng để huấn luyện mô hình.`)), 'warn'),
+      h('div', { class: 'small', style: { fontWeight: '600', margin: '8px 0 4px' } }, 'Câu hỏi'), h('div', { class: 'ai-q-preview', text: question }),
+      turns ? h('div', { class: 'tiny muted', style: { marginTop: '4px' } }, `Kèm ${turns} lượt hỏi–đáp trước trong cuộc trò chuyện này.`) : null,
+      h('div', { class: 'small', style: { fontWeight: '600', margin: '10px 0 4px' } }, 'Hướng dẫn & gói số liệu gửi kèm'), ta,
+      h('div', { class: 'tiny muted' }, `${full.length.toLocaleString('vi-VN')} ký tự (≈ ${Math.round(full.length / 3).toLocaleString('vi-VN')} token)`),
+      h('div', { class: 'field mt-12' }, sess));
+    const m = Modal.open({ title: 'Xác nhận gửi cho Claude', body, size: 'lg', onClose: () => fin(false), footer: [
+      h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => fin(false) }, 'Hủy'),
+      h('button', { class: 'btn btn-primary', type: 'button', autofocus: true, onclick: () => { if (sess.querySelector('input').checked) AIChat.mem.consent = true; fin(true); } }, 'Gửi')] });
+  });
+};
+
+Pages.ask = function (view) {
+  const st = App.state; const o = AIChat.opts(); const mem = AIChat.mem;
+  const setO = (k, v) => { const n = Object.assign(AIChat.opts(), { [k]: v }); App.setPref('ai', n); };
+  view.append(C.pageHead('Hỏi đáp AI', 'Hỏi Claude về tình hình tài chính của bạn. FinPilot gửi kèm gói số liệu đã tổng hợp (tỷ lệ %, nguyên tắc, cơ cấu chi tiêu) — bạn xem nguyên văn và bấm đồng ý trước mỗi lần gửi.'));
+  const grid = h('div', { class: 'grid-12' }); view.append(grid);
+
+  /* ---- Thiết lập key ---- */
+  const keyCard = () => {
+    const k = AIChat.getKey(); const remembered = !!AIChat.storedKey();
+    if (k) return C.card('Kết nối Claude API', h('div', {},
+      h('div', { class: 'small' }, '✓ Đang dùng key ', h('code', { text: AIChat.maskKey(k) }), remembered ? ' — đã lưu trên thiết bị này.' : ' — chỉ trong phiên này (tải lại trang sẽ phải nhập lại).'),
+      h('div', { class: 'btn-group mt-12' }, C.btn('Xóa key khỏi thiết bị', async () => { if (!(await Modal.confirm({ title: 'Xóa API key?', message: 'Key sẽ bị xóa khỏi trình duyệt này. Cuộc trò chuyện hiện tại vẫn giữ.', confirmText: 'Xóa', danger: true }))) return; AIChat.forget(); App.render(); Toast.show('Đã xóa key khỏi thiết bị.', { type: 'success' }); }, { icon: 'trash', cls: 'btn-sm btn-ghost' }))),
+      { cls: 'span-12', sub: 'Key không nằm trong dữ liệu, sao lưu hay đồng bộ Drive' });
+    const inp = h('input', { type: 'password', class: 'input', name: 'ai_key', placeholder: 'sk-ant-…', autocomplete: 'off', spellcheck: 'false' });
+    const rem = h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'ai_remember', checked: true }), 'Ghi nhớ trên thiết bị này');
+    const err = h('div', { class: 'ai-err', role: 'alert' });
+    const save = () => { const v = inp.value.trim(); if (!AIChat.validKey(v)) { err.textContent = 'Key phải bắt đầu bằng "sk-ant-" (lấy trong Console của Anthropic → API Keys).'; return; } AIChat.setKey(v, rem.querySelector('input').checked); App.render(); Toast.show('Đã lưu key. Hãy đặt câu hỏi đầu tiên.', { type: 'success' }); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    return C.card('Kết nối Claude API', h('div', {},
+      h('p', { class: 'small', text: 'Cần API key của chính bạn (trả phí theo lượng dùng, tính vào tài khoản Anthropic của bạn). Tạo key tại console.anthropic.com → API Keys. Key chỉ lưu trong trình duyệt này và chỉ được gửi tới api.anthropic.com.' }),
+      h('div', { class: 'ai-key-row' }, inp, C.btn('Lưu key', save, { cls: 'btn-primary' })), err, h('div', { class: 'field mt-8' }, rem),
+      h('div', { class: 'tiny muted', style: { marginTop: '6px' } }, 'Dùng máy chung? Bỏ chọn "Ghi nhớ" — key chỉ giữ tới khi tải lại trang.')),
+      { cls: 'span-12' });
+  };
+  grid.append(keyCard());
+  if (!AIChat.hasKey()) return;
+
+  /* ---- Khung trò chuyện ---- */
+  const log = h('div', { class: 'ai-log', 'aria-live': 'polite' });
+  const usageEl = h('div', { class: 'tiny muted' });
+  const showUsage = () => { const u = mem.usage; usageEl.textContent = u.in || u.out ? `Phiên này: ${(u.in + u.cacheRead).toLocaleString('vi-VN')} token vào (${u.cacheRead.toLocaleString('vi-VN')} từ bộ nhớ đệm) · ${u.out.toLocaleString('vi-VN')} token ra · ≈ $${u.cost.toFixed(u.cost < 0.1 ? 3 : 2)}` : ''; };
+  const bubble = (role, content, note) => {
+    const b = h('div', { class: 'ai-msg ai-' + role });
+    if (role === 'user') b.append(h('div', { class: 'ai-body', text: content }));
+    else b.append(h('div', { class: 'ai-body' }, content instanceof Node ? content : AIChat.md(content)));
+    if (note) b.append(h('div', { class: 'ai-note tiny', text: note }));
+    return b;
+  };
+  const drawLog = () => {
+    log.replaceChildren();
+    for (const t of mem.chat) log.append(bubble(t.role, t.role === 'user' ? t.text : t.text, t.note));
+    if (!mem.chat.length) log.append(h('div', { class: 'ai-empty' },
+      h('div', { class: 'small muted', text: 'Gợi ý câu hỏi:' }),
+      h('div', { class: 'ai-sugs' }, AIChat.SUGGEST.map(s => h('button', { type: 'button', class: 'qt-cat', onclick: () => { ta.value = s; ta.focus(); } }, s)))));
+    log.scrollTop = log.scrollHeight;
+  };
+  const ta = h('textarea', { class: 'input ai-input', rows: 3, name: 'ai_q', placeholder: 'Hỏi gì cũng được về tiền của bạn… (Ctrl+Enter để gửi)' });
+  const sendBtn = C.btn('Gửi', () => ask(), { cls: 'btn-primary', icon: 'right' });
+  const stopBtn = C.btn('Dừng', () => { if (mem.ctrl) mem.ctrl.abort(); }, { cls: 'btn-ghost', icon: 'x' }); stopBtn.hidden = true;
+  const clearBtn = C.btn('Cuộc trò chuyện mới', () => { if (mem.ctrl) return; mem.chat = []; drawLog(); }, { cls: 'btn-sm btn-ghost', icon: 'plus' });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); } });
+
+  async function ask() {
+    const q = ta.value.trim(); if (!q || mem.ctrl) return;
+    if (q.length > 4000) { Toast.show('Câu hỏi quá dài (tối đa 4.000 ký tự).', { type: 'warn' }); return; }
+    const opt = AIChat.opts(); const model = AIChat.model(opt.model); const ctx = AIChat.context(App.state, opt);
+    const history = mem.chat.filter(t => !t.local).map(t => ({ role: t.role, content: t.role === 'user' ? t.text : t.blocks }));
+    if (!mem.consent && !(await Pages.aiConsent({ model, ctx, history, question: q }))) return;
+    const key = AIChat.getKey(); if (!key) { App.render(); return; }
+    const userTurn = { role: 'user', text: q }; mem.chat.push(userTurn); ta.value = '';
+    drawLog();
+    const live = h('div', { class: 'ai-body' }, h('span', { class: 'ai-typing', text: 'Claude đang suy nghĩ…' }));
+    const liveB = h('div', { class: 'ai-msg ai-assistant' }, live); log.append(liveB); log.scrollTop = log.scrollHeight;
+    let acc = ''; let raf = 0;
+    const paint = () => { raf = 0; live.replaceChildren(AIChat.md(acc)); log.scrollTop = log.scrollHeight; };
+    mem.ctrl = new AbortController(); sendBtn.hidden = true; stopBtn.hidden = false; clearBtn.disabled = true;
+    try {
+      const r = await AIChat.send({ key, model, ctx, messages: history.concat({ role: 'user', content: q }), signal: mem.ctrl.signal, onText: t => { acc += t; if (!raf) raf = requestAnimationFrame(paint); } });
+      const u = mem.usage; u.in += r.usage.in + (r.usage.cacheWrite || 0); u.cacheRead += r.usage.cacheRead; u.out += r.usage.out; u.cost += AIChat.cost(model, r.usage);
+      let note = null;
+      if (r.stop === 'refusal') note = 'Claude từ chối trả lời câu này. Thử diễn đạt lại.';
+      else if (r.stop === 'max_tokens') note = 'Câu trả lời bị cắt vì quá dài — hỏi "tiếp tục" để xem phần còn lại.';
+      if (r.stop === 'refusal' || !r.text.trim()) { mem.chat.pop(); mem.chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: r.text || '(Không có nội dung)', note: note || 'Không có câu trả lời.', local: true }); }
+      else mem.chat.push({ role: 'assistant', text: r.text, blocks: r.blocks, note });
+    } catch (e) {
+      // Lỗi/dừng giữa chừng: không đưa lượt này vào hội thoại gửi đi lần sau.
+      mem.chat.pop();
+      const aborted = e && e.name === 'AbortError';
+      mem.chat.push({ role: 'user', text: q, local: true }, { role: 'assistant', text: acc || (aborted ? '' : '⚠ ' + (e.message || String(e))), note: aborted ? 'Đã dừng — lượt này không được đưa vào cuộc trò chuyện.' : 'Lượt này không được đưa vào cuộc trò chuyện.', local: true });
+      if (!aborted) Toast.show(e.message || String(e), { type: 'error' });
+      if (!aborted && /API key không hợp lệ/.test(e.message || '')) ta.value = q;
+    } finally {
+      if (raf) cancelAnimationFrame(raf);
+      mem.ctrl = null; sendBtn.hidden = false; stopBtn.hidden = true; clearBtn.disabled = false;
+      if (document.contains(log)) { drawLog(); showUsage(); }
+    }
+  }
+
+  const modelSel = F.select('ai_model', Object.entries(AIChat.MODELS).map(([v, m]) => ({ value: v, label: m.label })), AIChat.model(o.model));
+  modelSel.addEventListener('change', () => setO('model', modelSel.value));
+  const chk = (name, key, label) => { const el = h('label', { class: 'check' }, h('input', { type: 'checkbox', name, checked: !!o[key], onchange: e => setO(key, e.target.checked) }), label); return el; };
+  const preview = C.btn('Xem gói số liệu', () => { const c = AIChat.context(App.state, AIChat.opts()); const t = h('textarea', { class: 'brief-text', readonly: true, rows: 18, spellcheck: 'false' }); t.value = c; const m = Modal.open({ title: 'Gói số liệu gửi kèm', body: h('div', { class: 'brief' }, t, h('div', { class: 'tiny muted', text: `${c.length.toLocaleString('vi-VN')} ký tự` })), size: 'lg', footer: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, 'Đóng')] }); }, { cls: 'btn-sm btn-ghost', icon: 'eye' });
+
+  grid.append(C.card('Trò chuyện', h('div', { class: 'ai-chat' }, log,
+    h('div', { class: 'ai-compose' }, ta, h('div', { class: 'btn-group' }, sendBtn, stopBtn)),
+    h('div', { class: 'ai-foot' }, usageEl, clearBtn)),
+    { cls: 'span-8', sub: 'Thông tin tham khảo, không thay thế tư vấn tài chính chuyên nghiệp' }));
+  grid.append(C.card('Tùy chọn', h('div', {},
+    F.field('Mô hình', modelSel),
+    h('div', { class: 'field' }, chk('ai_amounts', 'amounts', 'Kèm số tiền tuyệt đối (thu chi, tài sản, nợ, dự báo dòng tiền)'), chk('ai_notes', 'notes', 'Kèm lý do trong Nhật ký quyết định')),
+    h('p', { class: 'tiny muted', text: 'Không kèm số tiền: Claude chỉ thấy tỷ lệ %, nên trả lời kiểu "bao nhiêu tiền" sẽ kém chính xác hơn. Bật lên nếu bạn chấp nhận gửi số tiền.' }),
+    h('div', { class: 'btn-group' }, preview),
+    h('ul', { class: 'tiny muted ai-privacy' },
+      h('li', {}, 'Không bao giờ gửi: tên/số tài khoản, tên ngân hàng, ghi chú giao dịch, tên người nhận.'),
+      h('li', {}, mem.consent ? 'Đang gửi không hỏi lại (đến khi tải lại trang).' : 'Mỗi lần gửi đều hỏi lại và hiện nguyên văn nội dung.'),
+      h('li', {}, 'Cuộc trò chuyện chỉ ở trong bộ nhớ tab này, không lưu lại.'),
+      h('li', {}, 'Mô hình Opus/Sonnet bật chế độ dự phòng: nếu bị từ chối vì bộ lọc an toàn, máy chủ tự chạy lại bằng mô hình khác.'))),
+    { cls: 'span-4' }));
+  drawLog(); showUsage();
+  if (!mem.chat.length) setTimeout(() => { if (document.contains(ta) && window.matchMedia('(pointer:fine)').matches) ta.focus({ preventScroll: true }); }, 50);
+};
+
 Pages.claudeBrief = function () {
   const st = App.state; let amounts = false, notes = false;
   const ta = h('textarea', { class: 'brief-text', readonly: true, rows: 14, 'aria-label': 'Nội dung gói cho Claude', spellcheck: 'false' });
@@ -10111,7 +10448,7 @@ Pages.claudeBrief = function () {
 Pages.briefCard = function () {
   return C.card('Gói cho Claude', h('div', {},
     h('p', { class: 'small', text: 'Tạo bản tóm tắt tình hình tài chính (tỷ trọng %, nguyên tắc bạn đặt, quỹ dự phòng, danh mục và định giá của bạn) để dán vào Claude khi muốn hỏi ý kiến. Bạn xem trước toàn văn; mặc định không có số tiền tuyệt đối, tên hay số tài khoản.' }),
-    h('div', { class: 'btn-group mt-12' }, C.btn('Tạo gói cho Claude', () => Pages.claudeBrief(), { icon: 'copy', cls: 'btn-primary' }))), { cls: 'span-6', sub: 'Không kết nối tự động — chỉ khi bạn tự bấm và tự dán' });
+    h('div', { class: 'btn-group mt-12' }, C.btn('Tạo gói cho Claude', () => Pages.claudeBrief(), { icon: 'copy', cls: 'btn-primary' }), C.btn('Hỏi trực tiếp trong app', () => App.navigate('ask'), { icon: 'chat' }))), { cls: 'span-6', sub: 'Không kết nối tự động — chỉ khi bạn tự bấm và tự dán' });
 };
 
 /** Thẻ "Thiết lập FinPilot" trên Tổng quan: tự tick theo dữ liệu, ẩn được trên thiết bị này. */
@@ -10895,6 +11232,7 @@ const ROUTES = {
   budgets: { title: 'Ngân sách', icon: 'pie' },
   reports: { title: 'Báo cáo & phân tích', icon: 'chart', period: true },
   advisor: { title: 'Trợ lý tài chính', icon: 'compass' },
+  ask: { title: 'Hỏi đáp AI', icon: 'chat' },
   assets: { title: 'Tài sản & nợ', icon: 'building' },
   goals: { title: 'Mục tiêu tài chính', icon: 'target' },
   discipline: { title: 'Kỷ luật tài chính', icon: 'lock' },
@@ -10908,7 +11246,7 @@ const ROUTES = {
 };
 /** v1.9.1 — menu chia nhóm theo nhịp dùng (chỉ đổi cách xếp, không đổi đường dẫn). */
 const NAV_GROUPS = [
-  ['Hằng ngày', ['dashboard', 'advisor', 'transactions', 'budgets', 'reports']],
+  ['Hằng ngày', ['dashboard', 'advisor', 'ask', 'transactions', 'budgets', 'reports']],
   ['Nợ & tiền', ['assets', 'accounts', 'savings', 'goals', 'recurring']],
   ['Đầu tư', ['portfolio', 'layers', 'journal', 'discipline']],
   ['Hệ thống', ['health', 'data', 'settings']]
@@ -11277,7 +11615,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
