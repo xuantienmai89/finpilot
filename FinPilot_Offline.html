@@ -8240,7 +8240,7 @@ const Reports = {
     const ys = YearReview.years(st); if (!ys.includes(App.ui.rptYear)) App.ui.rptYear = ys[0];
     const y = App.ui.rptYear; const R = YearReview.build(st, y); const M = Money.compact;
     const seg = h('div', { class: 'segmented rpt-noprint', role: 'tablist', 'aria-label': 'Chọn năm', style: { display: 'inline-flex', marginBottom: '12px' } }, ys.slice(0, 6).map(v => h('button', { type: 'button', role: 'tab', class: 'seg-btn btn-sm' + (v === y ? ' active' : ''), 'aria-selected': String(v === y), onclick: () => { App.ui.rptYear = v; App.render(); } }, String(v))));
-    box.append(seg);
+    box.append(h('div', { class: 'flex flex-wrap between rpt-noprint', style: { gap: '8px', alignItems: 'flex-start' } }, seg, C.btn('Gói cho Claude', () => Pages.claudeBrief('year'), { icon: 'copy', cls: 'btn-sm btn-ghost' })));
     if (!R.cur.income && !R.cur.expense) { box.append(C.card(null, C.empty('chart', `Chưa có giao dịch năm ${y}`, 'Ghi thu chi để có bản tổng kết năm.'))); return; }
     const dPct = (a, b) => b > 0 ? `${a >= b ? '+' : '−'}${Math.abs(Math.round((a - b) / b * 100))}% so với cùng kỳ ${y - 1}` : null;
     box.append(h('div', { class: 'small muted mb-12', text: R.partial ? `Năm ${y} tính đến ${DateUtil.toVN(R.to)} (${R.days} ngày). So sánh với cùng kỳ năm ${y - 1} (01/01 → ${DateUtil.toVN(R.pTo)}).` : `Cả năm ${y}. So sánh với năm ${y - 1}.` }));
@@ -10665,12 +10665,111 @@ Pages.ask = function (view) {
   if (!mem.chat.length) setTimeout(() => { if (document.contains(ta) && window.matchMedia('(pointer:fine)').matches) ta.focus({ preventScroll: true }); }, 50);
 };
 
-Pages.claudeBrief = function () {
-  const st = App.state; let amounts = false, notes = false;
+/* ==========================================================================
+   v1.29 — GÓI CHO CLAUDE THEO CHỦ ĐỀ: mỗi gói gọn, đúng một câu hỏi, kèm câu hỏi gợi ý.
+   Mặc định không có số tiền tuyệt đối: dùng tỷ lệ % thu nhập / tổng chi và "số tháng chi tiêu".
+   Không có tên/số tài khoản, tên ngân hàng, ghi chú; tên khoản nợ thay bằng loại nợ.
+   ========================================================================== */
+const TopicBrief = {
+  TOPICS: {
+    overview: { label: 'Tổng quan & đầu tư', hint: 'Phân bổ tài sản theo lớp, nguyên tắc viết tay, danh mục cổ phiếu.' },
+    spending: { label: 'Chi tiêu & ngân sách', hint: '3 tháng gần nhất: cơ cấu chi, thay đổi so với 3 tháng trước, ngân sách tháng này, khoản lặp lại.' },
+    debt: { label: 'Nợ & trả nợ', hint: 'Từng khoản nợ (lãi suất, dư nợ so với thu nhập), tiền trả hàng tháng, lãi đã trả 12 tháng.' },
+    goals: { label: 'Mục tiêu & quỹ', hint: 'Tiến độ từng mục tiêu, số cần để dành mỗi tháng so với khả năng, quỹ chi theo năm, dự phòng.' },
+    year: { label: 'Tổng kết năm', hint: 'Năm nay so với cùng kỳ năm trước: tỷ lệ tiết kiệm, danh mục tăng/giảm, tháng cao điểm.' }
+  },
+  pc(x, d = 1) { return x === null || x === undefined || !Number.isFinite(x) ? '—' : (Math.round(x * 10 ** d) / 10 ** d).toLocaleString('vi-VN', { maximumFractionDigits: d }) + '%'; },
+  n1(x) { return (Math.round(x * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }); },
+  /** Số tiền: có số tuyệt đối thì in số, không thì quy ra "x% thu nhập TB tháng" hoặc "x tháng chi tiêu". */
+  ctx(st, amounts, today) {
+    const k0 = DateUtil.monthKey(today); const keys = [1, 2, 3].map(i => DateUtil.addMonthKey(k0, -i)).reverse();
+    const ms = keys.map(k => ({ month: k, ...Ledger.totals(st, DateUtil.monthStart(k), DateUtil.monthEnd(k)) }));
+    const inc = Util.sum(ms, m => m.income) / 3, exp = Util.sum(ms, m => m.expense) / 3;
+    const M = v => Money.format(Math.round(v));
+    const rel = (v, base = 'inc') => amounts ? M(v) : base === 'inc' ? (inc > 0 ? `${this.pc(v / inc * 100)} thu nhập TB tháng` : 'không quy đổi được (chưa có thu nhập)') : (exp > 0 ? `${this.n1(v / exp)} tháng chi tiêu` : '—');
+    return { keys, ms, inc, exp, M, rel, from: DateUtil.monthStart(keys[0]), to: DateUtil.monthEnd(keys[2]) };
+  },
+  head(title, today, amounts, X) {
+    return [`# FinPilot — ${title}`, '', `Ngày xuất: ${DateUtil.toVN(today)} · đơn vị VND · ${amounts ? 'CÓ số tiền tuyệt đối' : 'KHÔNG có số tiền tuyệt đối — số tiền quy ra % thu nhập trung bình tháng hoặc "số tháng chi tiêu"'}.`,
+      `Căn cứ 3 tháng trọn gần nhất: ${X.keys.map(k => DateUtil.monthShort(k)).join(', ')}.` + (X.inc > 0 ? ` Tỷ lệ chi/thu TB: ${this.pc(X.exp / X.inc * 100)}.` : ''), ''];
+  },
+  ask(list) { return ['', '## Câu hỏi cho Claude', ...list.map(q => `- ${q}`), '', '_Số liệu tự tính từ sổ thu chi cá nhân; có thể thiếu khoản chưa ghi. Hãy hỏi lại nếu cần thêm thông tin trước khi khuyên._']; },
+  spending(st, o, today) {
+    const X = this.ctx(st, o.amounts, today); const L = this.head('Chi tiêu & ngân sách', today, o.amounts, X);
+    L.push('## Thu chi từng tháng', '| Tháng | Thu | Chi | Tỷ lệ tiết kiệm |', '|---|---|---|---|');
+    for (const m of X.ms) L.push(`| ${DateUtil.monthShort(m.month)} | ${o.amounts ? X.M(m.income) : (X.inc > 0 ? this.pc(m.income / X.inc * 100, 0) + ' TB' : '—')} | ${o.amounts ? X.M(m.expense) : (X.inc > 0 ? this.pc(m.expense / X.inc * 100, 0) + ' thu TB' : '—')} | ${this.pc(m.savingsRate, 0)} |`);
+    const pFrom = DateUtil.monthStart(DateUtil.addMonthKey(X.keys[0], -3)), pTo = DateUtil.monthEnd(DateUtil.addMonthKey(X.keys[0], -1));
+    const cur = Ledger.byCategory(st, 'expense', X.from, X.to), prev = Ledger.byCategory(st, 'expense', pFrom, pTo);
+    const first = (Ledger.sortedTxns(st)[0] || {}).date || today; const hasP = first <= pFrom; // chỉ so khi 3 tháng trước đó đã có dữ liệu trọn vẹn
+    const tot = Util.sum([...cur.values()], v => v.amount), ptot = hasP ? Util.sum([...prev.values()], v => v.amount) : 0; const cats = Util.byId(st.categories);
+    const rows = [...cur.entries()].map(([id, v]) => ({ name: cats.get(id) ? Cats.label(st, cats.get(id)) : 'Trả lãi vay', ...v, share: tot ? v.amount / tot * 100 : 0, pshare: ptot && prev.get(id) ? prev.get(id).amount / ptot * 100 : null, pamt: prev.get(id) ? prev.get(id).amount : 0 })).sort((a, b) => b.amount - a.amount).slice(0, 14);
+    L.push('', '## Cơ cấu chi 3 tháng (so với 3 tháng trước đó)', `| Danh mục | Tỷ trọng | 3 tháng trước${hasP ? '' : ' (chưa đủ dữ liệu)'} | Số khoản | TB/tháng |`, '|---|---|---|---|---|');
+    for (const r of rows) L.push(`| ${r.name} | ${this.pc(r.share)} | ${!hasP ? '—' : r.pshare === null ? 'mới' : this.pc(r.pshare)} | ${r.count} | ${X.rel(r.amount / 3)} |`);
+    if (ptot > 0) L.push('', `Tổng chi 3 tháng ${tot >= ptot ? 'tăng' : 'giảm'} ${this.pc(Math.abs(tot - ptot) / ptot * 100)} so với 3 tháng trước đó.`);
+    const one = Ledger.expenseEntries(st).filter(x => x.txn.isOneOff && x.date >= X.from && x.date <= X.to); if (one.length) L.push(`Trong đó ${one.length} khoản được đánh dấu "chi một lần / bất thường" (${this.pc(Util.sum(one, x => x.amount) / (tot || 1) * 100)} tổng chi).`);
+    const mk = DateUtil.monthKey(today); const bu = Budget.usage(st, mk); const dayPct = Number(today.slice(8)) / DateUtil.dim(...DateUtil.ymd(today).slice(0, 2)) * 100;
+    if (bu.rows.length || bu.all) {
+      L.push('', `## Ngân sách ${DateUtil.monthLabel(mk).toLowerCase()} (đã qua ${this.pc(dayPct, 0)} tháng)`, '| Ngân sách | Đã dùng | Hạn mức |', '|---|---|---|');
+      if (bu.all) L.push(`| ${bu.all.label} | ${Number.isFinite(bu.all.pct) ? this.pc(bu.all.pct, 0) : 'vượt'} | ${X.rel(bu.all.limit)} |`);
+      for (const r of bu.rows) L.push(`| ${r.cat ? r.cat.name : '?'} | ${Number.isFinite(r.pct) ? this.pc(r.pct, 0) : 'vượt'} | ${X.rel(r.limit)} |`);
+    }
+    const subs = Planner.candidates(st, today).filter(s => s.type === 'expense').slice(0, 12);
+    if (subs.length) { L.push('', '## Khoản chi lặp lại phát hiện được', '| Khoản | Chu kỳ | Quy ra mỗi tháng |', '|---|---|---|'); for (const s of subs) L.push(`| ${s.name} | ${s.label || ''} | ${X.rel(s.perYear / 12)} |`); }
+    return L.concat(this.ask(['Nhóm chi nào đang bất thường hoặc tăng nhanh, và nguyên nhân có thể là gì?', 'Gợi ý hạn mức ngân sách hợp lý cho từng nhóm dựa trên 3 tháng này (giữ tỷ lệ tiết kiệm ≥ mục tiêu ' + st.settings.savingsRateTarget + '%).', 'Khoản lặp lại nào nên cắt hoặc đổi gói rẻ hơn?', 'Đề xuất 3 thay đổi nhỏ, cụ thể cho tháng tới.'])).join('\n');
+  },
+  debt(st, o, today) {
+    const X = this.ctx(st, o.amounts, today); const L = this.head('Nợ & trả nợ', today, o.amounts, X);
+    const cur = Ledger.current(st); const live = st.debts.filter(d => d.active && (cur.debtBalances.get(d.id) || 0) > 0);
+    if (!live.length) return L.concat(['Hiện không có khoản nợ nào còn dư nợ.']).join('\n');
+    const from12 = DateUtil.addDays(today, -365); const by = new Map(live.map(d => [d.id, { p3: 0, i3: 0, i12: 0, n3: 0 }]));
+    for (const t of st.transactions) { const r = by.get(t.debtId); if (!r || t.type !== 'debt_payment') continue; if (t.date >= from12 && t.date <= today) r.i12 += t.interest || 0; if (t.date >= X.from && t.date <= X.to) { r.p3 += t.principal || 0; r.i3 += t.interest || 0; r.n3++; } }
+    L.push('## Các khoản nợ', '| Khoản | Loại | Lãi suất/năm | Dư nợ | Trả TB/tháng (gốc + lãi, 3 tháng) | Lãi đã trả 12 tháng |', '|---|---|---|---|---|---|');
+    live.forEach((d, i) => { const r = by.get(d.id); L.push(`| Nợ ${i + 1} | ${DEBT_TYPES[d.type] || d.type} | ${d.interestRate === null ? 'chưa nhập' : this.pc(d.interestRate, 2)} | ${X.rel(cur.debtBalances.get(d.id))} | ${X.rel((r.p3 + r.i3) / 3)} | ${X.rel(r.i12)} |`); });
+    const pay = Util.sum([...by.values()], r => r.p3 + r.i3) / 3;
+    L.push('', `Tổng dư nợ: ${X.rel(cur.liabilities)}${o.amounts ? '' : ` (= ${X.rel(cur.liabilities, 'exp')})`}. Tiền trả nợ TB/tháng: ${X.rel(pay)}${X.inc > 0 ? ` — tỷ lệ trả nợ/thu nhập ${this.pc(pay / X.inc * 100)}` : ''}.`);
+    L.push(`Tiền mặt & tiền gửi thanh khoản: ${X.rel(cur.liquid, 'exp')}.`);
+    return L.concat(this.ask(['Nên ưu tiên trả khoản nào trước (lãi cao trước hay dư nợ nhỏ trước) và vì sao, với số liệu này?', 'Nếu mỗi tháng trả thêm 10% thu nhập vào nợ, khoảng bao lâu hết nợ và tiết kiệm được bao nhiêu lãi?', 'Có nên dùng một phần tiền thanh khoản để trả bớt nợ không, sau khi giữ quỹ dự phòng?', 'Khoản nào nên cân nhắc đảo nợ / chuyển sang lãi suất thấp hơn?'])).join('\n');
+  },
+  goals(st, o, today) {
+    const X = this.ctx(st, o.amounts, today); const L = this.head('Mục tiêu & quỹ', today, o.amounts, X);
+    const save = Util.sum(X.ms, m => m.net) / 3; const cur = Ledger.current(st);
+    L.push(`Để dành được TB/tháng (thu − chi): ${X.rel(save)}${o.amounts && X.inc > 0 ? ` (${this.pc(save / X.inc * 100)} thu nhập)` : ''}. Quỹ thanh khoản hiện có: ${X.rel(cur.liquid, 'exp')}; mục tiêu dự phòng ${st.settings.emergencyTargetMonths} tháng chi tiêu.`, '');
+    const gs = st.goals.filter(g => g.status !== 'done');
+    if (gs.length) {
+      L.push('## Mục tiêu', '| Mục tiêu | Loại | Đã đạt | Còn thiếu | Hạn | Cần để dành/tháng |', '|---|---|---|---|---|---|');
+      for (const g of gs) { const p = Goals.progress(st, g, today); L.push(`| ${g.name} | ${GOAL_TYPES[g.type] || g.type} | ${this.pc(p.pct, 0)} | ${X.rel(p.remaining)} | ${g.deadline ? DateUtil.toVN(g.deadline) + (p.overdue ? ' (quá hạn)' : '') : 'không đặt'} | ${p.requiredMonthly ? X.rel(p.requiredMonthly) : '—'} |`); }
+      const need = Util.sum(gs.map(g => Goals.progress(st, g, today)), p => p.requiredMonthly || 0);
+      L.push('', `Tổng cần để dành mỗi tháng cho các mục tiêu có hạn: ${X.rel(need)}${save > 0 ? ` — bằng ${this.pc(need / save * 100, 0)} số đang để dành được` : ''}.`);
+    } else L.push('Chưa đặt mục tiêu nào.');
+    const an = Goals.annual(st, today); if (an.items.length) L.push(`Quỹ chi theo năm: ${an.items.length} khoản, cần ${X.rel(an.monthly)}/tháng để đủ khi đến hạn.`);
+    return L.concat(this.ask(['Với khả năng để dành hiện tại, các mục tiêu này có khả thi đúng hạn không? Nên ưu tiên, lùi hạn hay giảm mục tiêu nào?', 'Nên chia số để dành mỗi tháng cho từng mục tiêu và quỹ dự phòng như thế nào?', 'Mục tiêu dài hạn (trên 3 năm) nên để ở kênh nào thay vì tiền gửi thanh toán?'])).join('\n');
+  },
+  year(st, o, today) {
+    const y = Number(today.slice(0, 4)); const R = YearReview.build(st, y, today); const X = this.ctx(st, o.amounts, today);
+    const L = [`# FinPilot — Tổng kết năm ${y}`, '', `Ngày xuất: ${DateUtil.toVN(today)} · ${R.partial ? `tính đến ${DateUtil.toVN(R.to)}, so với cùng kỳ năm ${y - 1}` : `cả năm, so với năm ${y - 1}`} · ${o.amounts ? 'CÓ số tiền tuyệt đối' : 'KHÔNG có số tiền tuyệt đối'}.`, ''];
+    L.push(`- Tỷ lệ tiết kiệm: ${this.pc(R.savingsRate, 0)}${R.prevRate !== null ? ` (năm trước cùng kỳ ${this.pc(R.prevRate, 0)})` : ''}; mục tiêu ${st.settings.savingsRateTarget}%.`);
+    if (R.hasPrev && R.prev.expense > 0) L.push(`- Tổng chi ${R.cur.expense >= R.prev.expense ? 'tăng' : 'giảm'} ${this.pc(Math.abs(R.cur.expense - R.prev.expense) / R.prev.expense * 100, 0)}; tổng thu ${R.cur.income >= R.prev.income ? 'tăng' : 'giảm'} ${R.prev.income > 0 ? this.pc(Math.abs(R.cur.income - R.prev.income) / R.prev.income * 100, 0) : '—'}.`);
+    if (o.amounts) L.push(`- Thu ${X.M(R.cur.income)} · chi ${X.M(R.cur.expense)} · để dành ${X.M(R.cur.net)}.`);
+    if (R.nw) L.push(`- Tài sản ròng ${R.nw.change >= 0 ? 'tăng' : 'giảm'} ${o.amounts ? X.M(Math.abs(R.nw.change)) : (R.nw.from.netWorth > 0 ? this.pc(Math.abs(R.nw.change) / R.nw.from.netWorth * 100, 0) : '')} (${DateUtil.toVN(R.nw.from.date)} → ${DateUtil.toVN(R.nw.to.date)}).`);
+    L.push('', '## Chi theo danh mục', `| Danh mục | Tỷ trọng | Thay đổi so với ${y - 1}${R.hasPrev ? '' : ' (chưa có dữ liệu năm trước)'} |`, '|---|---|---|');
+    for (const r of R.exp.slice(0, 12)) L.push(`| ${r.name} | ${this.pc(r.share)} | ${!R.hasPrev ? '—' : r.prev > 0 ? (r.amount >= r.prev ? '+' : '−') + this.pc(Math.abs(r.amount - r.prev) / r.prev * 100, 0) : 'mới'} |`);
+    L.push('', '## Từng tháng', '| Tháng | Chi so với TB năm | Tỷ lệ tiết kiệm |', '|---|---|---|');
+    const avg = Util.sum(R.shown, m => m.expense) / Math.max(1, R.shown.length);
+    for (const m of R.shown) L.push(`| ${DateUtil.monthShort(m.month)} | ${avg > 0 ? this.pc(m.expense / avg * 100, 0) : '—'} | ${this.pc(m.savingsRate, 0)} |`);
+    L.push('', `Ghi chép: ${R.activeDays}/${R.spanDays} ngày có giao dịch.`);
+    return L.concat(this.ask(['Nhận xét năm tài chính này: điểm tốt, điểm cần sửa.', 'Đặt 3 mục tiêu cụ thể, đo được cho năm tới dựa trên số liệu này.', 'Danh mục nào nên đặt ngân sách chặt hơn năm tới, mức bao nhiêu % tổng chi?'])).join('\n');
+  },
+  build(st, topic, o = {}, today = DateUtil.today()) { return topic === 'overview' || !this[topic] ? BriefData.build(st, { includeAmounts: !!o.amounts, includeNotes: !!o.notes }) : this[topic](st, o, today); }
+};
+Pages.claudeBrief = function (topic0) {
+  const st = App.state; let amounts = false, notes = false; let topic = TopicBrief.TOPICS[topic0] ? topic0 : (TopicBrief.TOPICS[App.prefs.briefTopic] ? App.prefs.briefTopic : 'overview');
   const ta = h('textarea', { class: 'brief-text', readonly: true, rows: 14, 'aria-label': 'Nội dung gói cho Claude', spellcheck: 'false' });
-  const meta = h('div', { class: 'tiny muted' });
-  const draw = () => { const md = BriefData.build(st, { includeAmounts: amounts, includeNotes: notes }); ta.value = md; meta.textContent = `${md.split('\n').length} dòng · ${md.length.toLocaleString('vi-VN')} ký tự`; return md; };
-  const amt = h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'brief_amounts', onchange: e => { amounts = e.target.checked; draw(); } }), 'Kèm số tiền tuyệt đối (tổng tài sản, nợ, khối lượng cổ phiếu)');
+  const meta = h('div', { class: 'tiny muted' }); const hint = h('div', { class: 'small muted', style: { margin: '-4px 0 10px' } });
+  // v1.29 — chọn chủ đề: mỗi gói nhỏ, tập trung một câu hỏi, có sẵn câu hỏi gợi ý ở cuối.
+  const seg = h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Chủ đề gói' });
+  const paintSeg = () => seg.replaceChildren(...Object.entries(TopicBrief.TOPICS).map(([k, t]) => h('button', { type: 'button', role: 'tab', class: 'seg-btn btn-sm' + (k === topic ? ' active' : ''), 'aria-selected': String(k === topic), onclick: () => { if (k === topic) return; topic = k; App.setPref('briefTopic', k); paintSeg(); draw(); } }, t.label)));
+  const draw = () => { const md = TopicBrief.build(st, topic, { amounts, notes }); ta.value = md; nts.style.display = topic === 'overview' ? '' : 'none'; hint.textContent = TopicBrief.TOPICS[topic].hint; meta.textContent = `${md.split('\n').length} dòng · ${md.length.toLocaleString('vi-VN')} ký tự`; return md; };
+  const amt = h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'brief_amounts', onchange: e => { amounts = e.target.checked; draw(); } }), 'Kèm số tiền tuyệt đối (mặc định chỉ có tỷ lệ % và "số tháng chi tiêu")');
   const nts = h('label', { class: 'check' }, h('input', { type: 'checkbox', name: 'brief_notes', onchange: e => { notes = e.target.checked; draw(); } }), 'Kèm lý do bạn viết trong Nhật ký quyết định');
   const body = h('div', { class: 'brief' },
     C.callout('alert', h('div', {},
@@ -10679,18 +10778,19 @@ Pages.claudeBrief = function () {
         h('li', {}, 'Trước khi dán: trong Claude vào Cài đặt → Quyền riêng tư, tắt mục cho phép dùng dữ liệu để cải thiện mô hình.'),
         h('li', {}, 'Gói chỉ của hồ sơ đang mở. Chỉ xuất hồ sơ của chính bạn.'),
         h('li', {}, 'Mặc định KHÔNG có số tiền tuyệt đối, tên/số tài khoản, tên ngân hàng, ghi chú, tên khoản nợ, lý do trong nhật ký. Chỉ tỷ lệ % và số liệu tổng hợp.'),
-        h('li', {}, 'CÓ kèm "Nguyên tắc viết tay" của bạn — để Claude đối chiếu. Đọc lại phần đó trong ô xem trước trước khi dán.'),
+        h('li', {}, 'Gói "Tổng quan" CÓ kèm "Nguyên tắc viết tay" của bạn; gói "Mục tiêu" có tên mục tiêu bạn đặt; gói "Chi tiêu" có tên khoản chi lặp lại (VD Netflix). Đọc lại trong ô xem trước trước khi dán.'),
         h('li', {}, 'Gợi ý: dán vào một Project "Tài chính cá nhân" trên Claude; khi số liệu đổi, xuất gói mới và thay gói cũ.'))), 'warn'),
+    seg, hint,
     h('div', { class: 'field' }, amt, nts),
     ta, meta);
-  const md0 = draw();
+  paintSeg(); const md0 = draw();
   let m;
   const copy = async () => {
     const md = ta.value;
     try { await navigator.clipboard.writeText(md); Toast.show('Đã sao chép gói. Dán vào Claude (Project "Tài chính cá nhân").', { type: 'success' }); }
     catch (e) { ta.focus(); ta.select(); try { ta.setSelectionRange(0, md.length); } catch (er) {} Toast.show('Trình duyệt không cho tự sao chép — đã chọn sẵn toàn bộ, hãy nhấn giữ/Ctrl+C để sao chép, hoặc tải file .md.', { type: 'warn', timeout: 8000 }); }
   };
-  const dl = () => { Util.download(ta.value, `FinPilot_GoiChoClaude_${DateUtil.today()}.md`, 'text/markdown;charset=utf-8'); Toast.show('Đã tải file .md', { type: 'success' }); };
+  const dl = () => { Util.download(ta.value, `FinPilot_GoiChoClaude_${topic}_${DateUtil.today()}.md`, 'text/markdown;charset=utf-8'); Toast.show('Đã tải file .md', { type: 'success' }); };
   m = Modal.open({ title: 'Gói cho Claude', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng'), h('button', { class: 'btn', type: 'button', onclick: dl }, 'Tải file .md'), h('button', { class: 'btn btn-primary', type: 'button', onclick: copy }, 'Sao chép')] });
   void md0;
 };
@@ -12432,7 +12532,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Voice, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
