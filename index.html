@@ -150,6 +150,22 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 .right{text-align:right}
 
 .cc-list{display:flex;flex-direction:column}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{font-size:11.5px;font-weight:600;color:var(--text-3);text-align:center;padding:2px 0}
+.cal-cell{border:1px solid var(--border);border-radius:8px;background:var(--surface);min-height:58px;padding:4px 6px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;font:inherit;color:var(--text)}
+.cal-cell.empty{border:0;background:none;cursor:default}
+.cal-cell.fut{opacity:.45}
+.cal-cell.today{outline:2px solid var(--primary);outline-offset:-1px}
+.cal-cell.sel{box-shadow:0 0 0 2px var(--text) inset}
+.cal-cell.inc{border-color:var(--green);border-width:2px}
+.cal-cell.hot{color:#fff}.cal-cell.hot .cal-v{color:#fff}
+.cal-d{font-size:12px;font-weight:600}
+.cal-v{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--text-2);align-self:flex-end}
+.cal-v.zero{color:var(--green)}
+.cal-txs{display:flex;flex-direction:column}
+.cal-tx{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);cursor:pointer}
+.cal-tx:first-child{border-top:0}
+@media (max-width:600px){.cal-cell{min-height:46px;padding:3px}.cal-v{font-size:10px}}
 .lend-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
 .lend-list>.lend-row:first-child{border-top:0}
 .lend-row.done{opacity:.7}
@@ -8130,10 +8146,10 @@ const RBI = {
     return `${p.from}_${p.to}`;
   }
 };
-const REPORT_TABS = { 'income-expense': 'Thu chi', cashflow: 'Dòng tiền', category: 'Cơ cấu danh mục', monthly: 'So sánh tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & Nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & Mục tiêu', dividends: 'Cổ tức & Hiệu suất theo mã', year: 'Tổng kết năm' };
+const REPORT_TABS = { 'income-expense': 'Thu chi', cashflow: 'Dòng tiền', category: 'Cơ cấu danh mục', monthly: 'So sánh tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & Nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & Mục tiêu', dividends: 'Cổ tức & Hiệu suất theo mã', year: 'Tổng kết năm', calendar: 'Lịch chi tiêu' };
 /** v1.23 — điều hướng 2 tầng: 3 cụm + tab con (thay 10 tab dàn phẳng bị tràn). "Danh sách giao dịch" thay bằng drill-down + liên kết sang Sổ giao dịch. */
 const REPORT_GROUPS = [
-  { key: 'flow', label: '📊 Dòng tiền & Chi tiêu', tabs: ['income-expense', 'cashflow', 'category', 'monthly', 'budget'] },
+  { key: 'flow', label: '📊 Dòng tiền & Chi tiêu', tabs: ['income-expense', 'cashflow', 'category', 'monthly', 'budget', 'calendar'] },
   { key: 'balance', label: '🏦 Bảng cân đối', tabs: ['assets-debts', 'networth', 'goals'] },
   { key: 'invest', label: '📈 Đầu tư', tabs: ['dividends'] },
   { key: 'year', label: '🗓️ Tổng kết năm', tabs: ['year'] }
@@ -8158,7 +8174,7 @@ Pages.reports = function (view) {
     Toast.show('Đã xuất CSV (UTF-8 có BOM — mở thẳng bằng Excel)', { type: 'success' });
   };
   const doPrint = () => { Tooltip.hide(); try { window.print(); } catch (e) { Toast.show('Trình duyệt không mở được hộp in. Dùng lệnh In của trình duyệt.', { type: 'error' }); } };
-  view.append(C.pageHead('Báo cáo & phân tích', tab === 'year' ? 'Bức tranh cả năm — chọn năm ngay bên dưới (không theo kỳ trên thanh tiêu đề).' : `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, [C.btn('Xuất CSV', exportCsv, { icon: 'download', cls: 'btn-sm' }), C.btn('In / Lưu PDF', doPrint, { icon: 'printer', cls: 'btn-sm' })]));
+  view.append(C.pageHead('Báo cáo & phân tích', tab === 'year' ? 'Bức tranh cả năm — chọn năm ngay bên dưới (không theo kỳ trên thanh tiêu đề).' : tab === 'calendar' ? 'Chi tiêu từng ngày trong tháng — chọn tháng ngay bên dưới, bấm vào ngày để xem giao dịch.' : `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, [C.btn('Xuất CSV', exportCsv, { icon: 'download', cls: 'btn-sm' }), C.btn('In / Lưu PDF', doPrint, { icon: 'printer', cls: 'btn-sm' })]));
   view.append(h('div', { class: 'print-only print-head' }, h('div', { class: 'ph-title', text: `FinPilot · Báo cáo ${REPORT_TABS[tab]}` }), h('div', { class: 'small', text: `Kỳ báo cáo: ${p.label} · Xuất ngày ${DateUtil.toVN(DateUtil.today())} ${new Date().toTimeString().slice(0, 5)}` })));
   view.append(h('nav', { class: 'rpt-nav rpt-noprint', 'aria-label': 'Nhóm báo cáo' },
     h('div', { class: 'rpt-groups', role: 'tablist' }, REPORT_GROUPS.map(g => h('button', { type: 'button', role: 'tab', 'aria-selected': String(g === grp), class: 'rpt-group' + (g === grp ? ' active' : ''), onclick: () => { if (g === grp) return; App.ui.reportTab = g.tabs[0]; App.render(); } }, g.label))),
@@ -8412,6 +8428,47 @@ const DivReport = {
   }
 };
 const Reports = {
+  /** v1.30 — Lịch chi tiêu: heatmap theo ngày của một tháng, bấm ngày xem giao dịch. */
+  calendar(box, st) {
+    const today = DateUtil.today(); const mk = DateUtil.isMonthKey(App.ui.calMonth) ? App.ui.calMonth : DateUtil.monthKey(today); App.ui.calMonth = mk;
+    const exI = !!App.prefs.rptExInterest; const [y, m] = DateUtil.ymd(mk + '-01'); const n = DateUtil.dim(y, m);
+    const from = mk + '-01', to = mk + '-' + DateUtil.pad(n);
+    const days = new Map(); const inc = new Map();
+    for (const e of Ledger.expenseEntries(st)) { if (e.date < from || e.date > to || (exI && e.categoryId === INTEREST_CAT_ID)) continue; const x = days.get(e.date) || { sum: 0, n: 0, list: [] }; x.sum += e.amount; x.n++; x.list.push(e); days.set(e.date, x); }
+    for (const t of Ledger.incomeEntries(st)) if (t.date >= from && t.date <= to) inc.set(t.date, (inc.get(t.date) || 0) + t.amount);
+    const lastDay = to < today ? n : (from > today ? 0 : Number(today.slice(8)));
+    const vals = []; for (let d = 1; d <= lastDay; d++) vals.push((days.get(DateUtil.make(y, m, d)) || { sum: 0 }).sum);
+    const sorted = vals.filter(v => v > 0).sort((a, b) => a - b); const cap = sorted.length ? Math.max(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.85))], 2 * sorted[Math.floor(sorted.length / 2)]) : 0;
+    const total = Util.sum(vals, v => v); const zero = vals.filter(v => v === 0).length; const avg = lastDay ? total / lastDay : 0;
+    let streak = 0, best = 0; for (const v of vals) { streak = v === 0 ? streak + 1 : 0; best = Math.max(best, streak); }
+    const top = vals.length ? vals.indexOf(Math.max(...vals)) + 1 : 0;
+    const dows = Array.from({ length: 7 }, () => ({ s: 0, c: 0 })); vals.forEach((v, i) => { const w = (DateUtil.dow(DateUtil.make(y, m, i + 1)) + 6) % 7; dows[w].s += v; dows[w].c++; });
+    const go = k => { App.ui.calMonth = DateUtil.addMonths(mk + '-01', k).slice(0, 7); App.ui.calDay = null; App.render(); };
+    box.append(h('div', { class: 'flex flex-wrap between rpt-noprint', style: { gap: '8px', marginBottom: '12px', alignItems: 'center' } },
+      h('div', { class: 'flex', style: { gap: '6px', alignItems: 'center' } }, C.btn('‹', () => go(-1), { cls: 'btn-sm btn-ghost' }), h('b', { class: 'cal-title' }, DateUtil.monthLabel(mk)), C.btn('›', () => go(1), { cls: 'btn-sm btn-ghost' }), mk !== DateUtil.monthKey(today) ? C.btn('Tháng này', () => { App.ui.calMonth = null; App.ui.calDay = null; App.render(); }, { cls: 'btn-sm btn-ghost' }) : null),
+      h('span', { class: 'small muted' }, exI ? 'Đã loại trừ lãi vay · ' : '', 'Màu đậm = chi nhiều; ô viền xanh = có thu nhập.')));
+    box.append(h('div', { class: 'kpi-grid mb-12' },
+      C.kpi({ label: 'Chi trong tháng', value: C.money(total), sub: lastDay ? `${lastDay} ngày đã qua` : 'Chưa tới tháng này', featured: true }),
+      C.kpi({ label: 'Bình quân / ngày', value: C.money(Math.round(avg)), sub: top && vals[top - 1] ? `Ngày chi nhiều nhất: ${top}/${m} (${Money.compact(vals[top - 1])})` : '' }),
+      C.kpi({ label: 'Ngày không chi', value: `${zero} ngày`, sub: best > 1 ? `Chuỗi dài nhất ${best} ngày liền` : 'Thử thách: 1 ngày/tuần không chi' }),
+      C.kpi({ label: 'Ngày trong tuần chi nhiều nhất', value: (() => { const a = dows.map((x, i) => ({ i, v: x.c ? x.s / x.c : 0 })).sort((p, q) => q.v - p.v)[0]; return a && a.v ? ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'][a.i] : '—'; })(), sub: 'theo bình quân trong tháng' })));
+    const sel = App.ui.calDay && App.ui.calDay.startsWith(mk) ? App.ui.calDay : null;
+    const grid = h('div', { class: 'cal-grid' }, ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => h('div', { class: 'cal-dow' }, d)));
+    const lead = (DateUtil.dow(from) + 6) % 7; for (let i = 0; i < lead; i++) grid.append(h('div', { class: 'cal-cell empty' }));
+    for (let d = 1; d <= n; d++) {
+      const iso = DateUtil.make(y, m, d); const x = days.get(iso); const v = x ? x.sum : 0; const fut = iso > today;
+      const k = cap > 0 ? Math.min(1, v / cap) : 0; const bg = v > 0 ? `color-mix(in srgb, var(--red) ${Math.round(8 + k * 62)}%, var(--surface))` : null;
+      grid.append(h('button', { type: 'button', class: 'cal-cell' + (fut ? ' fut' : '') + (iso === today ? ' today' : '') + (iso === sel ? ' sel' : '') + (inc.has(iso) ? ' inc' : '') + (k > 0.55 ? ' hot' : ''), style: bg ? { background: bg } : null, title: `${DateUtil.toVN(iso)}: chi ${Money.format(v)}${inc.has(iso) ? ` · thu ${Money.format(inc.get(iso))}` : ''}`, onclick: () => { App.ui.calDay = iso === sel ? null : iso; App.render(); } },
+        h('span', { class: 'cal-d' }, String(d)), v > 0 ? h('span', { class: 'cal-v' }, Money.compact(v)) : (!fut && d <= lastDay ? h('span', { class: 'cal-v zero' }, '0') : null)));
+    }
+    box.append(C.card(null, grid, { cls: 'cal-card' }));
+    if (sel) {
+      const x = days.get(sel); const incTx = st.transactions.filter(t => t.date === sel && t.type === 'income');
+      const items = (x ? x.list : []).slice().sort((a, b) => b.amount - a.amount).map(e => { const c = st.categories.find(q => q.id === e.categoryId); return h('div', { class: 'cal-tx', onclick: () => Forms.openTxn({ txn: e.txn }) }, h('div', {}, h('div', { class: 'cell-main', text: e.txn.payee || (c ? c.name : 'Chi tiêu') }), h('div', { class: 'tiny muted', text: (c ? Cats.label(st, c) : '') + (e.txn.type === 'debt_payment' ? ' · phần lãi' : '') })), h('div', { class: 'neg-text' }, Money.format(e.amount))); })
+        .concat(incTx.map(t => { const c = st.categories.find(q => q.id === t.categoryId); return h('div', { class: 'cal-tx', onclick: () => Forms.openTxn({ txn: t }) }, h('div', {}, h('div', { class: 'cell-main', text: t.payee || (c ? c.name : 'Thu nhập') }), h('div', { class: 'tiny muted', text: c ? Cats.label(st, c) : '' })), h('div', { class: 'pos-text' }, '+' + Money.format(t.amount))); }));
+      box.append(h('div', { style: { height: '12px' } }), C.card(`Ngày ${DateUtil.toVN(sel)}`, items.length ? h('div', { class: 'cal-txs' }, items) : C.empty('calendar', 'Không có khoản chi nào', 'Một ngày không chi tiêu — tuyệt!'), { sub: x ? `${x.n} khoản chi · ${Money.format(x.sum)}` : '', actions: [C.btn('Thêm giao dịch ngày này', () => Forms.openTxn({ preset: { date: sel } }), { cls: 'btn-sm', icon: 'plus' })] }));
+    }
+  },
   /** v1.29 — Tổng kết năm (không theo kỳ trên thanh tiêu đề; chọn năm riêng). */
   year(box, st) {
     const ys = YearReview.years(st); if (!ys.includes(App.ui.rptYear)) App.ui.rptYear = ys[0];
@@ -12907,7 +12964,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, CardCycle, Lend, Reports, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
