@@ -825,6 +825,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .ai-sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ai-sugs .qt-cat{white-space:normal;text-align:left}.ai-compose{display:flex;gap:8px;align-items:flex-end}.ai-input{flex:1;resize:vertical;min-height:64px}.ai-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .ai-key-row{display:flex;gap:8px;max-width:560px}.ai-key-row .input{flex:1}.ai-err{color:var(--red);font-size:12px;margin-top:4px}.ai-err:empty{display:none}.ai-q-preview{white-space:pre-wrap;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:13.5px}.ai-privacy{padding-left:18px;margin:10px 0 0}
 @media (max-width:640px){.ai-compose{flex-direction:column;align-items:stretch}.ai-msg{max-width:100%}}
+.yr-hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.yr-hl li{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;line-height:1.45}.yr-ic{flex:0 0 20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:700;background:var(--surface-3)}.yr-good .yr-ic{background:var(--green-soft,#dcfce7);color:var(--green)}.yr-warn .yr-ic{background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309)}
 .stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
@@ -7875,12 +7876,13 @@ const RBI = {
     return `${p.from}_${p.to}`;
   }
 };
-const REPORT_TABS = { 'income-expense': 'Thu chi', cashflow: 'Dòng tiền', category: 'Cơ cấu danh mục', monthly: 'So sánh tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & Nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & Mục tiêu', dividends: 'Cổ tức & Hiệu suất theo mã' };
+const REPORT_TABS = { 'income-expense': 'Thu chi', cashflow: 'Dòng tiền', category: 'Cơ cấu danh mục', monthly: 'So sánh tháng', budget: 'Ngân sách', 'assets-debts': 'Tài sản & Nợ', networth: 'Tài sản ròng', goals: 'Tiết kiệm & Mục tiêu', dividends: 'Cổ tức & Hiệu suất theo mã', year: 'Tổng kết năm' };
 /** v1.23 — điều hướng 2 tầng: 3 cụm + tab con (thay 10 tab dàn phẳng bị tràn). "Danh sách giao dịch" thay bằng drill-down + liên kết sang Sổ giao dịch. */
 const REPORT_GROUPS = [
   { key: 'flow', label: '📊 Dòng tiền & Chi tiêu', tabs: ['income-expense', 'cashflow', 'category', 'monthly', 'budget'] },
   { key: 'balance', label: '🏦 Bảng cân đối', tabs: ['assets-debts', 'networth', 'goals'] },
-  { key: 'invest', label: '📈 Đầu tư', tabs: ['dividends'] }
+  { key: 'invest', label: '📈 Đầu tư', tabs: ['dividends'] },
+  { key: 'year', label: '🗓️ Tổng kết năm', tabs: ['year'] }
 ];
 const RPT_CMP_TABS = ['income-expense', 'category', 'monthly'];
 Pages.reports = function (view) {
@@ -7902,7 +7904,7 @@ Pages.reports = function (view) {
     Toast.show('Đã xuất CSV (UTF-8 có BOM — mở thẳng bằng Excel)', { type: 'success' });
   };
   const doPrint = () => { Tooltip.hide(); try { window.print(); } catch (e) { Toast.show('Trình duyệt không mở được hộp in. Dùng lệnh In của trình duyệt.', { type: 'error' }); } };
-  view.append(C.pageHead('Báo cáo & phân tích', `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, [C.btn('Xuất CSV', exportCsv, { icon: 'download', cls: 'btn-sm' }), C.btn('In / Lưu PDF', doPrint, { icon: 'printer', cls: 'btn-sm' })]));
+  view.append(C.pageHead('Báo cáo & phân tích', tab === 'year' ? 'Bức tranh cả năm — chọn năm ngay bên dưới (không theo kỳ trên thanh tiêu đề).' : `Kỳ báo cáo: ${p.label}. Đổi kỳ ở thanh tiêu đề phía trên.`, [C.btn('Xuất CSV', exportCsv, { icon: 'download', cls: 'btn-sm' }), C.btn('In / Lưu PDF', doPrint, { icon: 'printer', cls: 'btn-sm' })]));
   view.append(h('div', { class: 'print-only print-head' }, h('div', { class: 'ph-title', text: `FinPilot · Báo cáo ${REPORT_TABS[tab]}` }), h('div', { class: 'small', text: `Kỳ báo cáo: ${p.label} · Xuất ngày ${DateUtil.toVN(DateUtil.today())} ${new Date().toTimeString().slice(0, 5)}` })));
   view.append(h('nav', { class: 'rpt-nav rpt-noprint', 'aria-label': 'Nhóm báo cáo' },
     h('div', { class: 'rpt-groups', role: 'tablist' }, REPORT_GROUPS.map(g => h('button', { type: 'button', role: 'tab', 'aria-selected': String(g === grp), class: 'rpt-group' + (g === grp ? ' active' : ''), onclick: () => { if (g === grp) return; App.ui.reportTab = g.tabs[0]; App.render(); } }, g.label))),
@@ -8081,6 +8083,71 @@ Pages.opportunityCard = function (st, catId) {
     h('div', { class: 'tiny muted', style: { marginTop: '4px' }, text: `Lãi kép theo tháng, ${r}%/năm (${hb.rateSrc}). Đây là phép so sánh để cân nhắc, không phải lời khuyên bỏ hẳn thói quen — chi cho niềm vui là hợp lý nếu nằm trong kế hoạch.` }));
 };
 /** v1.14.3 — Cổ tức đã nhận, gom theo mã cổ phiếu. */
+/* ==========================================================================
+   v1.29 — TỔNG KẾT NĂM: hàm thuần (chỉ đọc state). Năm đang chạy so với cùng kỳ năm trước.
+   ========================================================================== */
+const YearReview = {
+  years(st) {
+    const ys = new Set(st.transactions.map(t => Number(String(t.date).slice(0, 4))).filter(Number.isFinite));
+    ys.add(Number(DateUtil.today().slice(0, 4)));
+    return [...ys].sort((a, b) => b - a);
+  },
+  build(st, year, today = DateUtil.today()) {
+    return memo(st, `year:${year}:${today}`, () => {
+      const from = `${year}-01-01`, yEnd = `${year}-12-31`; const to = yEnd < today ? yEnd : today;
+      const partial = to < yEnd; const days = DateUtil.diffDays(from, to) + 1;
+      const pFrom = `${year - 1}-01-01`; const pTo = `${year - 1}${to.slice(4)}` > `${year - 1}-12-31` ? `${year - 1}-12-31` : (DateUtil.isISO(`${year - 1}${to.slice(4)}`) ? `${year - 1}${to.slice(4)}` : `${year - 1}-02-28`);
+      const cur = Ledger.totals(st, from, to), prev = Ledger.totals(st, pFrom, pTo);
+      const hasPrev = prev.income > 0 || prev.expense > 0;
+      const months = []; for (let m = 1; m <= Number(to.slice(5, 7)); m++) { const k = `${year}-${String(m).padStart(2, '0')}`; months.push({ month: k, ...Ledger.totals(st, DateUtil.monthStart(k), DateUtil.monthEnd(k) < to ? DateUtil.monthEnd(k) : to) }); }
+      const full = months.filter(m => m.income || m.expense);
+      const maxExp = full.length ? full.reduce((a, b) => (b.expense > a.expense ? b : a)) : null;
+      const minExp = full.length > 1 ? full.reduce((a, b) => (b.expense < a.expense ? b : a)) : null;
+      const bestSave = full.length ? full.reduce((a, b) => (b.net > a.net ? b : a)) : null;
+      const byId = Util.byId(st.categories);
+      const name = id => { const c = byId.get(id); return c ? Cats.label(st, c) : id === INTEREST_CAT_ID ? 'Trả lãi vay' : 'Không rõ'; };
+      const catRows = (kind) => {
+        const a = Ledger.byCategory(st, kind, from, to), b = Ledger.byCategory(st, kind, pFrom, pTo);
+        const tot = kind === 'income' ? cur.income : cur.expense;
+        return [...a.entries()].map(([id, v]) => ({ id, name: name(id), icon: (byId.get(id) || {}).icon || '', amount: v.amount, count: v.count, share: tot > 0 ? v.amount / tot * 100 : 0, prev: (b.get(id) || {}).amount || 0 })).sort((x, y) => y.amount - x.amount);
+      };
+      const exp = catRows('expense'), inc = catRows('income');
+      const big = Ledger.expenseEntries(st).filter(x => x.date >= from && x.date <= to && x.txn && x.txn.type === 'expense').sort((a, b) => b.amount - a.amount)
+        .map(x => ({ date: x.date, amount: x.amount, name: x.txn.payee || name(x.categoryId), cat: name(x.categoryId) }))
+        .filter((x, i, arr) => arr.findIndex(o => Util.norm(o.name) === Util.norm(x.name)) === i).slice(0, 5); // khoản lặp lại (tiền nhà…) chỉ hiện 1 lần
+      // Trả nợ trong năm.
+      let principal = 0, interest = 0; for (const t of st.transactions) if (t.type === 'debt_payment' && t.date >= from && t.date <= to) { principal += t.principal || 0; interest += t.interest || 0; }
+      // Tài sản ròng theo bản chụp: bản gần nhất trước/đầu năm → bản cuối cùng trong năm.
+      const snaps = st.snapshots.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+      const s0 = snaps.filter(s => s.date <= from).pop() || snaps.find(s => s.date >= from && s.date <= to) || null;
+      const s1 = snaps.filter(s => s.date <= to).pop() || null;
+      const nw = s0 && s1 && s1.date > s0.date ? { from: s0, to: s1, change: s1.netWorth - s0.netWorth } : null;
+      // Thói quen ghi chép & Cafe.
+      const tx = st.transactions.filter(t => t.date >= from && t.date <= to);
+      const activeDays = new Set(tx.map(t => t.date)).size;
+      const firstDate = tx.reduce((m, t) => (t.date < m ? t.date : m), to); const spanDays = DateUtil.diffDays(firstDate, to) + 1; // tính từ ngày bắt đầu ghi trong năm
+      const firstIdx = months.findIndex(m => m.income || m.expense); const shown = firstIdx > 0 ? months.slice(firstIdx) : months;
+      const cafe = exp.find(r => r.id === CAFE_CAT_ID) || null;
+      const savingsRate = cur.income > 0 ? cur.net / cur.income * 100 : null;
+      const prevRate = prev.income > 0 ? prev.net / prev.income * 100 : null;
+      // Điểm nhấn tự viết.
+      const hl = []; const M = Money.compact;
+      if (savingsRate !== null) hl.push({ tone: savingsRate >= st.settings.savingsRateTarget ? 'good' : 'warn', text: `Tiết kiệm ${Math.round(savingsRate)}% thu nhập${prevRate !== null ? ` (năm trước cùng kỳ ${Math.round(prevRate)}%)` : ''} — mục tiêu của bạn là ${st.settings.savingsRateTarget}%.` });
+      if (hasPrev && prev.expense > 0) { const d = (cur.expense - prev.expense) / prev.expense * 100; hl.push({ tone: d > 10 ? 'warn' : d < -5 ? 'good' : 'info', text: `Chi tiêu ${d >= 0 ? 'tăng' : 'giảm'} ${Math.abs(Math.round(d))}% so với cùng kỳ năm trước (${M(cur.expense)} so với ${M(prev.expense)}).` }); }
+      const ups = exp.filter(r => r.prev > 0 && r.amount - r.prev >= 1000000).sort((a, b) => (b.amount - b.prev) - (a.amount - a.prev));
+      if (ups[0]) hl.push({ tone: 'warn', text: `Tăng nhiều nhất: ${ups[0].name} +${M(ups[0].amount - ups[0].prev)} (${M(ups[0].prev)} → ${M(ups[0].amount)}).` });
+      const downs = exp.filter(r => r.prev - r.amount >= 1000000).sort((a, b) => (b.prev - b.amount) - (a.prev - a.amount));
+      if (downs[0]) hl.push({ tone: 'good', text: `Giảm nhiều nhất: ${downs[0].name} −${M(downs[0].prev - downs[0].amount)}.` });
+      if (exp[0]) hl.push({ tone: 'info', text: `Nhóm chi lớn nhất: ${exp[0].name} ${M(exp[0].amount)} (${Math.round(exp[0].share)}% tổng chi).` });
+      if (maxExp && full.length >= 3) hl.push({ tone: 'info', text: `Tháng chi nhiều nhất: ${DateUtil.monthLabel(maxExp.month)} (${M(maxExp.expense)}).` });
+      if (cafe && cafe.count >= 10) hl.push({ tone: 'info', text: `Cafe: ${cafe.count} lần, ${M(cafe.amount)} — trung bình ${M(cafe.amount / cafe.count)}/lần.` });
+      if (principal > 0) hl.push({ tone: 'good', text: `Đã trả ${M(principal)} tiền gốc nợ${interest > 0 ? ` và ${M(interest)} tiền lãi` : ''}.` });
+      if (nw) hl.push({ tone: nw.change >= 0 ? 'good' : 'warn', text: `Tài sản ròng ${nw.change >= 0 ? 'tăng' : 'giảm'} ${M(Math.abs(nw.change))} (${DateUtil.toVN(nw.from.date)} → ${DateUtil.toVN(nw.to.date)}).` });
+      return { year, from, to, partial, days, spanDays, firstDate, shown, activeMonths: Math.max(1, full.length), cur, prev, hasPrev, pFrom, pTo, months, maxExp, minExp, bestSave, exp, inc, big, principal, interest, nw, txCount: tx.length, activeDays, cafe, savingsRate, prevRate, hl };
+    });
+  }
+};
+
 const DivReport = {
   symOf(t) { return t.symbol || ((/^Cổ tức\s+([A-Za-z0-9]{2,10})\b/.exec(t.payee || '') || [])[1] || '').toUpperCase(); },
   txns(st) { return st.transactions.filter(t => t.type === 'income' && isDividendCat(st, t.categoryId)).map(t => ({ t, sym: this.symOf(t) })); },
@@ -8091,6 +8158,40 @@ const DivReport = {
   }
 };
 const Reports = {
+  /** v1.29 — Tổng kết năm (không theo kỳ trên thanh tiêu đề; chọn năm riêng). */
+  year(box, st) {
+    const ys = YearReview.years(st); if (!ys.includes(App.ui.rptYear)) App.ui.rptYear = ys[0];
+    const y = App.ui.rptYear; const R = YearReview.build(st, y); const M = Money.compact;
+    const seg = h('div', { class: 'segmented rpt-noprint', role: 'tablist', 'aria-label': 'Chọn năm', style: { display: 'inline-flex', marginBottom: '12px' } }, ys.slice(0, 6).map(v => h('button', { type: 'button', role: 'tab', class: 'seg-btn btn-sm' + (v === y ? ' active' : ''), 'aria-selected': String(v === y), onclick: () => { App.ui.rptYear = v; App.render(); } }, String(v))));
+    box.append(seg);
+    if (!R.cur.income && !R.cur.expense) { box.append(C.card(null, C.empty('chart', `Chưa có giao dịch năm ${y}`, 'Ghi thu chi để có bản tổng kết năm.'))); return; }
+    const dPct = (a, b) => b > 0 ? `${a >= b ? '+' : '−'}${Math.abs(Math.round((a - b) / b * 100))}% so với cùng kỳ ${y - 1}` : null;
+    box.append(h('div', { class: 'small muted mb-12', text: R.partial ? `Năm ${y} tính đến ${DateUtil.toVN(R.to)} (${R.days} ngày). So sánh với cùng kỳ năm ${y - 1} (01/01 → ${DateUtil.toVN(R.pTo)}).` : `Cả năm ${y}. So sánh với năm ${y - 1}.` }));
+    box.append(h('div', { class: 'kpi-grid mb-12' },
+      C.kpi({ label: 'Tổng thu', value: C.money(R.cur.income, { tone: 'pos' }), sub: R.hasPrev ? dPct(R.cur.income, R.prev.income) : `${R.cur.incomeCount} khoản` }),
+      C.kpi({ label: 'Tổng chi', value: C.money(R.cur.expense, { tone: 'neg' }), sub: R.hasPrev ? dPct(R.cur.expense, R.prev.expense) : `${R.cur.expenseCount} khoản` }),
+      C.kpi({ label: 'Để dành được', value: C.money(R.cur.net, { tone: R.cur.net >= 0 ? 'pos' : 'neg' }), sub: R.savingsRate !== null ? `${Math.round(R.savingsRate)}% thu nhập · mục tiêu ${st.settings.savingsRateTarget}%` : '' , featured: true }),
+      C.kpi({ label: 'Tài sản ròng', value: R.nw ? h('span', { class: R.nw.change >= 0 ? 'pos' : 'neg' }, (R.nw.change >= 0 ? '+' : '−') + Money.format(Math.abs(R.nw.change))) : '—', sub: R.nw ? `${DateUtil.toVN(R.nw.from.date)} → ${DateUtil.toVN(R.nw.to.date)} (theo bản chụp)` : 'Chưa đủ bản chụp trong năm' })));
+    const toneIc = { good: '✓', warn: '▲', info: '•' };
+    const grid = h('div', { class: 'grid-12' }); box.append(grid);
+    grid.append(C.card('Điểm nhấn', h('ul', { class: 'yr-hl' }, R.hl.map(x => h('li', { class: 'yr-' + x.tone }, h('span', { class: 'yr-ic', text: toneIc[x.tone] }), x.text))), { cls: 'span-6' }));
+    const ch = chartBox(230);
+    grid.append(C.card('Thu chi từng tháng', ch, { cls: 'span-6', sub: R.maxExp ? `Chi nhiều nhất ${DateUtil.monthLabel(R.maxExp.month)} · để dành nhiều nhất ${R.bestSave ? DateUtil.monthLabel(R.bestSave.month) : '—'}` : '' }));
+    lateRender(() => Charts.safe(ch, () => Charts.bars(ch, { labels: R.shown.map(m => DateUtil.monthShort(m.month)), tipLabels: R.shown.map(m => DateUtil.monthLabel(m.month)), series: [{ name: 'Thu nhập', color: 'var(--green)', values: R.shown.map(m => m.income) }, { name: 'Chi tiêu', color: 'var(--red)', values: R.shown.map(m => m.expense) }], height: 230 })));
+    const catTbl = (rows, kind) => h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Danh mục'), h('th', { class: 'num' }, 'Năm ' + y), h('th', { class: 'num' }, 'Tỷ trọng'), R.hasPrev ? h('th', { class: 'num' }, 'So với ' + (y - 1)) : null)),
+      h('tbody', {}, rows.slice(0, 10).map(r => h('tr', {}, h('td', {}, (r.icon ? r.icon + ' ' : '') + r.name, h('div', { class: 'tiny muted', text: `${r.count} khoản · TB ${M(r.amount / R.activeMonths)}/tháng` })), h('td', { class: 'num' }, Money.format(r.amount)), h('td', { class: 'num small' }, Math.round(r.share) + '%'),
+        R.hasPrev ? h('td', { class: 'num small ' + (r.prev ? ((r.amount > r.prev) === (kind === 'expense') ? 'neg' : 'pos') : 'muted') }, r.prev ? `${r.amount >= r.prev ? '+' : '−'}${M(Math.abs(r.amount - r.prev))}` : 'mới') : null)))));
+    grid.append(C.card('Chi tiêu theo danh mục', catTbl(R.exp, 'expense'), { cls: 'span-6' }));
+    grid.append(C.card('Nguồn thu', catTbl(R.inc, 'income'), { cls: 'span-6' }));
+    grid.append(C.card('5 khoản chi lớn nhất', R.big.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' }, h('tbody', {}, R.big.map(b => h('tr', {}, h('td', { class: 'small' }, DateUtil.toVN(b.date)), h('td', {}, b.name, h('div', { class: 'tiny muted', text: b.cat })), h('td', { class: 'num neg' }, Money.format(b.amount))))))) : h('div', { class: 'small muted' }, 'Không có.'), { cls: 'span-6' }));
+    grid.append(C.card('Thói quen ghi chép', h('dl', { class: 'kv' },
+      h('dt', {}, 'Số giao dịch'), h('dd', {}, R.txCount.toLocaleString('vi-VN')),
+      h('dt', {}, 'Số ngày có ghi chép'), h('dd', {}, `${R.activeDays}/${R.spanDays} ngày (${Math.round(R.activeDays / R.spanDays * 100)}%)${R.firstDate > R.from ? ' · từ ' + DateUtil.toVN(R.firstDate) : ''}`),
+      h('dt', {}, 'Chi bình quân/ngày'), h('dd', { class: 'money' }, Money.format(Math.round(R.cur.expense / R.spanDays))),
+      R.cafe ? h('dt', {}, 'Cafe') : null, R.cafe ? h('dd', {}, `${R.cafe.count} lần · ${Money.format(R.cafe.amount)}`) : null,
+      R.principal ? h('dt', {}, 'Trả nợ gốc / lãi') : null, R.principal ? h('dd', { class: 'money' }, `${Money.format(R.principal)} / ${Money.format(R.interest)}`) : null), { cls: 'span-6' }));
+  },
   'income-expense'(box, st, p) {
     const t = RBI.totals(st, p.from, p.to); const cmp = RBI.compare(p, App.prefs.rptBaseline || 'ptd'); const hasCmp = cmp.mode !== 'none';
     const ct = hasCmp ? RBI.totals(st, cmp.cur.from, cmp.cur.to) : t;
@@ -8448,7 +8549,7 @@ Pages.advisor = function (view) {
     if (w) el.style.maxWidth = w;
     el.addEventListener('input', () => onInput(money ? (Money.parse(el.value, { allowEmpty: true, allowZero: true }).value || '') : el.value)); return el;
   };
-  view.append(C.pageHead('Trợ lý tài chính', 'Phân tích chủ động trên dữ liệu của bạn: việc cần làm tuần này, dòng tiền 30 ngày tới, khoản lặp lại, cân nhắc trước khi mua, tiến độ tự do tài chính, thuế và bảo hiểm. Mọi con số là ước tính để ra quyết định — không phải tư vấn chuyên môn.'));
+  view.append(C.pageHead('Trợ lý tài chính', 'Phân tích chủ động trên dữ liệu của bạn: việc cần làm tuần này, dòng tiền 30 ngày tới, khoản lặp lại, cân nhắc trước khi mua, tiến độ tự do tài chính, thuế và bảo hiểm. Mọi con số là ước tính để ra quyết định — không phải tư vấn chuyên môn.', [C.btn('Tổng kết năm', () => { App.ui.reportTab = 'year'; App.navigate('reports'); }, { icon: 'chart', cls: 'btn-sm' })]));
   if (!st.accounts.length) { view.append(C.callout('info', 'Hãy tạo tài khoản và ghi vài giao dịch để Trợ lý có dữ liệu phân tích.')); return; }
   const grid = h('div', { class: 'grid-12' }); view.append(grid);
 
@@ -12050,7 +12151,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
