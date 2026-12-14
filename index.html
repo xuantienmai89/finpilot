@@ -826,6 +826,8 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .ai-key-row{display:flex;gap:8px;max-width:560px}.ai-key-row .input{flex:1}.ai-err{color:var(--red);font-size:12px;margin-top:4px}.ai-err:empty{display:none}.ai-q-preview{white-space:pre-wrap;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:13.5px}.ai-privacy{padding-left:18px;margin:10px 0 0}
 @media (max-width:640px){.ai-compose{flex-direction:column;align-items:stretch}.ai-msg{max-width:100%}}
 .yr-hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.yr-hl li{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;line-height:1.45}.yr-ic{flex:0 0 20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:700;background:var(--surface-3)}.yr-good .yr-ic{background:var(--green-soft,#dcfce7);color:var(--green)}.yr-warn .yr-ic{background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309)}
+.split-list{display:grid;gap:8px;margin:10px 0}.split-row{display:grid;grid-template-columns:1fr 170px 34px;gap:8px;align-items:center}.split-amt .money-out{display:block;font-weight:600;text-align:right;padding-right:6px}.split-amt .tiny{text-align:right;padding-right:6px}.split-sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.9rem}.split-badge{margin-left:4px;cursor:pointer;border:0;background:var(--surface-3);font:inherit;font-size:.72rem}
+@media(max-width:560px){.split-row{grid-template-columns:1fr 120px 34px}}
 .stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
@@ -1697,6 +1699,8 @@ const Model = {
       recurringId: this.s(r.recurringId, 80), recurringDate: DateUtil.isISO(r.recurringDate) ? r.recurringDate : '',
       // v1.23 — cờ "Khoản chi một lần / bất thường": chỉ lưu khi bật (bản ghi cũ không đổi cấu trúc)
       ...(type === 'expense' && r.isOneOff === true ? { isOneOff: true } : {}),
+      // v1.29 — nhóm tách danh mục: các giao dịch cùng splitId là các phần của MỘT khoản thu/chi gốc
+      ...((type === 'expense' || type === 'income') && r.splitId ? { splitId: this.s(r.splitId, 60) } : {}),
       createdAt: this.ts(r.createdAt), updatedAt: this.ts(r.updatedAt)
     };
   },
@@ -6358,6 +6362,62 @@ const Forms = {
     o.isOneOff = o.type === 'expense' && !!(form.elements.isOneOff && form.elements.isOneOff.checked);
     return { obj: o, errs };
   },
+  /** v1.29 — Tách một giao dịch thu/chi thành nhiều dòng theo danh mục (VD hóa đơn siêu thị: ăn uống + gia dụng + quà).
+   *  Lưu thành các giao dịch riêng cùng splitId → mọi báo cáo, ngân sách, số dư tài khoản không phải đổi cách tính.
+   *  Mở lại từ bất kỳ dòng nào trong nhóm để sửa; còn 1 dòng thì nhóm được gộp lại thành giao dịch thường. */
+  openSplit(txn) {
+    const st = App.state;
+    if (!txn || (txn.type !== 'expense' && txn.type !== 'income')) return Toast.show('Chỉ tách được giao dịch thu hoặc chi.', { type: 'warn' });
+    const sibs = txn.splitId ? st.transactions.filter(t => t.splitId === txn.splitId).sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1)) : [txn];
+    const total = Util.sum(sibs, t => t.amount); const base = sibs[0];
+    const opts = this.categoryOptions(st, base.type, sibs.map(t => t.categoryId));
+    const lines = sibs.map(t => ({ id: t.id, categoryId: t.categoryId, amount: t.amount, note: t.id === base.id ? '' : t.note }));
+    if (lines.length === 1) lines.push({ id: '', categoryId: '', amount: 0, note: '' });
+    const body = h('div', { class: 'split-box' }); const fe = F.formError(); const list = h('div', { class: 'split-list' }); const sumEl = h('div', { class: 'split-sum' });
+    const rest = () => total - Util.sum(lines.slice(1), l => l.amount || 0);
+    const paint = () => {
+      const r = rest();
+      sumEl.replaceChildren(h('span', {}, 'Tổng giao dịch: ', h('b', { class: 'money' }, Money.format(total))), h('span', { class: r <= 0 ? 'neg' : '' }, `Dòng đầu nhận phần còn lại: ${Money.format(r)}`));
+      list.querySelectorAll('.split-first .money-out').forEach(el => { el.textContent = Money.format(Math.max(0, r)); });
+    };
+    const render = () => {
+      list.replaceChildren(...lines.map((l, i) => {
+        const sel = F.select('sc_' + i, [{ value: '', label: '— Chọn danh mục —' }].concat(opts), l.categoryId); sel.addEventListener('change', () => { l.categoryId = sel.value; });
+        if (i === 0) return h('div', { class: 'split-row split-first' }, sel, h('div', { class: 'split-amt' }, h('span', { class: 'money-out money' }), h('div', { class: 'tiny muted', text: 'tự tính' })), h('span'));
+        const amt = F.money('sa_' + i, l.amount || null, { placeholder: 'Số tiền' }); amt.addEventListener('input', () => { const v = Money.parse(amt.value, { allowEmpty: true, allowZero: true }); l.amount = v.ok ? v.value || 0 : 0; paint(); });
+        return h('div', { class: 'split-row' }, sel, h('div', { class: 'split-amt' }, amt), C.iconBtn('trash', 'Bỏ dòng này', () => { lines.splice(i, 1); render(); }, 'danger'));
+      }));
+      paint();
+    };
+    body.append(
+      h('p', { class: 'small muted', text: `${DateUtil.toVN(base.date)} · ${base.payee || 'Không có nội dung'} · ${Money.format(total)}. Chia số tiền cho từng danh mục; dòng đầu tự nhận phần còn lại. Tài khoản, ngày, nội dung giữ nguyên.` }),
+      list, h('div', { class: 'btn-group mt-8' }, C.btn('Thêm dòng', () => { lines.push({ id: '', categoryId: '', amount: 0, note: '' }); render(); const ins = list.querySelectorAll('input'); if (ins.length) ins[ins.length - 1].focus(); }, { icon: 'plus', cls: 'btn-sm' })),
+      sumEl, fe);
+    render();
+    const save = async () => {
+      fe.textContent = '';
+      const r = rest(); const L = lines.filter((l, i) => i === 0 || l.amount > 0);
+      if (r <= 0) { fe.textContent = 'Tổng các dòng đang bằng hoặc vượt số tiền giao dịch — dòng đầu phải còn lớn hơn 0.'; return; }
+      if (L.some(l => !l.categoryId)) { fe.textContent = 'Chọn danh mục cho mọi dòng có số tiền.'; return; }
+      L[0].amount = r;
+      const now = Util.nowISO(); const sid = L.length > 1 ? (txn.splitId || Util.uid('spl')) : '';
+      const keep = new Set(L.map(l => l.id).filter(Boolean));
+      const recs = L.map((l, i) => {
+        const src = sibs.find(t => t.id === l.id) || base;
+        return Model.transaction({ ...base, id: l.id || Util.uid('txn'), categoryId: l.categoryId, amount: l.amount, splitId: sid, note: i === 0 ? base.note : (l.note || base.note), recurringId: i === 0 ? base.recurringId : '', recurringDate: i === 0 ? base.recurringDate : '', createdAt: l.id ? src.createdAt : now, updatedAt: now });
+      });
+      for (const rec of recs) { const e = Validation.transaction(rec, App.state, { editingId: keep.has(rec.id) ? rec.id : null, original: sibs.find(t => t.id === rec.id) || null }); if (Object.keys(e).length) { fe.textContent = Validation.first(e); return; } }
+      try {
+        await App.commit(L.length > 1 ? 'Tách giao dịch' : 'Gộp giao dịch đã tách', d => {
+          const drop = new Set(sibs.map(t => t.id).filter(id => !keep.has(id)));
+          d.transactions = d.transactions.filter(t => !drop.has(t.id));
+          for (const rec of recs) { const i = d.transactions.findIndex(t => t.id === rec.id); if (i >= 0) d.transactions[i] = rec; else d.transactions.push(rec); }
+        }, { undoLabel: L.length > 1 ? 'Đã tách giao dịch' : 'Đã gộp giao dịch' });
+        m.close(); Toast.show(L.length > 1 ? `Đã tách thành ${L.length} dòng` : 'Đã gộp lại thành 1 giao dịch', { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } });
+      } catch (e) { fe.textContent = e.message; }
+    };
+    const m = Modal.open({ title: sibs.length > 1 ? 'Sửa giao dịch đã tách' : 'Tách giao dịch theo danh mục', body, size: 'md', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'button', onclick: save }, 'Lưu')] });
+  },
   openTxn({ txn = null, preset = {} } = {}) {
     const st = App.state;
     if (!st.accounts.some(a => a.active)) { Toast.show('Hãy tạo ít nhất một tài khoản trước khi ghi giao dịch.', { type: 'warn' }); return this.openAccount(); }
@@ -6406,7 +6466,9 @@ const Forms = {
     };
     form.addEventListener('submit', e => { e.preventDefault(); submit(false); });
     if (againBtn) againBtn.addEventListener('click', () => submit(true));
-    const footer = [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), againBtn, saveBtn];
+    const splitBtn = editing && (txn.type === 'expense' || txn.type === 'income') ? h('button', { class: 'btn', type: 'button', style: { marginRight: 'auto' }, title: 'Chia khoản này cho nhiều danh mục', onclick: () => { m.close(); this.openSplit(App.state.transactions.find(x => x.id === txn.id) || txn); } }, txn.splitId ? 'Sửa phần tách' : 'Tách danh mục') : null;
+    if (txn && txn.splitId) form.prepend(C.callout('info', 'Giao dịch này là một phần của khoản đã tách theo danh mục. Đổi số tiền / danh mục của cả nhóm bằng nút "Sửa phần tách".'), h('div', { style: { height: '10px' } }));
+    const footer = [splitBtn, h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), againBtn, saveBtn];
     saveBtn.setAttribute('form', 'txn-form'); form.id = 'txn-form';
     m = Modal.open({ title: editing ? 'Sửa giao dịch' : 'Thêm giao dịch', body: form, footer });
   },
@@ -7267,7 +7329,7 @@ Pages.renderTxnResults = function (box) {
       return h('tr', {},
         h('td', { dataset: { label: 'Ngày' }, class: 'num' }, DateUtil.toVN(t.date)),
         h('td', { class: 'td-main' }, h('div', { class: 'flex' }, h('div', { class: 'txn-ico', text: info.icon, style: { width: '30px', height: '30px', fontSize: '14px' } }), h('div', { class: 'grow' }, h('div', { class: 'cell-main', text: info.title }), info.sub || t.note || (t.tags && t.tags.length) ? h('div', { class: 'cell-sub' }, info.sub ? info.sub + ' ' : '', t.note && info.title !== t.note ? t.note.slice(0, 80) : '', (t.tags || []).map(x => h('span', { class: 'tag', text: '#' + x }))) : null))),
-        h('td', { dataset: { label: 'Loại' } }, C.badge(TXN_TYPES[t.type].label, t.type === 'income' ? 'green' : t.type === 'expense' ? 'red' : t.type === 'investment' ? 'amber' : 'blue'), cap.has(t.id) ? h('span', { class: 'badge cap-badge', title: 'Bút toán nhập lãi vào gốc: khoản trả lãi và khoản ghi nợ mới cùng số tiền, cách nhau ≤ 2 ngày' }, '🔗 Vốn hóa lãi') : null, t.recurringId ? h('span', { title: 'Từ lịch định kỳ', style: { marginLeft: '4px' } }, '🔁') : null, t.reconciled ? h('span', { title: 'Đã đối soát', style: { marginLeft: '4px' } }, '✓') : null),
+        h('td', { dataset: { label: 'Loại' } }, C.badge(TXN_TYPES[t.type].label, t.type === 'income' ? 'green' : t.type === 'expense' ? 'red' : t.type === 'investment' ? 'amber' : 'blue'), cap.has(t.id) ? h('span', { class: 'badge cap-badge', title: 'Bút toán nhập lãi vào gốc: khoản trả lãi và khoản ghi nợ mới cùng số tiền, cách nhau ≤ 2 ngày' }, '🔗 Vốn hóa lãi') : null, t.recurringId ? h('span', { title: 'Từ lịch định kỳ', style: { marginLeft: '4px' } }, '🔁') : null, t.reconciled ? h('span', { title: 'Đã đối soát', style: { marginLeft: '4px' } }, '✓') : null, t.splitId ? h('button', { type: 'button', class: 'badge split-badge', title: 'Một phần của khoản đã tách theo danh mục — bấm để xem/sửa', onclick: () => Forms.openSplit(t) }, `✂ ${st.transactions.filter(x => x.splitId === t.splitId).length} phần`) : null),
         h('td', { dataset: { label: 'Danh mục' } }, C.catChip(info.cat)),
         h('td', { dataset: { label: 'Tài khoản' }, class: 'small' }, info.account),
         h('td', { class: 'num', dataset: { label: 'Số tiền' } }, TxnView.amountEl(t, info)),
@@ -11733,7 +11795,10 @@ const StmtImport = {
   build(rows, map, st, target) {
     const out = []; const start = map.header >= 0 ? map.header + 1 : 0;
     const ctx = Validation.ctx(st);
-    const pool = st.transactions.filter(t => (target.debtId ? t.debtId === target.debtId : (t.accountId === target.accountId || t.toAccountId === target.accountId)));
+    const pool0 = st.transactions.filter(t => (target.debtId ? t.debtId === target.debtId : (t.accountId === target.accountId || t.toAccountId === target.accountId)));
+    // v1.29 — khoản đã tách theo danh mục: so trùng bằng TỔNG cả nhóm (sao kê chỉ có 1 dòng).
+    const grp = new Map(); const pool = [];
+    for (const t of pool0) { if (!t.splitId) { pool.push(t); continue; } const g = grp.get(t.splitId); if (g) g.amount += t.amount; else { const v = { ...t, id: 'split:' + t.splitId }; grp.set(t.splitId, v); pool.push(v); } }
     const used = new Set();
     for (let i = start; i < rows.length; i++) {
       const r = rows[i]; const rawDate = r[map.date] ?? ''; const desc = String(r[map.desc] ?? '').replace(/\s+/g, ' ').trim();
