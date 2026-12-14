@@ -832,6 +832,8 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 .qa-row{display:flex;gap:6px;align-items:center}.qa-row .qa-input{flex:1}.qa-mic.on,.voice-mic.on{background:var(--red);color:#fff;animation:vpulse 1.2s infinite}.qa-save{margin-left:auto;padding:2px 12px}
 .voice-box{display:grid;gap:10px;justify-items:center;text-align:center}.voice-box .field{width:100%;text-align:left}.voice-mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--primary,#4f46e5);color:#fff;display:grid;place-items:center;cursor:pointer}.voice-status{font-size:.9rem;color:var(--muted)}.voice-heard{font-size:1.1rem;font-weight:600;min-height:1.4em}.voice-prev{justify-self:stretch;text-align:left}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.lock-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:linear-gradient(160deg,#0f2350,#3b2a8f);padding:20px}.lock-card{background:var(--surface,#fff);border-radius:18px;padding:28px 24px;width:min(360px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}.lock-card h2{margin:10px 0 4px;font-size:1.25rem}.lock-ico{width:60px;height:60px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);color:var(--primary,#4f46e5)}.lock-form{display:grid;gap:10px;margin:16px 0 8px}.lock-pin{font-size:1.4rem;letter-spacing:.4em;text-align:center;padding:10px;border:1px solid var(--border,#d4d8e1);border-radius:12px;background:var(--surface-2)}.lock-msg{min-height:1.3em;font-size:.88rem;color:var(--red)}.lock-forgot{text-align:left;display:grid;gap:6px;margin-top:8px}
+body.locked #app,body.lock-veil #app{visibility:hidden}
 .stmt-wrap{max-height:52vh;overflow:auto}.stmt-table td{vertical-align:top}.stmt-desc{max-width:340px;word-break:break-word}.stmt-cat{min-width:150px;padding:4px 6px;font-size:13px}.stmt-dup td{background:rgba(245,158,11,.07)}.stmt-err td{opacity:.6}.nowrap{white-space:nowrap}
 </style>
 </head>
@@ -871,7 +873,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -1308,6 +1310,133 @@ function LogoMark(size = 30) {
    - Ghi toàn bộ trạng thái trong MỘT giao dịch IndexedDB (nguyên tử, không ghi dở)
    - Kiểm tra số phiên bản (revision) để chống ghi đè khi mở nhiều tab
    ========================================================================== */
+/* ==========================================================================
+   v1.30 — KHÓA APP BẰNG MÃ PIN + MÃ HÓA DỮ LIỆU LƯU TRÊN MÁY (AES-GCM 256, khóa sinh từ PIN bằng PBKDF2-SHA256).
+   - Cấu hình khóa theo từng hồ sơ trong localStorage (muối + bản mã kiểm tra), KHÔNG lưu PIN hay khóa.
+   - Bản ghi đã mã hóa giữ phần meta (số phiên bản, thời điểm) ở dạng thường để kiểm tra xung đột giữa các tab.
+   - Quên PIN = không mở được dữ liệu trên máy: chỉ còn cách xóa và khôi phục từ file sao lưu / Google Drive.
+   ========================================================================== */
+const Lock = {
+  ITER: 310000, key: null, lockedAt: 0,
+  lsKey(id) { return 'finpilot.lock.v1' + Profiles.suffix(id); },
+  supported() { return typeof crypto !== 'undefined' && !!crypto.subtle && typeof TextEncoder !== 'undefined'; },
+  cfg(id) { try { const c = JSON.parse(localStorage.getItem(this.lsKey(id)) || 'null'); return c && c.salt && c.check ? c : null; } catch (e) { return null; } },
+  enabled(id) { return !!this.cfg(id); },
+  b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); },
+  unb64(s) { const r = atob(s); const b = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) b[i] = r.charCodeAt(i); return b; },
+  async derive(pin, salt, iter) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin).normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  async enc(key, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)); return { iv: this.b64(iv), ct: this.b64(ct) }; },
+  async dec(key, o) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.unb64(o.iv) }, key, this.unb64(o.ct)); return new TextDecoder().decode(pt); },
+  /** Thử PIN; đúng thì giữ khóa trong bộ nhớ (không lưu đi đâu). */
+  async unlock(pin) {
+    const c = this.cfg(); if (!c) return true;
+    try { const k = await this.derive(pin, this.unb64(c.salt), c.iter || this.ITER); if ((await this.dec(k, c.check)) !== 'finpilot-ok') return false; this.key = k; return true; } catch (e) { return false; }
+  },
+  async setup(pin) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)); const k = await this.derive(pin, salt, this.ITER);
+    const check = await this.enc(k, 'finpilot-ok');
+    localStorage.setItem(this.lsKey(), JSON.stringify({ v: 1, salt: this.b64(salt), iter: this.ITER, check, autoMin: (this.cfg() || {}).autoMin || 5, createdAt: Util.nowISO() }));
+    this.key = k;
+  },
+  setAuto(min) { const c = this.cfg(); if (!c) return; c.autoMin = min; localStorage.setItem(this.lsKey(), JSON.stringify(c)); },
+  isEnvelope(o) { return !!(o && o.enc === 'aes-gcm-v1' && o.ct); },
+  async wrap(state) {
+    if (!this.key) return state;
+    const { iv, ct } = await this.enc(this.key, JSON.stringify(state));
+    return { enc: 'aes-gcm-v1', meta: { revision: state.meta.revision, updatedAt: state.meta.updatedAt || '', schemaVersion: state.meta.schemaVersion }, iv, ct };
+  },
+  async unwrap(o) {
+    if (!this.isEnvelope(o)) return o;
+    if (!this.key) { const e = new AppError('Dữ liệu đang được khóa bằng PIN.'); e.code = 'LOCKED'; throw e; }
+    try { return JSON.parse(await this.dec(this.key, o)); } catch (e) { const er = new AppError('Không giải mã được dữ liệu (sai khóa hoặc dữ liệu hỏng).'); er.code = 'CORRUPT'; throw er; }
+  },
+  /** Màn hình khóa toàn trang; trả về khi mở khóa thành công. Sai nhiều lần thì phải chờ tăng dần. */
+  prompt() {
+    return new Promise(resolve => {
+      const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', class: 'lock-pin', 'aria-label': 'Mã PIN', maxlength: 32 });
+      const msg = h('div', { class: 'lock-msg', 'aria-live': 'polite' }); const btn = h('button', { type: 'submit', class: 'btn btn-primary lock-btn' }, 'Mở khóa');
+      let fails = Number(sessionStorage.getItem('finpilot.lockfails') || 0), waitUntil = 0;
+      const form = h('form', { class: 'lock-form' }, pin, btn);
+      const forgot = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Quên PIN?');
+      const ov = h('div', { class: 'lock-screen', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'FinPilot đang khóa' },
+        h('div', { class: 'lock-card' }, h('div', { class: 'lock-ico' }, Icon('lock', 30)), h('h2', {}, 'FinPilot đang khóa'), h('p', { class: 'small muted', text: `Hồ sơ: ${Profiles.active().name} · nhập mã PIN để xem dữ liệu.` }), form, msg, forgot));
+      document.body.append(ov); document.body.classList.add('locked'); setTimeout(() => pin.focus(), 50);
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); const now = Date.now();
+        if (now < waitUntil) { msg.textContent = `Chờ ${Math.ceil((waitUntil - now) / 1000)} giây rồi thử lại.`; return; }
+        if (!pin.value) return; btn.disabled = true; msg.textContent = 'Đang kiểm tra…';
+        const ok = await this.unlock(pin.value); btn.disabled = false;
+        if (ok) { sessionStorage.removeItem('finpilot.lockfails'); ov.remove(); document.body.classList.remove('locked'); resolve(true); return; }
+        fails++; sessionStorage.setItem('finpilot.lockfails', String(fails)); pin.value = ''; pin.focus();
+        const wait = fails >= 5 ? Math.min(300, 15 * 2 ** (fails - 5)) : 0; waitUntil = Date.now() + wait * 1000;
+        msg.textContent = wait ? `Sai PIN ${fails} lần — chờ ${wait} giây.` : 'Sai mã PIN.';
+      });
+      forgot.addEventListener('click', () => {
+        const box = h('div', { class: 'lock-forgot small' },
+          h('p', {}, 'FinPilot không lưu PIN nên không thể lấy lại. Dữ liệu trên máy này đã mã hóa bằng PIN — không có PIN thì không ai mở được, kể cả bạn.'),
+          h('p', {}, 'Cách duy nhất: xóa dữ liệu của hồ sơ này trên máy, rồi khôi phục từ file sao lưu hoặc Google Drive (nếu đã bật đồng bộ).'),
+          h('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: async () => {
+            const typed = prompt('Gõ XOA để xóa toàn bộ dữ liệu của hồ sơ này trên máy (không hoàn tác được):');
+            if (String(typed || '').trim().toUpperCase() !== 'XOA') return;
+            try { await StorageService.clearAll(); } catch (e) { /* vẫn gỡ khóa */ }
+            localStorage.removeItem(this.lsKey()); location.reload();
+          } }, 'Xóa dữ liệu trên máy & bắt đầu lại'));
+        forgot.replaceWith(box);
+      });
+    });
+  },
+  /** Tự khóa: rời app quá N phút thì tải lại trang → hiện màn hình khóa. Khi rời app, che nội dung (màn hình đa nhiệm). */
+  init() {
+    document.addEventListener('visibilitychange', () => {
+      const c = this.cfg(); if (!c || !this.key) return;
+      if (document.visibilityState === 'hidden') { this.lockedAt = Date.now(); document.body.classList.add('lock-veil'); }
+      else { document.body.classList.remove('lock-veil'); if (c.autoMin > 0 && this.lockedAt && Date.now() - this.lockedAt > c.autoMin * 60000) location.reload(); }
+    });
+  },
+  lockNow() { location.reload(); }
+};
+/** Bật / đổi / tắt khóa PIN — sau mỗi thay đổi, ghi lại toàn bộ dữ liệu (bản hiện tại + bản trước) theo khóa mới. */
+const LockAdmin = {
+  async askPin(title, { confirm = true, hint = '' } = {}) {
+    return new Promise(resolve => {
+      const a = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', class: 'input', maxlength: 32, 'aria-label': 'Mã PIN' });
+      const b = confirm ? h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', class: 'input', maxlength: 32, 'aria-label': 'Nhập lại mã PIN' }) : null;
+      const err = F.formError(); let done = false;
+      const body = h('div', { class: 'form-grid' }, F.field('Mã PIN', a, { full: true, hint: hint || 'Ít nhất 6 chữ số (hoặc một cụm mật khẩu). PIN 4 số dễ bị dò nếu ai đó lấy được máy.' }), b ? F.field('Nhập lại', b, { full: true }) : null, err);
+      const ok = () => { const v = a.value; if (v.length < (confirm ? 6 : 1)) { err.textContent = 'PIN cần ít nhất 6 ký tự.'; return; } if (b && b.value !== v) { err.textContent = 'Hai lần nhập không khớp.'; return; } done = true; m.close(); resolve(v); };
+      const m = Modal.open({ title, body, size: 'sm', onClose: () => { if (!done) resolve(null); }, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn btn-primary', type: 'button', onclick: ok }, 'Tiếp tục')] });
+      [a, b].forEach(x => x && x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }));
+      setTimeout(() => a.focus(), 50);
+    });
+  },
+  async rewrite(oldKey) { await StorageService.rewrap(App.state, oldKey); },
+  async enable() {
+    if (!Lock.supported()) return Toast.show('Trình duyệt này không hỗ trợ mã hóa (Web Crypto). Mở FinPilot qua https hoặc trình duyệt mới hơn.', { type: 'error' });
+    if (App.writeBlocked) return Toast.show(App.writeBlocked, { type: 'error' });
+    const ok = await Modal.confirm({ title: 'Bật khóa PIN & mã hóa?', message: 'Dữ liệu lưu trên máy này sẽ được mã hóa bằng PIN. QUÊN PIN LÀ MẤT DỮ LIỆU TRÊN MÁY — chỉ khôi phục được từ file sao lưu hoặc Google Drive. Hãy xuất một file sao lưu trước. File sao lưu và bản trên Drive KHÔNG bị mã hóa bởi PIN này.', confirmText: 'Tôi hiểu, đặt PIN' });
+    if (!ok) return; const pin = await this.askPin('Đặt mã PIN'); if (!pin) return;
+    try { await Lock.setup(pin); await this.rewrite(null); Toast.show('Đã bật khóa PIN và mã hóa dữ liệu trên máy', { type: 'success' }); App.render(); }
+    catch (e) { localStorage.removeItem(Lock.lsKey()); Lock.key = null; Toast.show('Không bật được: ' + e.message, { type: 'error' }); }
+  },
+  async change() {
+    const old = await this.askPin('Nhập PIN hiện tại', { confirm: false, hint: ' ' }); if (old === null) return;
+    const prevKey = Lock.key; if (!(await Lock.unlock(old))) { Lock.key = prevKey; return Toast.show('Sai PIN hiện tại.', { type: 'error' }); }
+    const pin = await this.askPin('Đặt mã PIN mới'); if (!pin) return;
+    const backup = localStorage.getItem(Lock.lsKey()); const oldKey = Lock.key;
+    try { await Lock.setup(pin); await this.rewrite(oldKey); Toast.show('Đã đổi PIN', { type: 'success' }); }
+    catch (e) { localStorage.setItem(Lock.lsKey(), backup); Lock.key = prevKey; Toast.show('Không đổi được PIN: ' + e.message, { type: 'error' }); }
+  },
+  async disable() {
+    const old = await this.askPin('Nhập PIN để tắt khóa', { confirm: false, hint: ' ' }); if (old === null) return;
+    const prevKey = Lock.key; if (!(await Lock.unlock(old))) { Lock.key = prevKey; return Toast.show('Sai PIN.', { type: 'error' }); }
+    const backup = localStorage.getItem(Lock.lsKey()); const oldKey = Lock.key;
+    try { Lock.key = null; await this.rewrite(oldKey); localStorage.removeItem(Lock.lsKey()); Toast.show('Đã tắt khóa PIN — dữ liệu trên máy không còn mã hóa', { type: 'success' }); App.render(); }
+    catch (e) { Lock.key = prevKey; localStorage.setItem(Lock.lsKey(), backup); Toast.show('Không tắt được: ' + e.message, { type: 'error' }); }
+  }
+};
 const StorageService = (() => {
   const DB_NAME = 'FinPilotOffline', STORE = 'kv';
   // Khóa lưu trữ theo hồ sơ (hồ sơ "default" giữ khóa cũ)
@@ -1393,7 +1522,7 @@ const StorageService = (() => {
       let st = null;
       if (info.mode === 'indexeddb') {
         st = await idbGet(K_STATE);
-        if (st) { info.source = 'indexeddb'; info.storedRevision = st.meta && Number(st.meta.revision) || 0; }
+        if (st) { info.source = 'indexeddb'; info.storedRevision = st.meta && Number(st.meta.revision) || 0; st = await Lock.unwrap(st); }
         else if (Profiles.activeId() === 'default') {
           // Di chuyển dữ liệu cũ từng lưu bằng localStorage (nếu có)
           try { const legacy = lsRead(LS_STATE); if (legacy) { st = legacy; info.source = 'localstorage-migrated'; } } catch (e) { /* bỏ qua */ }
@@ -1403,6 +1532,7 @@ const StorageService = (() => {
         st = lsRead(LS_STATE);
         info.source = st ? 'localstorage' : null;
         info.storedRevision = st && st.meta ? Number(st.meta.revision) || 0 : 0;
+        st = await Lock.unwrap(st);
       }
       return st;
     },
@@ -1412,8 +1542,9 @@ const StorageService = (() => {
       return null;
     },
     /** Lưu nguyên tử. force=true bỏ qua kiểm tra xung đột (chỉ dùng sau khi người dùng xác nhận). */
-    async save(state, { keepPrev = false, force = false } = {}) {
+    async save(state0, { keepPrev = false, force = false } = {}) {
       const expected = info.storedRevision;
+      const state = await Lock.wrap(state0); // v1.30 — mã hóa nếu đã bật khóa PIN (meta vẫn đọc được để kiểm tra xung đột)
       if (info.mode === 'indexeddb') {
         await idbTx('readwrite', (store, ctx, tx) => {
           const r = store.get(K_STATE);
@@ -1440,10 +1571,19 @@ const StorageService = (() => {
       return { durable: true };
     },
     async loadPrev() {
-      if (info.mode === 'indexeddb') return (await idbGet(K_PREV)) || null;
-      if (info.mode === 'localstorage') return lsRead(LS_PREV);
+      if (info.mode === 'indexeddb') return Lock.unwrap((await idbGet(K_PREV)) || null);
+      if (info.mode === 'localstorage') return Lock.unwrap(lsRead(LS_PREV));
       return null;
     },
+    /** v1.30 — ghi lại bản hiện tại + bản trước theo khóa hiện hành (bật/đổi/tắt PIN). Phải gọi khi Lock.key đã đổi. */
+    async rewrap(cur, prevKey) {
+      let prev = null; try { prev = await this.loadPrevRaw(); } catch (e) { prev = null; }
+      if (prev && Lock.isEnvelope(prev)) { const k = Lock.key; try { Lock.key = prevKey || k; prev = await Lock.unwrap(prev); } catch (e) { prev = null; } finally { Lock.key = k; } }
+      const a = await Lock.wrap(cur), b = prev ? await Lock.wrap(prev) : null;
+      if (info.mode === 'indexeddb') { await idbTx('readwrite', s => { s.put(a, K_STATE); if (b) s.put(b, K_PREV); else s.delete(K_PREV); }); try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_PREV); } catch (e) {} }
+      else if (info.mode === 'localstorage') { localStorage.setItem(LS_STATE, JSON.stringify(a)); if (b) localStorage.setItem(LS_PREV, JSON.stringify(b)); else localStorage.removeItem(LS_PREV); }
+    },
+    async loadPrevRaw() { if (info.mode === 'indexeddb') return (await idbGet(K_PREV)) || null; if (info.mode === 'localstorage') return lsRead(LS_PREV); return null; },
     async clearAll() {
       if (info.mode === 'indexeddb') await idbTx('readwrite', s => { s.delete(K_STATE); s.delete(K_PREV); });
       try { localStorage.removeItem(LS_STATE); localStorage.removeItem(LS_PREV); localStorage.removeItem(LS_REV); } catch (e) {}
@@ -1462,6 +1602,7 @@ const StorageService = (() => {
       const k = keys(id); let st = null;
       try { if (db) st = await idbGet(k.K_STATE); else if (info.mode === 'localstorage') st = lsRead(k.LS_STATE); } catch (e) { return null; }
       if (!st) return { transactions: 0, accounts: 0, updatedAt: '' };
+      if (Lock.isEnvelope(st)) return { transactions: '🔒', accounts: '🔒', updatedAt: st.meta && st.meta.updatedAt || '', locked: true };
       return { transactions: Array.isArray(st.transactions) ? st.transactions.length : 0, accounts: Array.isArray(st.accounts) ? st.accounts.length : 0, updatedAt: st.meta && st.meta.updatedAt || '' };
     },
     async estimate() {
@@ -9085,6 +9226,7 @@ Pages.settings = function (view) {
   grid.append(C.card('Danh mục chi tiêu', catList('expense'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'expense'), { cls: 'btn-sm', icon: 'plus' })] }));
   grid.append(C.card('Danh mục thu nhập', catList('income'), { cls: 'span-6', actions: [C.btn('Thêm', () => Forms.openCategory(null, 'income'), { cls: 'btn-sm', icon: 'plus' })] }));
 
+  grid.append(Pages.lockCard());
   grid.append(Pages.notifyCard());
   // Giới thiệu & quyền riêng tư
   grid.append(C.card('Thông tin ứng dụng & quyền riêng tư', h('div', {},
@@ -10961,6 +11103,21 @@ const Notify = {
     });
   }
 };
+Pages.lockCard = function () {
+  const on = Lock.enabled(); const c = Lock.cfg() || {};
+  const body = h('div', {});
+  if (!Lock.supported()) body.append(h('p', { class: 'small muted', text: 'Trình duyệt này không hỗ trợ mã hóa (Web Crypto).' }));
+  else if (!on) body.append(h('p', { class: 'small', text: 'Mỗi lần mở FinPilot phải nhập PIN; dữ liệu lưu trong trình duyệt được mã hóa nên người khác dùng máy / hồ sơ trình duyệt của bạn không đọc được. Quên PIN thì chỉ khôi phục được từ file sao lưu hoặc Google Drive.' }),
+    h('div', { class: 'btn-group' }, C.btn('Bật khóa PIN', () => LockAdmin.enable(), { icon: 'lock', cls: 'btn-primary btn-sm' })));
+  else {
+    const auto = F.select('lock_auto', [[1, '1 phút'], [5, '5 phút'], [15, '15 phút'], [60, '1 giờ'], [0, 'Chỉ khi tải lại trang']].map(([v, l]) => ({ value: String(v), label: l })), String(c.autoMin ?? 5));
+    auto.addEventListener('change', () => { Lock.setAuto(Number(auto.value)); Toast.show('Đã lưu', { type: 'success' }); }); auto.style.maxWidth = '200px';
+    body.append(h('p', { class: 'small', text: '✓ Đang bật: dữ liệu trên máy được mã hóa (AES-256). File sao lưu tải về và bản trên Google Drive không mã hóa bằng PIN này — cất giữ cẩn thận.' }),
+      F.field('Tự khóa khi rời app quá', auto),
+      h('div', { class: 'btn-group mt-8' }, C.btn('Khóa ngay', () => Lock.lockNow(), { icon: 'lock', cls: 'btn-sm' }), C.btn('Đổi PIN', () => LockAdmin.change(), { cls: 'btn-sm' }), C.btn('Tắt khóa', () => LockAdmin.disable(), { cls: 'btn-sm btn-ghost' })));
+  }
+  return C.card('Khóa app bằng mã PIN', body, { cls: 'span-12', sub: 'Theo từng hồ sơ, trên thiết bị này' });
+};
 Pages.notifyCard = function () {
   const c = Notify.cfg(); const perm = Notify.perm(); const body = h('div', {});
   const setC = (k, v) => { App.setPref('notify', Object.assign(Notify.cfg(), { [k]: v })); };
@@ -12200,6 +12357,7 @@ const App = {
     if (oauth && oauth.reload) { location.reload(); return; }
     this.setSave('busy', 'Đang tải…');
     try { await StorageService.init(); } catch (e) { console.error(e); }
+    Lock.init(); if (Lock.enabled() && Lock.supported()) { this.setSave('busy', 'Đang khóa'); await Lock.prompt(); }
     let loaded = null, loadError = null;
     try { loaded = await StorageService.load(); } catch (e) { loadError = e; }
     if (loadError) {
@@ -12532,7 +12690,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Lock, LockAdmin, PWA, StmtImport, YearReview, Notify, Voice, TopicBrief, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
