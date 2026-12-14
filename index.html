@@ -863,7 +863,7 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.29.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -8608,6 +8608,7 @@ Pages.data = function (view) {
     h('p', { class: 'tiny muted mt-8' }, 'Lần sao lưu ra file gần nhất trên thiết bị này: ', App.prefs.lastBackupAt ? DateUtil.dateTimeVN(App.prefs.lastBackupAt) : 'chưa có')), { cls: 'span-6', sub: `Tên file gợi ý: ${ImportExport.filename()}` }));
 
   // --- Gói cho Claude ---
+  grid.append(Pages.installCard());
   grid.append(Pages.briefCard());
   if (App.prefs.setupHidden) grid.append(C.card('Checklist thiết lập', h('div', {}, h('p', { class: 'small', text: 'Bạn đã ẩn checklist "Thiết lập FinPilot" ở Tổng quan trên thiết bị này.' }), h('div', { class: 'btn-group mt-12' }, C.btn('Hiện lại', () => { App.setPref('setupHidden', false); App.navigate('dashboard'); }, { cls: 'btn-sm' }))), { cls: 'span-6' }));
 
@@ -10447,6 +10448,27 @@ Pages.claudeBrief = function () {
   m = Modal.open({ title: 'Gói cho Claude', body, size: 'lg', footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Đóng'), h('button', { class: 'btn', type: 'button', onclick: dl }, 'Tải file .md'), h('button', { class: 'btn btn-primary', type: 'button', onclick: copy }, 'Sao chép')] });
   void md0;
 };
+/** v1.29 — Thẻ "Cài lên điện thoại" ở Sao lưu & dữ liệu. */
+Pages.installCard = function () {
+  const body = h('div', {});
+  if (!PWA.web()) {
+    body.append(h('p', { class: 'small', text: 'Bạn đang mở FinPilot từ file trên máy nên không cài thành app được. Mở bản trên trang web (địa chỉ https, ví dụ trang GitHub Pages của bạn) rồi cài từ đó. Lưu ý: dữ liệu ở file trên máy và ở trang web là hai nơi riêng — chuyển bằng Xuất/Nhập sao lưu hoặc đồng bộ Google Drive.' }));
+  } else if (PWA.standalone()) {
+    body.append(h('div', { class: 'small' }, '✓ Đang chạy như app đã cài.'),
+      h('div', { class: 'small', style: { marginTop: '6px' } }, PWA.offlineReady() ? '✓ Mở được cả khi mất mạng (giao dịch ghi lúc offline vẫn lưu trên máy; đồng bộ Drive chạy lại khi có mạng).' : 'Mở lại app một lần khi có mạng để bật chế độ dùng offline.'));
+  } else if (PWA.prompt) {
+    body.append(h('p', { class: 'small', text: 'Thêm biểu tượng FinPilot vào màn hình chính / máy tính: mở toàn màn hình như một app, có lối tắt "Ghi nhanh", vẫn dùng được khi mất mạng. Dữ liệu giữ nguyên vì cùng một trang.' }),
+      h('div', { class: 'btn-group' }, C.btn('Cài FinPilot lên máy', async () => { await PWA.install(); App.render(); }, { icon: 'download', cls: 'btn-primary' })));
+  } else if (PWA.ios()) {
+    body.append(h('ol', { class: 'small', style: { paddingLeft: '20px', margin: '0 0 8px' } },
+      h('li', {}, 'Mở trang này bằng Safari.'), h('li', {}, 'Bấm nút Chia sẻ (ô vuông có mũi tên lên).'), h('li', {}, 'Chọn "Thêm vào MH chính" → "Thêm".')),
+      C.callout('alert', h('div', {}, h('b', {}, 'Trên iPhone, app trên màn hình chính có kho dữ liệu riêng, tách khỏi Safari. '), 'Trước khi cài: vào thẻ Sao lưu bên dưới → Xuất file sao lưu; mở app vừa cài → Nhập lại file đó. Đăng nhập Google Drive trong app cài trên iPhone có thể không ổn định — nếu cần đồng bộ, vẫn có thể dùng Drive từ Safari.'), 'warn'));
+  } else {
+    body.append(h('p', { class: 'small', text: 'Trên Android (Chrome): menu ⋮ → "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính". Trên máy tính (Chrome/Edge): biểu tượng cài đặt ở cuối thanh địa chỉ. Dữ liệu giữ nguyên vì cùng một trang.' }));
+  }
+  return C.card('Cài lên điện thoại / máy tính', body, { cls: 'span-6', sub: 'Mở như app, dùng được khi mất mạng' });
+};
+
 Pages.briefCard = function () {
   return C.card('Gói cho Claude', h('div', {},
     h('p', { class: 'small', text: 'Tạo bản tóm tắt tình hình tài chính (tỷ trọng %, nguyên tắc bạn đặt, quỹ dự phòng, danh mục và định giá của bạn) để dán vào Claude khi muốn hỏi ý kiến. Bạn xem trước toàn văn; mặc định không có số tiền tuyệt đối, tên hay số tài khoản.' }),
@@ -11226,6 +11248,44 @@ Pages.sectorDelete = async function (s) {
 /* ==========================================================================
    APP — khởi tạo, điều hướng, ghi dữ liệu (commit), hoàn tác, đồng bộ
    ========================================================================== */
+/* ==========================================================================
+   v1.29 — CÀI LÊN ĐIỆN THOẠI (PWA): manifest + service worker để mở như app và dùng khi mất mạng.
+   Chỉ bật khi chạy trên https (GitHub Pages); mở từ file trên máy thì bỏ qua.
+   Service worker chỉ lưu bản thân trang (HTML, icon) — dữ liệu tài chính vẫn ở IndexedDB/localStorage.
+   ========================================================================== */
+const PWA = {
+  prompt: null,
+  web() { return location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname); },
+  standalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; },
+  ios() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
+  mobile() { return window.matchMedia && window.matchMedia('(pointer:coarse)').matches; },
+  offlineReady() { return !!(navigator.serviceWorker && navigator.serviceWorker.controller); },
+  init() {
+    if (!this.web()) return;
+    const add = (rel, href) => { if (!document.querySelector(`link[rel="${rel}"]`)) document.head.append(h('link', { rel, href })); };
+    add('manifest', 'manifest.webmanifest'); add('apple-touch-icon', 'icons/apple-touch-icon.png');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker:', e));
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); this.prompt = e;
+      if (App.route === 'data') App.render();
+      if (this.mobile() && !App.prefs.installDismissed) App.banner('install', 'info', 'Cài FinPilot lên màn hình chính', 'Mở nhanh như một app và vẫn ghi chép được khi mất mạng. Dữ liệu giữ nguyên.', [{ label: 'Cài đặt', fn: () => this.install() }, { label: 'Để sau', fn: () => { App.setPref('installDismissed', true); App.clearBanner('install'); } }]);
+    });
+    window.addEventListener('appinstalled', () => { this.prompt = null; App.clearBanner('install'); Toast.show('Đã cài FinPilot lên máy. Mở từ biểu tượng trên màn hình chính.', { type: 'success' }); if (App.route === 'data') App.render(); });
+  },
+  async install() {
+    if (!this.prompt) { App.navigate('data'); return false; }
+    const p = this.prompt; this.prompt = null; App.clearBanner('install');
+    try { await p.prompt(); const r = await p.userChoice; return !!r && r.outcome === 'accepted'; } catch (e) { return false; }
+  },
+  /** Lối tắt "Ghi nhanh" trên biểu tượng app (?quick=1) — mở ngay hộp Ghi nhanh. */
+  handleShortcut() {
+    let q = null; try { q = new URLSearchParams(location.search).get('quick'); } catch (e) {}
+    if (q !== '1') return;
+    try { history.replaceState(null, '', location.pathname + (location.hash || '#/dashboard')); } catch (e) {}
+    if (!App.writeBlocked) setTimeout(() => Forms.quickTxn(), 50);
+  }
+};
+
 const ROUTES = {
   dashboard: { title: 'Tổng quan', icon: 'dashboard', period: true },
   transactions: { title: 'Giao dịch', icon: 'list' },
@@ -11280,7 +11340,7 @@ const App = {
   /* ---------- Khởi động ---------- */
   async init() {
     this.loadPrefs(); this.applyTheme(); this.applyPrivacy();
-    Tooltip.init(); this.buildShell(); this.bindGlobal();
+    Tooltip.init(); this.buildShell(); this.bindGlobal(); PWA.init();
     const oauth = SyncService.handleRedirect();
     if (oauth && oauth.reload) { location.reload(); return; }
     this.setSave('busy', 'Đang tải…');
@@ -11315,6 +11375,7 @@ const App = {
     SyncService.afterRedirect(oauth);
     if (oauth && oauth.ok) { this.renderStatus(); SyncService.syncNow('connect').then(() => this.render()); }
     else SyncService.autoStart();
+    PWA.handleShortcut();
     DivData.load().then(changed => { if (changed && ['layers', 'portfolio', 'health', 'dashboard'].includes(this.route)) this.render(); });
     this.renderStatus();
   },
@@ -11616,7 +11677,7 @@ window.FinPilot = Object.freeze({
   totals: (from, to) => Ledger.totals(App.state, from, to),
   current: () => { const c = Ledger.current(App.state); return { cash: c.cash, totalAssets: c.totalAssets, liabilities: c.liabilities, netWorth: c.netWorth, balances: Object.fromEntries(c.balances), debts: Object.fromEntries(c.debtBalances) }; },
   integrity: () => Validation.integrity(App.state),
-  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
+  _internal: { App, Ledger, Snapshots, Charts, DebtPlan, Validation, MergeService, ImportExport, Recurring, DateUtil, Money, SyncService, StorageService, Discipline, TrustedClock, CommitLog, Alloc, Model, Goals, Holdings: typeof Holdings !== 'undefined' ? Holdings : null, PriceService: typeof PriceService !== 'undefined' ? PriceService : null, Pages, Portfolio, Layers, LayerData: typeof LayerData !== 'undefined' ? LayerData : null, Decisions, Income, Metrics, Projection, MetricData: typeof MetricData !== 'undefined' ? MetricData : null, Sectors, SectorData: typeof SectorData !== 'undefined' ? SectorData : null, Health, BriefData, Insights, Savings, SavCalc, DivSync, DivData, CatIcon, CapitalWaterfall, QuickAdd, Cats, Seeds, Advisor, Regroup, Planner, AIChat, PWA, Budget, Util, TxnMigrate, CashLayers, DebtLabel, RBI, Tooltip, Forms }
 });
 
 installTouchIcon();
