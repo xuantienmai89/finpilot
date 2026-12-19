@@ -12,6 +12,6 @@ Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Ki
 ## Quy ước
 - Công thức tài chính mới đặt trong khối `@@FINENGINE` của `index.html`, dưới dạng hàm thuần: không DOM, không biến ngoài khối, ngày truyền vào tường minh. `test_engine.mjs` chạy khối này trong sandbox trống để bảo đảm điều đó.
 - Mỗi lần phát hành: tăng `APP_VERSION`, đặt `CACHE = 'finpilot-shell-v<APP_VERSION>'` trong `sw.js`, chạy `cp index.html FinPilot_Offline.html`, rồi chạy 2 lệnh kiểm tra ở trên.
-- Đọc dữ liệu từ state cho engine qua `FinInputs` (ngoài khối engine): ví dụ `FinInputs.burn(st, today)`, `FinInputs.forecast(st, today)`, `FinInputs.nwMonths(st, 6)`. Danh mục (v1.34): `FinInputs.portfolioCashflows(st, scope, today)`, `portfolioPerf`, `concentration`, `rebalance(st, newCash)`.
+- Đọc dữ liệu từ state cho engine qua `FinInputs` (ngoài khối engine): ví dụ `FinInputs.burn(st, today)`, `FinInputs.forecast(st, today)`, `FinInputs.nwMonths(st, 6)`. Danh mục (v1.34): `FinInputs.portfolioCashflows(st, scope, today)`, `portfolioPerf`, `concentration`, `rebalance(st, newCash)`. Phòng mô phỏng (v1.35): `FinInputs.loans(st, today)`, `rateResets`, `stressBase`, `stress(st, {dropPct, months, bumpPct, applyTo, shocks})`, `bigPurchase(st, params)`, `prepay(st, debtId, amount, mode)`.
 - Thêm trường dữ liệu: mở rộng `Model.*()` với mặc định an toàn, tăng `SCHEMA_VERSION` (kèm ghi chú), thêm test migration trong `test_app.mjs`.
 - Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`.

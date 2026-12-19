@@ -324,3 +324,87 @@ test('P2-T5 / T5b · tập trung theo mã và ngành; ngưỡng null → không 
   const nw = E.concentration({ holdings, sectorOf: s => (s === 'FPT' ? 'Công nghệ' : ''), netWorth: 200 * TR, limits: { maxSingleStockPctNW: 15 } });
   assert.deepEqual(nw.alerts.map(a => [a.kind, a.symbol, a.pct]), [['stock_nw', 'FPT', 20]]); assert.deepEqual(nw.unassigned.sort(), ['MBB', 'TCB']);
 });
+
+/* ----------------------------- Phase 3 (v1.35): phòng mô phỏng của CFO ----------------------------- */
+const T0 = '2026-12-19';
+const promoLoan = (o = {}) => ({ id: 'L', name: 'Vay nhà', balance: 1200 * TR, remainingMonths: 144, rateType: 'promo_then_floating', interestRate: 7.5, promoRate: 7.5, promoEndDate: T0, refRate: 6.5, margin: 3.5, ...o });
+test('P3-T1 / T2 · PMT', () => {
+  assert.equal(E.pmt(1e9, 12, 120), 14347095); assert.equal(E.pmt(120 * TR, 0, 12), 10 * TR);
+  const a = E.amortize(1e9, 12, 120); assert.equal(a.months, 120); assert.ok(a.cleared); assert.ok(Math.abs(a.rows[0].payment - 14347094.84) < 0.01);
+  assert.ok(a.rows[119].balance < 1e-3);
+});
+test('P3-T3 / T3b · mất thu nhập dùng chi sinh tồn (gồm trả nợ); không thâm hụt → null, không Infinity', () => {
+  assert.deepEqual((({ deficit, survivalMonths, cashAfter, status }) => ({ deficit, survivalMonths, cashAfter, status }))(E.incomeShock({ netIncome: 40 * TR, survivalBurn: 25 * TR, liquid: 100 * TR, dropPct: 100, months: 6 })),
+    { deficit: 25 * TR, survivalMonths: 4, cashAfter: -50 * TR, status: 'deficit' });
+  const b = E.incomeShock({ netIncome: 50 * TR, survivalBurn: 25 * TR, liquid: 100 * TR, dropPct: 20, months: 6 });
+  assert.equal(b.deficit, 0); assert.equal(b.survivalMonths, null); assert.equal(b.status, 'no_deficit'); assert.equal(b.cashAfter, 100 * TR);
+});
+test('ratePath · ưu đãi rồi thả nổi; isPastPromo = today > promoEndDate', () => {
+  const R = E.ratePath(promoLoan({ promoEndDate: '2027-06-30' }), T0);
+  assert.deepEqual(R.path, [{ from: T0, ratePct: 7.5, source: 'promo' }, { from: '2027-07-01', ratePct: 10, source: 'reset' }]); assert.equal(R.isPastPromo, false);
+  assert.equal(E.ratePath(promoLoan({ promoEndDate: T0 }), T0).isPastPromo, false);
+  const past = E.ratePath(promoLoan({ promoEndDate: '2026-12-18' }), T0); assert.equal(past.isPastPromo, true); assert.deepEqual(past.path, [{ from: T0, ratePct: 10, source: 'reset' }]);
+  assert.deepEqual(E.ratePath({ rateType: 'fixed', interestRate: 9 }, T0).path, [{ from: T0, ratePct: 9, source: 'fixed' }]);
+  const unk = E.ratePath(promoLoan({ refRate: null, promoEndDate: '2027-06-30' }), T0); assert.equal(unk.resetKnown, false); assert.equal(unk.path.length, 1);
+});
+test('P3-T5 · hết ưu đãi: 12.662.716 → 14.340.939, tăng 1.678.223/tháng', () => {
+  const r = E.rateReset({ debts: [promoLoan()], today: T0 });
+  assert.equal(r.items.length, 1); const x = r.items[0];
+  assert.deepEqual([x.oldPayment, x.newPayment, x.delta, x.date, x.daysUntil], [12662716, 14340939, 1678223, '2026-12-20', 1]);
+  // còn 6 tháng ưu đãi: dư nợ tại ngày tái định giá nhỏ hơn, kỳ còn lại 138
+  const y = E.rateReset({ debts: [promoLoan({ promoEndDate: '2027-06-19' })], today: T0 }).items[0];
+  assert.equal(y.monthsAtReset, 138); assert.ok(y.balanceAtReset < 1200 * TR && y.newPayment > y.oldPayment);
+  assert.equal(E.rateReset({ debts: [{ ...promoLoan(), rateType: 'fixed' }], today: T0 }).items.length, 0);
+});
+test('P3-T6 · lãi +2% sau tái định giá → 15.761.030; DTI/DSCR mới', () => {
+  const r = E.rateShock({ debts: [{ ...promoLoan(), payment: 12662716 }, { id: 'C', isCard: true, payment: 225000 }], bumpPct: 2, applyTo: 'floating', netIncome: 55 * TR, essential: 15 * TR, today: T0 });
+  assert.equal(r.items[0].newPayment, 15761030); assert.equal(r.newDebtService, 15761030 + 225000); assert.equal(r.debtService, 12662716 + 225000);
+  assert.equal(r.newDti, Math.round((15761030 + 225000) / 55e6 * 1000) / 10); assert.equal(r.newDscr, Math.round(40e6 / (15761030 + 225000) * 100) / 100);
+  const fixed = E.rateShock({ debts: [{ ...promoLoan(), rateType: 'fixed', interestRate: 10, payment: 14340939 }], bumpPct: 2, applyTo: 'floating', netIncome: 55 * TR, today: T0 });
+  assert.equal(fixed.items.length, 0); assert.equal(fixed.newDebtService, 14340939);
+  const all = E.rateShock({ debts: [{ ...promoLoan(), rateType: 'fixed', interestRate: 10, payment: 14340939 }], bumpPct: 2, applyTo: 'all', netIncome: 55 * TR, today: T0 });
+  assert.equal(all.items[0].newPayment, 15761030);
+});
+test('marketCrash / combined · tỷ trọng mới và độ lệch so với mục tiêu', () => {
+  const m = E.marketCrash({ layers: { reserve: 100 * TR, growth: 100 * TR }, shocks: { growth: -35 }, netWorth: 500 * TR, targets: { reserve: 50, growth: 50 } });
+  assert.equal(m.loss, 35 * TR); assert.equal(m.netWorthAfter, 465 * TR); assert.equal(m.nwDropPct, 7);
+  const g = m.rows.find(r => r.key === 'growth'); assert.equal(g.after, 65 * TR); assert.equal(g.weightAfter, 39.39); assert.equal(g.driftAfter, -10.61); assert.equal(g.driftBefore, 0);
+  const u = E.marketCrash({ layers: { growth: 100 * TR, use: 900 * TR }, shocks: { growth: -50, use: -10 }, netWorth: 1000 * TR, targets: { growth: 100 }, weightKeys: ['growth'] });
+  assert.equal(u.loss, 140 * TR); assert.equal(u.rows.find(r => r.key === 'growth').weightAfter, 100); assert.equal(u.rows.find(r => r.key === 'use').weightAfter, null);
+  const c = E.combined({ income: { netIncome: 40 * TR, survivalBurn: 25 * TR, liquid: 100 * TR, dropPct: 100, months: 6 }, market: { layers: { growth: 10 }, shocks: { growth: -50 }, netWorth: 10 },
+    rate: { debts: [{ ...promoLoan(), payment: 12662716 }], bumpPct: 0, netIncome: 40 * TR, today: T0 } });
+  assert.equal(c.extraDebtService, 1678223); assert.equal(c.income.deficit, 25 * TR + 1678223); assert.equal(c.market.loss, 5);
+});
+test('P3-T4 · mua 100tr tiền mặt: chi phí cơ hội 10 năm, tháng tiết kiệm, cờ quỹ dự phòng — không có verdict', () => {
+  const r = E.bigPurchase({ price: 100 * TR, mode: 'cash', expectedReturnPct: 10, inflationPct: 4, monthlySavings: 20 * TR, liquid: 150 * TR, survivalBurn: 15 * TR, emergencyTargetMonths: 6, netIncome: 55 * TR, debtService: 0 });
+  assert.equal(r.opportunityCost10Y.nominal, 259374246); assert.ok(Math.abs(r.opportunityCost10Y.real - 175223947) <= 2, String(r.opportunityCost10Y.real));
+  assert.equal(r.savingsMonthsConsumed, 5); assert.equal(r.emergencyAfter, 50 * TR); assert.equal(r.safeDcaPausedMonths, 2);
+  assert.deepEqual(r.flags.map(f => f.id), ['breaches_emergency']); assert.equal(r.flags[0].limit, 90 * TR); assert.equal('verdict' in r, false);
+  assert.equal(r.effectiveAprPct, null); assert.equal(r.survivalRunwayAfter, 3.3);
+});
+test('P3-T7 · trả góp 0% có phí 3% trả trước → APR thực ≈ 5,66%', () => {
+  const r = E.bigPurchase({ price: 30 * TR, mode: 'loan', months: 12, ratePct: 0, feePct: 3, monthlySavings: 10 * TR, liquid: 100 * TR, survivalBurn: 10 * TR, emergencyTargetMonths: 3, netIncome: 40 * TR, debtService: 10 * TR, maxDtiPct: 30 });
+  assert.equal(r.monthlyPayment, 2.5 * TR); assert.equal(r.fee, 900000); assert.ok(Math.abs(r.effectiveAprPct - 5.66) <= 0.05, String(r.effectiveAprPct));
+  assert.equal(r.newDtiPct, 31.3); assert.deepEqual(r.flags.map(f => f.id), ['breaches_dti']); assert.equal(r.emergencyAfter, 99.1 * TR);
+});
+test('P3-T8 · trả trước 200tr, phạt 2%, giữ tiền trả: tất toán kỳ 105, tiết kiệm lãi ≈ 361,5tr, IRR ≈ 9,81%', () => {
+  const debt = { balance: 1200 * TR, remainingMonths: 144, rateType: 'fixed', interestRate: 10, prepayPenaltySteps: [{ untilDate: '2027-06-30', pct: 2 }, { untilDate: '2028-06-30', pct: 1 }] };
+  const r = E.prepayVsInvest({ debt, prepay: 200 * TR, today: T0, expectedReturnPct: 12, riskPremiumPct: 1.5 });
+  assert.equal(r.penalty, 4 * TR); assert.equal(r.penaltyPct, 2); assert.deepEqual(r.nextPenaltyDrop, { date: '2027-07-01', pct: 1 });
+  assert.ok(Math.abs(r.interestSaved - 361504724) <= 1000, String(r.interestSaved));
+  assert.equal(r.monthsNew, 105); assert.equal(r.monthsSaved, 39); assert.ok(Math.abs(r.prepayIrrPct - 9.81) <= 0.05, String(r.prepayIrrPct));
+  assert.equal(r.hurdlePct, 10.5); assert.equal(r.favorsPrepay, false); assert.ok(r.breakEvenRatePct > 10.5 && r.breakEvenRatePct < 11.5, String(r.breakEvenRatePct));
+  const t = E.prepayVsInvest({ debt, prepay: 200 * TR, today: T0, mode: 'keepTerm', expectedReturnPct: 8 });
+  assert.equal(t.monthsNew, 144); assert.ok(t.paymentAfter < t.paymentBefore); assert.equal(t.favorsPrepay, true);
+  assert.equal(E.penaltyAt(debt.prepayPenaltySteps, '2028-07-01').pct, 0);
+});
+test('P3-T9 · trả trước làm thủng quỹ dự phòng → liquidityGuard.ok = false, không gợi ý trả trước', () => {
+  const debt = { balance: 1200 * TR, remainingMonths: 144, rateType: 'fixed', interestRate: 10 };
+  const r = E.prepayVsInvest({ debt, prepay: 200 * TR, today: T0, expectedReturnPct: 8, penaltyPct: 2, liquid: 250 * TR, survivalBurn: 30 * TR, emergencyTargetMonths: 6 });
+  assert.equal(r.liquidityGuard.ok, false); assert.equal(r.liquidityGuard.liquidAfter, 46 * TR); assert.equal(r.favorsPrepay, false);
+  assert.ok(r.prepayIrrPct >= 8, 'IRR vẫn cao hơn ngưỡng — chính guard chặn');
+  // khoản vay ưu đãi: lịch trả theo lãi tương lai → tiết kiệm lãi lớn hơn so với giả định giữ lãi ưu đãi cả kỳ
+  const promo = E.prepayVsInvest({ debt: promoLoan({ promoEndDate: '2027-12-31' }), prepay: 200 * TR, today: T0 });
+  const flat = E.prepayVsInvest({ debt: { balance: 1200 * TR, remainingMonths: 144, interestRate: 7.5 }, prepay: 200 * TR, today: T0 });
+  assert.ok(promo.interestSaved > flat.interestSaved);
+});

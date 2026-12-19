@@ -464,6 +464,19 @@ Migration: `rateType` cũ (`fixed`/`floating`/`''`) giữ nguyên; mảng bậc 
   - Nút "Trả trước hay đầu tư?" trên từng khoản vay.
 - Lịch tài chính (v1.32): thêm sự kiện "Hết ưu đãi lãi suất" và "Phí phạt trả trước giảm xuống X%".
 
+> ✅ **Đã hoàn thành ở v1.35.0 (schema v12):** 63/63 test xanh (50 engine + 13 mức app), `check_release` đạt, snapshot chỉ thêm trường IPS `prepayRiskPremiumPct` (không phép tính cũ nào đổi). Mọi số vàng P3-T1…T9 khớp. Đã thử đầu-cuối trên fixture (khoản vay nhà đổi sang "ưu đãi rồi thả nổi"): huy hiệu "44 ngày nữa hết ưu đãi" + mức trả mới, modal trả trước (tất toán kỳ 105, IRR 9,78% < ngưỡng 10,5% → nêu điều kiện đảo chiều 10,73%), 5 kịch bản kéo thanh trượt, mua lớn → ghi Nhật ký; giao diện 390px / 1280px, sáng / tối, ẩn số tiền (tab mới không rò số), không lỗi console.
+>
+> **Điều chỉnh so với đặc tả trên khi triển khai:**
+> 1. **Engine phẳng, không có namespace `FinEngine.cfo`** — các hàm mới nằm cùng cấp (`amortize`, `ratePath`, `incomeShock`, `rateReset`, `rateShock`, `marketCrash`, `combined`, `bigPurchase`, `penaltyAt`, `prepayVsInvest`, `monthsBetween`), `VERSION: 4`. Adapter đọc state ở `FinInputs.loans / rateResets / stressBase / stress / bigPurchase / prepay`.
+> 2. **Ưu đãi chỉ cho khoản vay** — thẻ tín dụng bỏ qua `promo_then_floating`, lãi cơ sở, biên, phí phạt, mục đích (migration xóa). Lãi suất ô "Lãi suất" vẫn là lãi đang áp dụng; `promoRate` chỉ dùng khi còn ưu đãi. Form bắt buộc ngày hết ưu đãi với loại này; tối đa 3 mốc phí phạt nhập tay (model cho tới 10).
+> 3. **Tái định giá đã qua** (hết ưu đãi nhưng lãi đang nhập ≠ cơ sở + biên) vẫn được tính, đánh dấu `past` — không hiện huy hiệu/lịch, chỉ dùng cho kịch bản.
+> 4. **Thị trường giảm:** tài sản sử dụng (nhà ở…) có trong mức giảm tài sản ròng nhưng **không** tính vào tỷ trọng trừ khi kế hoạch lớp bật `includeUse` (`weightKeys`) — để độ lệch khớp trang Quỹ & lớp.
+> 5. **Ngưỡng so trả trước** = `benchmarkTargetReturn` (lợi suất mục tiêu trong IPS) − `prepayRiskPremiumPct`. Chưa đặt lợi suất mục tiêu → không so, chỉ nêu sự thật và chỉ đường tới IPS (không tự giả định). `breakEvenRatePct` = lãi sau tái định giá (hoặc lãi khoản vay nếu không có ưu đãi) mà tại đó IRR trả trước = ngưỡng.
+> 6. **Mua lớn:** lợi suất kỳ vọng lấy ô nhập → lợi suất mục tiêu IPS → 10%. DTI chỉ gắn cờ khi IPS **đã ký**. Khi chưa nhập % mất giá, KPI đổi thành "Tổng tiền bỏ ra 5 năm" (không trừ giá trị còn lại) để khỏi hiện chi phí 0 ₫. Tiêu đề kết quả viết "Chạm n ngưỡng bạn đã đặt" (quỹ dự phòng là mục tiêu trong Cài đặt, không phải ngưỡng ký).
+> 7. **Thẻ cũ "Có nên mua không?"** (verdict đỏ/vàng/xanh, `Planner.afford`) đã gỡ; tab Tổng quan còn thẻ trỏ sang tab mới, các tham số cũ (`prefs.adv`) điền sẵn vào lần mở đầu.
+> 8. **"Advisor Queue"** trong app là danh sách *Việc tiếp theo* ở Khám sức khỏe: mục hết ưu đãi ≤ 90 ngày đứng đầu (≤ 30 ngày tô đỏ, còn lại vàng), không bị các mục lệch ngưỡng đẩy khỏi giới hạn 8 mục.
+> 9. Kèm theo: sửa 2 chỗ rò số khi ẩn số tiền ở bảng nợ (ước tính trả/tháng, tổng lãi đã trả).
+
 ---
 
 ### PHASE 4 (v1.36 · schema v13): Cố vấn toàn diện

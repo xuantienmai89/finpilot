@@ -281,7 +281,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -779,7 +780,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -1282,7 +1284,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -1780,7 +1783,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -2278,7 +2282,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -2732,7 +2737,8 @@
     "benchmarkTargetReturn": null,
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
-    "maxSingleStockPctNW": null
+    "maxSingleStockPctNW": null,
+    "prepayRiskPremiumPct": null
    },
    "reserve": null,
    "runway": null,
