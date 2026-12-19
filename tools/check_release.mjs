@@ -50,6 +50,10 @@ check(!missing.length, `${assets.length} tài nguyên trong sw.js đều tồn t
 const priv = checkPrivacy(path.join(ROOT, 'index.html'));
 check(priv.ok, `Lint quyền riêng tư: ${priv.count} chỗ ghép số tiền vào chữ (mốc ${priv.baseline})`, `Số chỗ ghép số tiền vào chữ tăng ${priv.count} > mốc ${priv.baseline} — dùng C.money(...), hoặc chạy node tools/lint_privacy.mjs --update nếu cố ý`);
 
+// 8. GitHub Pages phải phục vụ tệp nguyên bản, không chạy Jekyll: Jekyll đọc "{{ … }}" trong docs/*.md
+//    như cú pháp Liquid và làm hỏng cả bản dựng (14/12–19/12/2026 site kẹt ở v1.32.1 vì lỗi này).
+check(fs.existsSync(path.join(ROOT, '.nojekyll')), 'Có .nojekyll (GitHub Pages không chạy Jekyll)', 'Thiếu .nojekyll ở gốc repo — GitHub Pages sẽ chạy Jekyll và có thể hỏng bản dựng');
+
 for (const m of oks) console.log('  ✓ ' + m);
 for (const m of fails) console.log('  ✗ ' + m);
 console.log(fails.length ? `\n${fails.length} lỗi — CHƯA sẵn sàng phát hành.` : '\nSẵn sàng phát hành.');
