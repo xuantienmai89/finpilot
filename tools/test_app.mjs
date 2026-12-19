@@ -394,7 +394,9 @@ test('P4-T4/T5/T6: Hồ sơ Demo — dữ liệu mẫu, không đồng bộ/PIN,
   const A = await openApp(); const p = A.page;
   try {
     await p.evaluate(async raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); await I.App.flush(); }, raw);
-    const snapLS = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k !== 'finpilot.profiles.v1').sort().map(k => [k, localStorage.getItem(k)])));
+    // Bỏ qua: danh sách hồ sơ (cố ý thay đổi) và bộ nhớ đệm cổ tức công khai dùng chung mọi hồ sơ — tải ngầm sau khi mở app, máy chậm (CI) có thể ghi xen giữa 2 lần chụp.
+    const SHARED = new Set(['finpilot.profiles.v1', 'finpilot.divdata.v1']);
+    const snapLS = () => p.evaluate(shared => Object.fromEntries(Object.keys(localStorage).filter(k => !shared.includes(k)).sort().map(k => [k, localStorage.getItem(k)])), [...SHARED]);
     const snapIDB = () => p.evaluate(() => new Promise(res => { const q = indexedDB.open('FinPilotOffline'); q.onsuccess = () => { const db = q.result; const out = {}; const names = [...db.objectStoreNames]; let left = names.length; if (!left) { db.close(); return res(out); }
       for (const n of names) { const s = db.transaction(n).objectStore(n); const k = s.getAllKeys(); k.onsuccess = () => { const g = s.getAll(); g.onsuccess = () => { k.result.forEach((key, i) => { out[n + '/' + key] = JSON.stringify(g.result[i]); }); if (!--left) { db.close(); res(out); } }; }; } }; }));
     const ls0 = await snapLS(); const idb0 = await snapIDB();
