@@ -106,6 +106,15 @@ Tự do tài chính, nghỉ hưu, mục tiêu và dự phóng các lớp tài s�
    - `tools/lint_privacy.mjs`: báo lỗi khi `Money.format(` hoặc `Money.compact(` nằm trong template string đưa vào `text:` hay đứng làm con của `h()` mà không có `C.money`. Có danh sách ngoại lệ cho vùng `.pub`.
    - `MoneyMask` nhận thêm ngoại tệ: `USD|EUR|JPY|\$|€`, và số có nhóm `1,200.50`.
 
+> **✅ Đã làm — v1.37.0 (schema v14).** 84/84 test qua, `check_release` sạch. Các điểm lệch so với đặc tả:
+> - **Dự báo:** giữ cách tính của engine; thẻ 30 ngày và Kế hoạch tuần cùng đọc `FinInputs.forecastView`. Khoản lệch 43,9 tr đến từ chỗ hai cách tính khác nhau về phạm vi tài khoản và về các khoản được đưa vào (trả thẻ, phí bảo hiểm năm). Từ cách cũ, engine giữ lại một điểm đúng: khoản định kỳ quá hạn chưa xử lý (tối đa 45 ngày) được dồn vào hôm nay, gắn nhãn "quá hạn". Trên dữ liệu mẫu, cả hai thẻ cùng ra số cuối kỳ 123.080.770 ₫ (bản cũ: 167.723.784 ₫).
+> - **Giả định nghỉ hưu lưu ở `settings.retirement`,** không phải `settings.ips.retire`. Đây là giả định để thử kịch bản, không phải ngưỡng đã ký, nên không cần ký lại IPS khi đổi.
+> - **Số năm tới tự do tài chính trên dữ liệu mẫu đổi từ 26,3 thành 27,6 năm.** Mô hình chung tính lợi suất thực theo Fisher, bước theo năm, và tính khoản để dành vào cuối năm, khớp với thẻ nghỉ hưu cũ. Lý do được ghi trong test.
+> - **Sửa thêm một lỗi:** đổi PIN từng xóa khóa API đã lưu. Nay dùng `AIChat.rewrapKey()`, nên khóa được mã hóa lại.
+> - **`lint_privacy` dùng mức trần** (`tools/privacy_baseline.json`, 297 chỗ) thay vì đòi về 0 ngay. Số chỗ chỉ được giảm, không được tăng.
+> - **P5-T9:** chữ "tỷ giá USD" (không có số) không bị bọc. Ví dụ dùng trong test là "5.000 USD", "$1,200.50" và "€300".
+> - **CI** (`.github/workflows/test.yml`) đặt `FINPILOT_REQUIRE_APP_TESTS=1`: thiếu Playwright thì báo lỗi, không lặng lẽ bỏ qua.
+
 ### v1.38 — Khép vòng cố vấn
 
 1. **Đo kết quả lời khuyên:**

@@ -470,3 +470,49 @@ test('P4: rankAdvice — nghiêm trọng trước, rồi lĩnh vực theo thứ 
   assert.deepEqual(r.rest.map(x => x.id), ['inv', 'tax1'], 'tạm ẩn đã hết hạn thì hiện lại');
   assert.deepEqual(r.done.map(x => x.id), ['old']); assert.deepEqual(r.snoozed.map(x => [x.id, x.snoozedUntil]), [['prot', '2027-01-01']]);
 });
+
+/* ----------------------------- v1.37: retirementPlan (một mô hình cho FI + nghỉ hưu) ----------------------------- */
+// Bản tham chiếu: công thức danh nghĩa của Planner.retire v1.30 (đã xóa khỏi app). Mô hình mới tính theo giá hôm nay phải cho cùng kết quả.
+function oldRetire(b, o) {
+  const age = o.age, R = Math.max(o.retire, age), L = Math.max(o.life, R + 1), inf = o.inf / 100, g = o.raise / 100, r = o.ret / 100, rp = o.retPost / 100;
+  const need0 = Math.max(0, b.me * 12 * o.spend / 100 - (o.pension || 0) * 12); const N = R - age;
+  const draw = k => need0 * Math.pow(1 + inf, k);
+  const pvNeed = k => { let pv = 0; for (let j = 0; j < L - (age + k); j++) pv += draw(k + j) / Math.pow(1 + rp, j); return pv; };
+  const real = (v, k) => v / Math.pow(1 + inf, k);
+  let bal = b.investable, depleteAge = null; const rows = [];
+  for (let k = 0; k <= L - age; k++) {
+    rows.push(real(bal, k));
+    if (k < N) bal = bal * (1 + r) + b.add * 12 * Math.pow(1 + g, k);
+    else if (k < L - age) { if (depleteAge === null && bal < draw(k)) depleteAge = age + k; bal = Math.max(0, bal - draw(k)) * (1 + rp); }
+  }
+  const balR = rows[N] * Math.pow(1 + inf, N);
+  return { balRReal: rows[N], nestReal: real(pvNeed(N), N), gapReal: real(pvNeed(N) - balR, N), depleteAge };
+}
+test('P5-T4 retirementPlan: tính theo giá hôm nay khớp công thức danh nghĩa cũ (Planner.retire)', () => {
+  for (const c of [
+    { b: { investable: 500e6, add: 15e6, me: 30e6 }, o: { age: 35, retire: 60, life: 85, inf: 4, raise: 5, ret: 8, retPost: 6, spend: 80, pension: 5e6 } },
+    { b: { investable: 2e9, add: 0, me: 40e6 }, o: { age: 50, retire: 55, life: 90, inf: 3.5, raise: 0, ret: 6, retPost: 5, spend: 100, pension: 0 } },
+    { b: { investable: 100e6, add: 5e6, me: 20e6 }, o: { age: 30, retire: 62, life: 80, inf: 4, raise: 4, ret: 4, retPost: 4, spend: 70, pension: 8e6 } }]) {
+    const ref = oldRetire(c.b, c.o);
+    const x = E.retirementPlan({ investable: c.b.investable, monthlySavings: c.b.add, annualSpend: c.b.me * 12, inflationPct: c.o.inf, returnPct: c.o.ret, returnPostPct: c.o.retPost, raisePct: c.o.raise,
+      age: c.o.age, retireAge: c.o.retire, lifeAge: c.o.life, spendPct: c.o.spend, pensionMonthly: c.o.pension }).retire;
+    assert.ok(Math.abs(x.balanceAtRetire - ref.balRReal) <= 2, `balance ${x.balanceAtRetire} vs ${ref.balRReal}`);
+    assert.ok(Math.abs(x.nest - ref.nestReal) <= 2, `nest ${x.nest} vs ${ref.nestReal}`);
+    assert.ok(Math.abs(x.gap - ref.gapReal) <= 3, `gap ${x.gap} vs ${ref.gapReal}`);
+    assert.equal(x.depleteAge, ref.depleteAge);
+  }
+});
+test('P5-T4 retirementPlan: FI và nghỉ hưu dùng chung một đường tích lũy; thiếu tuổi thì không phán nghỉ hưu', () => {
+  const base = { investable: 1e9, monthlySavings: 20e6, annualSpend: 300e6, swrPct: 4, inflationPct: 4, returnPct: 8, raisePct: 4 };
+  const a = E.retirementPlan(base);
+  assert.equal(a.fi.target, 7500000000); assert.equal(a.fi.progressPct, 13.3); assert.equal(a.retire, null, 'không có tuổi → không dự phóng nghỉ hưu');
+  // tự kiểm đường FI theo năm, lợi suất thực Fisher, để dành giữ sức mua, gửi cuối năm (quy về giá hôm nay)
+  const rr = 1.08 / 1.04 - 1; let b = 1e9, k = 0; while (true) { const nb = b * (1 + rr) + 240e6 / 1.04; if (nb >= 7.5e9) { assert.equal(a.fi.yearsToFI, Math.round((k + (7.5e9 - b) / (nb - b)) * 10) / 10); break; } b = nb; k++; }
+  assert.equal(a.fi.realReturnPct, 3.8);
+  const r = E.retirementPlan({ ...base, age: 35, retireAge: 60 });
+  assert.equal(r.retire.fiAge, 35 + Math.ceil(a.fi.yearsToFI), 'mốc FI ở thẻ nghỉ hưu = mốc ở thẻ FI');
+  assert.deepEqual(r.fi, a.fi, 'thêm tuổi không đổi kết quả FI');
+  assert.equal(E.retirementPlan({ ...base, annualSpend: 0, age: 35, retireAge: 60 }).fi.status, 'no_data');
+  assert.equal(E.retirementPlan({ ...base, investable: 8e9 }).fi.yearsToFI, 0);
+  assert.equal(E.retirementPlan({ ...base, monthlySavings: 0, returnPct: 4, investable: 1e8 }).fi.status, 'not_reached');
+});

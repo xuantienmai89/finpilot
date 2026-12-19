@@ -12,6 +12,8 @@ const FIXTURE = path.join(ROOT, 'tools/fixtures/demo_state_v9.json');
 const SNAP = path.join(ROOT, 'tools/fixtures/snapshots/app_calc.json');
 const UPDATE = process.env.UPDATE_SNAPSHOTS === '1';
 const skip = loadPlaywright() ? false : 'không có playwright — bỏ qua kiểm thử mức app';
+// CI đặt FINPILOT_REQUIRE_APP_TESTS=1: thiếu Playwright là LỖI, không được lặng lẽ bỏ qua rồi báo xanh.
+if (skip && process.env.FINPILOT_REQUIRE_APP_TESTS) throw new Error('FINPILOT_REQUIRE_APP_TESTS=1 nhưng không tải được playwright — kiểm thử mức app sẽ bị bỏ qua.');
 
 let app; const raw = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 
@@ -309,7 +311,7 @@ test('P4: migration v12 → v13 mềm — IPS bảo vệ/FI, quy tắc thuế, t
       docs: b.settings.docs.map(x => [x.id, x.coverage ?? null, x.policyKind ?? null, x.insured ?? null]), idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors,
       ips2: ['dependents', 'coverageYears', 'maxPremiumToIncomePct', 'swrPct'].map(k => d.settings.ips[k]), tax2: d.settings.taxRules.map(x => x.id), adv2: d.settings.advisorState };
   }, raw);
-  assert.equal(r.schema, 13);
+  assert.ok(r.schema >= 13);
   assert.deepEqual(r.ips, [0, 5, null, 4]);
   assert.deepEqual(r.tax, ['vn_2020', 'vn_2026']);
   assert.deepEqual(r.adv, { done: {}, snoozed: {} });
@@ -336,7 +338,7 @@ test('P4: fixture — Lá chắn bảo vệ, tự do tài chính, thuế TNCN, h
       top2: A2.top.map(x => x.id), done2: A2.done.map(x => x.id), sn2: A2.snoozed.map(x => x.id) };
   }, { raw, today: TODAY });
   assert.deepEqual(r.P, [2329036372, 335003311, 1994033061, 4.2, 1, false]);
-  assert.deepEqual(r.FI, [8679999900, 26.3, 'on_track', 'assumed']);
+  assert.deepEqual(r.FI, [8679999900, 27.6, 'on_track', 'assumed']); // v1.37: cùng mô hình với nghỉ hưu — lợi suất thực Fisher (1,08/1,04−1), bước năm, để dành gửi cuối năm (v1.36: 26,3)
   assert.deepEqual(r.T, ['vn_2026', 4807000, 27900000, 1674300, 47968700, [['dependent', 620000], ['pension', 100000]]]);
   assert.deepEqual(r.Y, [['vn_2026'], 12, true]);
   assert.deepEqual(r.top, ['high_rate:debt_card', 'life_gap', 'layer:t_reserve']);
@@ -442,4 +444,138 @@ test('v1.36.1: ẩn số tiền — không còn số tiền lộ trong câu ch�
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.money')].some(x => x.textContent === '5.000.000 ₫' && x.closest('.toast, #toast, [class*=toast]'))), 'thông báo nổi cũng được che');
   await p.evaluate(() => { const I = FinPilot._internal; I.App.setPref('privacyMode', false); I.App.applyPrivacy(); I.App.setPref('advTab', 'todo'); });
   assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+/* ======================= v1.37 (schema v14) — Một sự thật & an toàn dữ liệu ======================= */
+test('P5-T3: migration v13 → v14 — settings.retirement mặc định, giá trị sai bị bỏ; giả định cũ ở prefs.retire được chép vào dữ liệu 1 lần', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const r = await p.evaluate(async raw => {
+    const I = FinPilot._internal; const a = I.App.normalizeLoaded(raw);
+    const v13 = JSON.parse(JSON.stringify(a)); v13.meta.schemaVersion = 13; delete v13.settings.retirement;
+    const b = I.App.normalizeLoaded(v13); const c = I.App.normalizeLoaded(JSON.parse(JSON.stringify(b)));
+    const bad = JSON.parse(JSON.stringify(b)); bad.settings.retirement = { birthYear: 1890, retireAge: 58.5, lifeAge: 200, raisePct: 'x', returnPct: 7.25, returnPostPct: 99, spendPct: 5, pensionMonthly: -1 };
+    const d = I.App.normalizeLoaded(bad).settings.retirement;
+    // prefs.retire (v1.30–1.36) → settings.retirement
+    I.App.state = I.App.normalizeLoaded(raw); I.App.setPref('retire', { age: '36', retire: '58', life: 85, inf: 4, raise: '6', ret: '9', retPost: '6', spend: '75', pension: 4000000 });
+    const moved = await I.App.migrateRetirePrefs('2026-12-19'); const after = I.App.state.settings.retirement; const prefLeft = 'retire' in I.App.prefs;
+    // lần 2: không có prefs → không làm gì; dữ liệu đã có giả định thì không ghi đè
+    const again = await I.App.migrateRetirePrefs('2026-12-19');
+    I.App.setPref('retire', { age: '20', retire: '40' }); const third = await I.App.migrateRetirePrefs('2026-12-19');
+    return { schema: b.meta.schemaVersion, def: b.settings.retirement, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors, d, moved, after, prefLeft, again, third, keep: I.App.state.settings.retirement.retireAge };
+  }, raw);
+  assert.equal(r.schema, 14);
+  assert.deepEqual(r.def, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: null, returnPostPct: null, spendPct: 80, pensionMonthly: 0 }, 'không có tuổi nghỉ mặc định ngầm');
+  assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
+  assert.deepEqual(r.d, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: 7.3, returnPostPct: null, spendPct: 80, pensionMonthly: 0 });
+  assert.equal(r.moved, true);
+  assert.deepEqual(r.after, { birthYear: 1990, retireAge: 58, lifeAge: 85, raisePct: 6, returnPct: 9, returnPostPct: 6, spendPct: 75, pensionMonthly: 4000000 });
+  assert.equal(r.prefLeft, false, 'đã xóa khỏi tùy chọn thiết bị');
+  assert.deepEqual([r.again, r.third, r.keep], [false, false, 58], 'không ghi đè giả định đã có trong dữ liệu');
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P5-T1/T4: một nguồn — thẻ 30 ngày = FinInputs.forecast; thẻ FI và thẻ nghỉ hưu cùng mốc; nhập giả định trên thẻ lưu vào dữ liệu', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const r = await p.evaluate(({ raw, today }) => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); const v = I.FinInputs.forecastView(st, today, 30); const f = I.FinInputs.forecast(st, today, 31);
+    return { gone: typeof I.Planner.forecast, same: JSON.stringify(v.points.map(x => x.value)) === JSON.stringify(f.days.map(x => x.balance)), end: v.end, low: v.low,
+      kinds: [...new Set(v.events.map(e => e.kind))].sort(), wk: I.Planner.week(st, today).fc ? 'old' : 'new' };
+  }, { raw, today: TODAY });
+  assert.equal(r.gone, 'undefined', 'Planner.forecast đã bỏ');
+  assert.equal(r.same, true);
+  assert.deepEqual([r.end, r.low], [123080770, { date: '2027-01-18', value: 123080770 }], 'cùng số với thẻ 90 ngày (v1.36 thẻ 30 ngày ghi 167.723.784)');
+  assert.deepEqual(r.kinds, ['card', 'debt_payment', 'doc', 'expense', 'income', 'transfer'], 'gồm cả hạn thẻ và phí giấy tờ');
+  await p.evaluate(raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); I.App.setPref('advTab', 'overview'); location.hash = '#/advisor'; I.App.render(); }, raw);
+  await p.waitForTimeout(300);
+  assert.match(await p.locator('.card:has(h3.card-title:text-is("Dự phóng nghỉ hưu"))').innerText(), /Nhập năm sinh và tuổi dự định nghỉ/);
+  await p.fill('input[name=rt_birthYear]', '1991'); await p.press('input[name=rt_birthYear]', 'Tab'); await p.waitForTimeout(400);
+  await p.fill('input[name=rt_retireAge]', '60'); await p.press('input[name=rt_retireAge]', 'Tab'); await p.waitForTimeout(400);
+  const s = await p.evaluate(() => { const I = FinPilot._internal; const R = I.FinInputs.retirement(I.App.state, '2026-12-19'); return { saved: I.App.state.settings.retirement, fiAge: R.retire && R.retire.fiAge, fiYears: R.fi.yearsToFI, fiCardAge: I.FinInputs.fi(I.App.state, '2026-12-19').fiAge }; });
+  assert.deepEqual([s.saved.birthYear, s.saved.retireAge], [1991, 60]);
+  assert.equal(s.fiAge, 35 + Math.ceil(s.fiYears)); assert.equal(s.fiCardAge, s.fiAge, 'thẻ FI và thẻ nghỉ hưu cùng một mốc');
+  const txt = await p.locator('.card:has(h3.card-title:text-is("Dự phóng nghỉ hưu"))').innerText();
+  assert.match(txt, new RegExp(`Mốc tự do tài chính\\s*${s.fiAge} tuổi`)); assert.match(txt, /Tài sản lúc 60 tuổi/);
+  await p.fill('input[name=rt_retireAge]', '15'); await p.press('input[name=rt_retireAge]', 'Tab'); await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => FinPilot._internal.App.state.settings.retirement.retireAge), 60, 'giá trị ngoài khoảng bị từ chối');
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P5-T5: Trợ lý AI dùng chung nền với Gói cho Claude — IPS ở đầu, hàng đợi Việc cần làm, không số tiền khi tắt', { skip }, async () => {
+  const r = await app.page.evaluate(raw => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); st.goals.push({ ...st.goals[0], id: 'g_s', name: 'Mua nhà Thảo Điền', type: 'house' });
+    const S = I.App.normalizeLoaded(st);
+    return { off: I.AIChat.context(S, { amounts: false, notes: false }), on: I.AIChat.context(S, { amounts: true, notes: false }), sys: I.AIChat.SYSTEM, top: I.Advice.queue(S).top.map(x => x.title) };
+  }, raw);
+  for (const md of [r.off, r.on]) {
+    assert.ok(md.split('\n').slice(0, 4).includes('## Kế hoạch tài chính của tôi (IPS)'), 'IPS ở đầu');
+    assert.ok(md.includes('## Hàng đợi việc FinPilot xếp hạng'));
+  }
+  assert.ok(r.top.length > 0);
+  const MONEY = /\d{1,3}(\.\d{3})+\s?(đ|₫)|\d+([,.]\d+)?\s?(tr|triệu|tỷ)(?![a-zà-ỹ])/i;
+  assert.deepEqual(r.off.split('\n').filter(l => MONEY.test(l) && !/^\| [A-Z0-9]{2,6} \|/.test(l)), [], 'tắt số tiền: không có số tiền');
+  assert.ok(!r.off.includes('Thảo Điền'), 'tắt số tiền: tên mục tiêu thay bằng nhãn loại');
+  assert.match(r.on, /## Dự báo dòng tiền 30 ngày[\s\S]*123\.080\.770/, 'bật số tiền: dự báo 30 ngày cùng nguồn (không còn 167.723.784)');
+  assert.match(r.sys, /Kế hoạch tài chính của tôi \(IPS\)/);
+});
+
+test('P5-T6: khóa Claude API theo hồ sơ, mã hóa dưới PIN; hồ sơ Demo không đọc/ghi key', { skip }, async () => {
+  const A = await openApp(); const p = A.page; const KEY = 'sk-ant-' + 'a1B2'.repeat(10);
+  try {
+    const r = await p.evaluate(async KEY => {
+      const I = FinPilot._internal; const out = {};
+      await I.AIChat.setKey(KEY, true); out.plain = localStorage.getItem('finpilot.ai.key.v1') === KEY;
+      await I.Lock.setup('246810'); await I.LockAdmin.rewrite(null);
+      out.encrypted = I.AIChat.isEncrypted(); out.noPlainAnywhere = Object.keys(localStorage).every(k => !String(localStorage.getItem(k)).includes(KEY));
+      I.AIChat.mem.key = null; await I.AIChat.loadKey(); out.reload = I.AIChat.getKey() === KEY;
+      const k = I.Lock.key; I.Lock.key = null; await I.AIChat.loadKey(); out.locked = I.AIChat.getKey();
+      await I.LockAdmin.rewrite(null); out.keptWhileLocked = I.AIChat.isEncrypted(); // đang khóa: không được xóa key đã lưu
+      I.Lock.key = k; await I.AIChat.loadKey();
+      // tắt PIN → key về dạng rõ, vẫn dùng được
+      I.Lock.key = null; await I.LockAdmin.rewrite(k); localStorage.removeItem(I.Lock.lsKey()); out.afterDisable = localStorage.getItem('finpilot.ai.key.v1') === KEY;
+      return out;
+    }, KEY);
+    assert.deepEqual(r, { plain: true, encrypted: true, noPlainAnywhere: true, reload: true, locked: '', keptWhileLocked: true, afterDisable: true });
+    await Promise.all([p.waitForEvent('load'), p.evaluate(() => FinPilot._internal.Demo.open())]);
+    await p.waitForFunction(() => window.FinPilot && FinPilot._internal.App.state && FinPilot._internal.Profiles.isDemo(), null, { timeout: 15000 });
+    const d = await p.evaluate(async KEY => { const I = FinPilot._internal; const before = I.AIChat.getKey(); await I.AIChat.setKey(KEY, true);
+      return { before, stored: Object.keys(localStorage).filter(k => k.startsWith('finpilot.ai.key.v1')), mainStill: localStorage.getItem('finpilot.ai.key.v1') === KEY }; }, KEY);
+    assert.deepEqual(d, { before: '', stored: ['finpilot.ai.key.v1'], mainStill: true }, 'Demo không đọc key hồ sơ chính và không ghi key của mình');
+    assert.deepEqual(A.errors, []);
+  } finally { await A.close(); }
+});
+
+test('P5-T7/T8: sao lưu mã hóa — xuất qua giao diện, file không chứa chữ rõ; nhập lại đúng mật khẩu ra đúng dữ liệu, sai mật khẩu không đổi gì', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length; const PW = 'mat-khau-sao-luu-2026';
+  await p.evaluate(raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); I.App.setPref('backupEncrypt', true); location.hash = '#/data'; I.App.render(); }, raw);
+  await p.waitForTimeout(200);
+  assert.equal(await p.locator('input[name=backup_encrypt]').isChecked(), true);
+  const [dl] = await Promise.all([p.waitForEvent('download'), (async () => { await p.click('button:has-text("Tải file sao lưu")'); await p.fill('input[name=bk_pass]', PW); await p.fill('input[name=bk_pass2]', PW); await p.click('button[name=bk_ok]'); })()]);
+  assert.match(dl.suggestedFilename(), /_mahoa\.json$/);
+  const text = fs.readFileSync(await dl.path(), 'utf8'); const o = JSON.parse(text);
+  assert.equal(o.format, 'finpilot-backup-enc'); assert.ok(!('counts' in o) && !('data' in o));
+  for (const w of ['Lương', 'Thẻ Visa', 'Ngân hàng chính', '55000000', 'transactions']) assert.ok(!text.includes(w), `file mã hóa không chứa "${w}"`);
+  const r = await p.evaluate(async ({ text, PW }) => {
+    const I = FinPilot._internal; const before = JSON.stringify(I.App.state); let wrong = null;
+    try { await I.BackupCrypto.decrypt(JSON.parse(text), 'sai-mat-khau-0000'); } catch (e) { wrong = e.message; }
+    const res = I.ImportExport.parse(await I.BackupCrypto.decrypt(JSON.parse(text), PW));
+    const same = ['accounts', 'transactions', 'debts', 'goals', 'recurring'].every(c => JSON.stringify(res.dataset[c]) === JSON.stringify(I.App.state[c]));
+    return { wrong, ok: res.ok, same, untouched: JSON.stringify(I.App.state) === before };
+  }, { text, PW });
+  assert.deepEqual(r, { wrong: 'Sai mật khẩu hoặc file đã hỏng — dữ liệu hiện tại không thay đổi.', ok: true, same: true, untouched: true });
+  // nhập qua giao diện: tự nhận file mã hóa → hỏi mật khẩu → màn xem trước
+  await p.evaluate(text => FinPilot._internal.Pages.importFile(new File([text], 'b_mahoa.json', { type: 'application/json' })), text);
+  await p.waitForSelector('input[name=bk_pass]'); await p.fill('input[name=bk_pass]', PW); await p.click('button[name=bk_ok]');
+  await p.waitForSelector('.modal:has-text("Thay thế toàn bộ")'); await p.keyboard.press('Escape');
+  // file cũ dạng rõ vẫn nhập được
+  assert.equal(await p.evaluate(() => { const I = FinPilot._internal; return I.ImportExport.parse(JSON.stringify(I.ImportExport.buildBackup(I.App.state))).ok; }), true);
+  await p.evaluate(() => { FinPilot._internal.App.setPref('backupEncrypt', false); FinPilot._internal.Modal.closeAll && FinPilot._internal.Modal.closeAll(); });
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P5-T9: MoneyMask che cả ngoại tệ trong chữ tự viết', { skip }, async () => {
+  const m = await app.page.evaluate(async () => {
+    const box = document.createElement('div'); box.innerHTML = '<p>Sổ USD 5.000 USD, ví $1,200.50 và €300; tỷ giá USD hôm nay; 3 khoản</p>'; document.body.append(box);
+    await new Promise(r => setTimeout(r, 0)); const out = [...box.querySelectorAll('.money')].map(x => x.textContent); box.remove(); return out;
+  });
+  assert.deepEqual(m, ['5.000 USD', '$1,200.50', '€300']);
 });

@@ -1,0 +1,4 @@
+{
+  "count": 297,
+  "note": "Số chỗ ghép Money.format/compact vào template string trong index.html. Chỉ được giảm; tăng phải có lý do (xem tools/lint_privacy.mjs)."
+}
