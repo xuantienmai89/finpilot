@@ -1,0 +1,304 @@
+{
+ "_note": "Mẫu TỔNG HỢP theo định dạng tin nhắn / thông báo biến động số dư phổ biến (đã ẩn danh: số tài khoản, tên, mã tham chiếu đều bịa). Không phải tin thật của người dùng. Mỗi mẫu có kết quả mong đợi: amount (âm = chi), date (YYYY-MM-DD), acct (4 số cuối, '' nếu tin không có). today = 2026-12-19.",
+ "today": "2026-12-19",
+ "samples": [
+  {
+   "bank": "VCB",
+   "text": "SD TK 0071000123456 +5,000,000VND luc 18-12-2026 10:15:20. SD 12,345,678VND. Ref MBVCB.1234567.NGUYEN VAN A chuyen tien",
+   "amount": 5000000,
+   "date": "2026-12-18",
+   "acct": "3456"
+  },
+  {
+   "bank": "VCB",
+   "text": "SD TK 0071000123456 -150,000VND luc 17-12-2026 12:05:30. SD 5,320,000VND. Ref TT GRAB FOOD 99887766",
+   "amount": -150000,
+   "date": "2026-12-17",
+   "acct": "3456"
+  },
+  {
+   "bank": "VCB app",
+   "text": "Số dư TK VCB 0071000123456 -1,250,000 VND lúc 16-12-2026 20:11:02. Số dư 4,070,000 VND. Ref SHOPEE PAY 123",
+   "amount": -1250000,
+   "date": "2026-12-16",
+   "acct": "3456"
+  },
+  {
+   "bank": "TCB",
+   "text": "TK 19030123456789 So tien GD:-150,000 So du:5,320,000 GRAB*FOOD 15/12/2026",
+   "amount": -150000,
+   "date": "2026-12-15",
+   "acct": "6789"
+  },
+  {
+   "bank": "TCB",
+   "text": "Techcombank: TK 1903xxxx6789\n+25,000,000 VND\n05/12/26 09:01\nSo du: 30,345,678 VND\nND: CONG TY ABC TRA LUONG T12",
+   "amount": 25000000,
+   "date": "2026-12-05",
+   "acct": "6789"
+  },
+  {
+   "bank": "MB",
+   "text": "TK 0123xxx456|GD: +5,000,000VND 14/12/26 10:15|SD: 12,345,678VND|ND: NGUYEN VAN B CHUYEN TIEN",
+   "amount": 5000000,
+   "date": "2026-12-14",
+   "acct": "x456"
+  },
+  {
+   "bank": "MB",
+   "text": "TK 0123xxx456|GD: -6,500,000VND 05/12/26 08:00|SD: 5,845,678VND|ND: CK TIEN NHA THANG 12",
+   "amount": -6500000,
+   "date": "2026-12-05",
+   "acct": "x456"
+  },
+  {
+   "bank": "ACB",
+   "text": "ACB: TK 123456(VND) + 5,000,000 luc 10:15 13/12/2026. So du 12,345,678. GD: NGUYEN VAN C CK",
+   "amount": 5000000,
+   "date": "2026-12-13",
+   "acct": "3456"
+  },
+  {
+   "bank": "ACB",
+   "text": "ACB: TK 123456(VND) - 320,000 luc 19:40 12/12/2026. So du 12,025,678. GD: THANH TOAN DIEN EVN",
+   "amount": -320000,
+   "date": "2026-12-12",
+   "acct": "3456"
+  },
+  {
+   "bank": "BIDV",
+   "text": "TK123 4567890 tai BIDV +5,000,000VND vao 10:15 11/12/2026. So du:12,345,678VND. ND: TFR NGUYEN VAN D",
+   "amount": 5000000,
+   "date": "2026-12-11",
+   "acct": "7890"
+  },
+  {
+   "bank": "BIDV",
+   "text": "TK123 4567890 tai BIDV -89,000VND vao 21:15 10/12/2026. So du:12,256,678VND. ND: THANH TOAN NETFLIX",
+   "amount": -89000,
+   "date": "2026-12-10",
+   "acct": "7890"
+  },
+  {
+   "bank": "VPB",
+   "text": "TK 123456789 tai VPB +5,000,000VND luc 09/12/2026 10:15. So du 12,345,678VND. ND: HOAN TIEN",
+   "amount": 5000000,
+   "date": "2026-12-09",
+   "acct": "6789"
+  },
+  {
+   "bank": "VPB",
+   "text": "TK 123456789 tai VPB -2,000,000VND luc 08/12/2026 07:30. So du 10,345,678VND. ND: RUT TIEN ATM",
+   "amount": -2000000,
+   "date": "2026-12-08",
+   "acct": "6789"
+  },
+  {
+   "bank": "VietinBank",
+   "text": "VietinBank:07/12/2026 10:15|TK:123456789|GD:+5,000,000VND|SDC:12,345,678VND|ND:CT DEN NGUYEN VAN E",
+   "amount": 5000000,
+   "date": "2026-12-07",
+   "acct": "6789"
+  },
+  {
+   "bank": "VietinBank",
+   "text": "VietinBank:06/12/2026 18:20|TK:123456789|GD:-450,000VND|SDC:11,895,678VND|ND:THANH TOAN VIETTEL",
+   "amount": -450000,
+   "date": "2026-12-06",
+   "acct": "6789"
+  },
+  {
+   "bank": "Sacombank",
+   "text": "Sacombank 04/12/2026 10:15 TK: 0401xxxx123 PS: -150,000 VND So du: 5,320,000 VND ND: GRAB",
+   "amount": -150000,
+   "date": "2026-12-04",
+   "acct": "x123"
+  },
+  {
+   "bank": "Sacombank",
+   "text": "Sacombank 03/12/2026 10:15 TK: 0401xxxx123 PS: +1,000,000 VND So du: 6,320,000 VND ND: NHAN TIEN",
+   "amount": 1000000,
+   "date": "2026-12-03",
+   "acct": "x123"
+  },
+  {
+   "bank": "TPBank",
+   "text": "(TPBank): 02/12/26;10:15\nTK: xxxx1234\nPS:-150.000VND\nSD: 5.320.000VND\nND: THANH TOAN QR",
+   "amount": -150000,
+   "date": "2026-12-02",
+   "acct": "1234"
+  },
+  {
+   "bank": "TPBank",
+   "text": "(TPBank): 01/12/26;08:00\nTK: xxxx1234\nPS:+12.000.000VND\nSD: 17.320.000VND\nND: LUONG",
+   "amount": 12000000,
+   "date": "2026-12-01",
+   "acct": "1234"
+  },
+  {
+   "bank": "Agribank",
+   "text": "Agribank: 10h15p 30/11 TK 1234xxx5678: -150,000VND (THANH TOAN QR). SD: 5,320,000VND.",
+   "amount": -150000,
+   "date": "2026-11-30",
+   "acct": "5678"
+  },
+  {
+   "bank": "Agribank",
+   "text": "Agribank: 08h02p 29/11 TK 1234xxx5678: +3,000,000VND (NHAN CK). SD: 8,320,000VND.",
+   "amount": 3000000,
+   "date": "2026-11-29",
+   "acct": "5678"
+  },
+  {
+   "bank": "HDBank",
+   "text": "HDBank: TK 0123456789 giam 200,000 VND luc 28/11/2026 12:00. So du 5,120,000 VND. ND: CHUYEN TIEN",
+   "amount": -200000,
+   "date": "2026-11-28",
+   "acct": "6789"
+  },
+  {
+   "bank": "HDBank",
+   "text": "HDBank: TK 0123456789 tang 2,000,000 VND luc 27/11/2026 12:00. So du 5,320,000 VND. ND: NHAN TIEN",
+   "amount": 2000000,
+   "date": "2026-11-27",
+   "acct": "6789"
+  },
+  {
+   "bank": "SHB",
+   "text": "SHB: TK 1234567 ghi no 500,000 VND ngay 26/11/2026. SD 4,820,000 VND. ND: TRA GOP",
+   "amount": -500000,
+   "date": "2026-11-26",
+   "acct": "4567"
+  },
+  {
+   "bank": "SHB",
+   "text": "SHB: TK 1234567 ghi co 700,000 VND ngay 25/11/2026. SD 5,520,000 VND. ND: HOAN TIEN",
+   "amount": 700000,
+   "date": "2026-11-25",
+   "acct": "4567"
+  },
+  {
+   "bank": "Thẻ tín dụng",
+   "text": "The VISA x1234 da chi tieu 150,000 VND tai GRAB luc 24/11/2026 12:05",
+   "amount": -150000,
+   "date": "2026-11-24",
+   "acct": "1234"
+  },
+  {
+   "bank": "Thẻ tín dụng",
+   "text": "The tin dung 4xxx1234 GD -1.250.000 VND tai SHOPEE 23/11 12:05",
+   "amount": -1250000,
+   "date": "2026-11-23",
+   "acct": "1234"
+  },
+  {
+   "bank": "Thẻ tín dụng",
+   "text": "Giao dich the 4xxx1234 so tien 2,500,000 VND tai TIKI ngay 22/11/2026 da thanh toan thanh cong",
+   "amount": -2500000,
+   "date": "2026-11-22",
+   "acct": "1234"
+  },
+  {
+   "bank": "MoMo",
+   "text": "Bạn đã thanh toán thành công 150.000đ cho GRAB lúc 21/11/2026 12:05",
+   "amount": -150000,
+   "date": "2026-11-21",
+   "acct": ""
+  },
+  {
+   "bank": "MoMo",
+   "text": "Bạn vừa nhận được 500.000đ từ NGUYEN VAN F lúc 20/11/2026 09:00",
+   "amount": 500000,
+   "date": "2026-11-20",
+   "acct": ""
+  },
+  {
+   "bank": "ZaloPay",
+   "text": "ZaloPay: Thanh toan 75.000d cho HIGHLANDS COFFEE thanh cong 19/11/2026",
+   "amount": -75000,
+   "date": "2026-11-19",
+   "acct": ""
+  },
+  {
+   "bank": "OCB",
+   "text": "OCB: TK 0123***789 bien dong -1,000,000 VND luc 18/11/2026 15:00. SDKD: 3,000,000 VND. ND: CHUYEN KHOAN",
+   "amount": -1000000,
+   "date": "2026-11-18",
+   "acct": "x789"
+  },
+  {
+   "bank": "Eximbank",
+   "text": "Eximbank: TK 1234567890 PS +4,500,000 VND ngay 17/11/2026, SD: 9,000,000 VND, ND: TIEN THUONG",
+   "amount": 4500000,
+   "date": "2026-11-17",
+   "acct": "7890"
+  },
+  {
+   "bank": "SeABank",
+   "text": "SeABank: 16/11/2026 11:00 TK 000012345678 -65,000 VND SD 2,935,000 VND Noi dung: PHI DICH VU",
+   "amount": -65000,
+   "date": "2026-11-16",
+   "acct": "5678"
+  },
+  {
+   "bank": "LPBank",
+   "text": "LPBank TK 123456789: Thay doi -230,000 VND luc 15/11/2026 08:30. So du 2,705,000 VND. Noi dung: MUA SAM",
+   "amount": -230000,
+   "date": "2026-11-15",
+   "acct": "6789"
+  },
+  {
+   "bank": "Cake",
+   "text": "Cake: +1,500,000 đ vào tài khoản *6789 lúc 14/11/2026 10:00. Nội dung: CHUYEN TIEN AN TRUA",
+   "amount": 1500000,
+   "date": "2026-11-14",
+   "acct": "6789"
+  },
+  {
+   "bank": "Timo",
+   "text": "Timo: Tai khoan cua ban vua bi tru 99.000 VND luc 13/11/2026 22:00. Noi dung: SPOTIFY",
+   "amount": -99000,
+   "date": "2026-11-13",
+   "acct": ""
+  },
+  {
+   "bank": "VIB",
+   "text": "VIB: TK xxx6789 Giao dich: -350,000 VND Thoi gian: 12/11/2026 19:00 So du: 2,150,000 VND Mo ta: THANH TOAN HOA DON",
+   "amount": -350000,
+   "date": "2026-11-12",
+   "acct": "6789"
+  },
+  {
+   "bank": "Không ngày",
+   "text": "TK 0123xxx456|GD: -45,000VND|SD: 1,000,000VND|ND: GUI XE",
+   "amount": -45000,
+   "date": null,
+   "acct": "x456"
+  },
+  {
+   "bank": "Số lẻ",
+   "text": "SD TK 0071000123456 +1,234,567VND luc 11-11-2026 10:15:20. SD 9,999,999VND. Ref LAI TIET KIEM",
+   "amount": 1234567,
+   "date": "2026-11-11",
+   "acct": "3456"
+  }
+ ],
+ "negatives": [
+  {
+   "kind": "OTP",
+   "text": "Ma OTP cua ban la 482913. Tuyet doi KHONG chia se ma nay cho bat ky ai. Giao dich 2,500,000 VND tai TIKI."
+  },
+  {
+   "kind": "Khuyến mãi",
+   "text": "Uu dai: giam 50% toi da 100.000d khi thanh toan bang the tai GRAB den 31/12/2026."
+  },
+  {
+   "kind": "Khuyến mãi",
+   "text": "Khuyen mai thang 12: chi tieu tu 5,000,000 VND nhan hoan tien 200,000 VND."
+  },
+  {
+   "kind": "Nhắc nợ",
+   "text": "Ban co khoan vay den han thanh toan ngay 25/12/2026. Vui long nop tien vao TK de tranh phat sinh phi."
+  }
+ ]
+}

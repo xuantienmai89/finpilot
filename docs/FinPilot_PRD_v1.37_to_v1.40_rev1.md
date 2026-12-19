@@ -152,12 +152,46 @@ Tự do tài chính, nghỉ hưu, mục tiêu và dự phóng các lớp tài s�
    - Lợi suất kỳ vọng và độ biến động lấy từ IPS, chưa nhập thì không chạy.
    - Hiện các phân vị **P10 / P50 / P90**, **không** hiện "xác suất thành công X%" như một lời phán (xem Phần C).
 
+> **✅ Đã làm — v1.39.0 (schema v16).** 96/96 test qua, `check_release` sạch. Test mới: P7-T1, P7-T2, P7-T4, P7-T5 (engine) và P7-T3, P7-T6, P7-T7 (app). Số vàng chép từ văn bản:
+> - **Tuổi nghỉ:** BLLĐ 2019 Điều 169 khoản 2 và bảng Phụ lục I Nghị định 135/2020/NĐ-CP (nam 60 tuổi 3 tháng năm 2021, +3 tháng/năm đến 62; nữ 55 tuổi 4 tháng, +4 tháng/năm đến 60). Test so 11 dòng của Phụ lục I, ví dụ nam sinh 10/1961 nghỉ ở 60 tuổi 6 tháng, hưởng từ 5/2022.
+> - **Điều kiện và tỷ lệ:** Luật BHXH 41/2024/QH15 (đối chiếu văn bản hợp nhất 19/VBHN-VPQH ngày 12/02/2026), Điều 64 (đủ 15 năm), Điều 66 khoản 1 (nữ 45% ứng 15 năm, nam 45% ứng 20 năm, +2%/năm, tối đa 75%; nam 15 đến dưới 20 năm: 40% + 1%/năm), Điều 5 khoản 6 (tháng lẻ 1–6 tính nửa năm, 7–11 tính một năm), Điều 68 (trợ cấp một lần 0,5 tháng lương mỗi năm vượt 35/30 năm; 2 tháng cho năm đóng thêm sau tuổi nghỉ), Điều 31 khoản 1 điểm đ (trần 20 lần mức tham chiếu).
+> - Các điểm lệch so với đặc tả:
+>   - Tách thêm `FinEngine.vnRetireAge` và `bhxhRateYears` khỏi `bhxhPension`; kết quả có thêm `lumpSum`, `pensionYM`, `eligible`.
+>   - Quy tắc là **một bộ** (`settings.bhxhRules`), không phải danh sách theo ngày hiệu lực như thuế. Sửa ở Cài đặt → Thuế; sai cấu trúc thì về mặc định.
+>   - Không mô hình nghỉ sớm do suy giảm khả năng lao động (Điều 65, 66 khoản 3), nghề đặc thù hay lực lượng vũ trang. Thẻ quy tắc ghi rõ.
+>   - Thiếu tháng sinh thì giả định tháng 12 (hưởng muộn nhất, phía an toàn). Trần lương áp lên bình quân theo giá hôm nay là xấp xỉ.
+>   - "Lương hưu / thu nhập khác" cũ đổi nhãn thành "Thu nhập khác khi nghỉ", tính từ tuổi nghỉ. Lương hưu BHXH tính riêng, từ tháng hưởng theo luật, năm chuyển tiếp tính theo phần năm.
+>   - Monte Carlo dùng lợi suất năm log-normal, seed cố định 20261219, 1.000 kịch bản. Chỉ chạy khi lợi suất kỳ vọng do người dùng đặt (IPS hoặc thẻ nghỉ hưu) **và** có độ biến động mới trong IPS (`ips.returnVolPct`). Hiện P10/P50/P90 lúc nghỉ và cuối đời, cùng tuổi hết tiền ở P10; không có "xác suất thành công".
+> - Snapshot P0-T1 ghi lại vì IPS có thêm `returnVolPct: null`. Không con số nào đổi.
+
 ### v1.40 — Nhập liệu & hộ gia đình (cần khảo sát trước khi đặc tả)
 
 Phần này chưa đủ dữ liệu để viết đặc tả. Đề xuất đo trước:
 - **Hộp duyệt giao dịch:** dán nhiều SMS hoặc thông báo ngân hàng một lần, tự khớp với khoản định kỳ, đánh dấu trùng. Trước hết cần đo tỷ lệ tự nhận diện hiện tại của `SmsParse` và `StmtImport` trên mẫu thật (đã ẩn danh).
 - **Xem chung hộ gia đình:** gộp chỉ đọc hai hồ sơ để xem tài sản ròng và dòng tiền chung. `Shared` hiện chỉ chia khoản chi chung.
 - **Open API ngân hàng:** NHNN đã có khung quy định về giao diện lập trình ứng dụng mở (Thông tư 64/2024/TT-NHNN — *cần kiểm chứng phạm vi và lộ trình*). Muốn dùng thì phải có máy chủ trung gian, trái với nguyên tắc offline của app. Chỉ nghiên cứu khả thi, chưa cam kết.
+
+
+> **✅ Đã làm — v1.40.0 (schema giữ v16, không thêm trường dữ liệu).** 101/101 test qua, `check_release` sạch. Test mới: P8-T2, P8-T5 (engine) và P8-T1, P8-T3, P8-T4 (app).
+> - **Đo trước rồi mới làm:**
+>   - Chưa có mẫu thật đã ẩn danh, nên bản này đo trên **bộ mẫu tổng hợp** `tools/fixtures/sms_samples.json`. Bộ mẫu có 40 tin dương theo định dạng phổ biến của 19 ngân hàng, 2 ví và thẻ tín dụng (VCB, Techcombank, MB, ACB, BIDV, VPBank, VietinBank, Sacombank, TPBank, Agribank, HDBank, SHB, OCB, Eximbank, SeABank, LPBank, Cake, Timo, VIB; MoMo, ZaloPay), kèm 4 tin không phải giao dịch (OTP, khuyến mãi, nhắc nợ). Số tài khoản và tên trong mẫu đều bịa.
+>   - Bản v1.39 đọc đúng **36/40** tin. Cả 4 tin sai là tin ví điện tử và thẻ ghi số tiền không dấu, kiểu "đã thanh toán 150.000đ".
+>   - Sau khi sửa, app đọc đúng **40/40** tin và không nhận nhầm tin nào trong 4 tin không phải giao dịch.
+>   - Đọc thêm được số tài khoản viết sau tên ngân hàng, có khoảng trắng giữa chữ số, và đuôi thẻ. Nội dung giao dịch không còn sót ngày giờ.
+>   - **Vẫn cần một bộ mẫu thật đã ẩn danh** để biết tỷ lệ thực tế. Bộ mẫu tổng hợp chỉ là lưới chống lùi.
+> - **Hộp duyệt** nằm ngay trong hộp "Dán tin nhắn" và "Nhập sao kê", không tách thành màn hình riêng:
+>   - Dòng trùng ngay trong lần dán (`FinEngine.batchDupes`) được bỏ chọn sẵn, gắn nhãn "trùng dòng N trong lần dán". Đây là trường hợp dán cùng một tin hai lần, hoặc có cả SMS lẫn thông báo đẩy của cùng một giao dịch.
+>   - Khoản khớp kỳ định kỳ chưa ghi (`FinEngine.matchRecurring`) được gắn vào kỳ đó qua `recurringId` và `recurringDate`, danh mục lấy theo khoản định kỳ. Điều kiện khớp: cùng chiều tiền, cùng tài khoản, số tiền lệch không quá 5%, ngày nằm trong khoảng 7 ngày trước đến 10 ngày sau kỳ.
+>   - Chỉ khớp khoản định kỳ loại thu hoặc chi. Khoản trả nợ và chuyển khoản định kỳ cần tách gốc/lãi hoặc tài khoản đích, nên chưa khớp.
+> - **Xem chung hộ gia đình** (thẻ ở Trợ lý → Tổng quan):
+>   - Đọc **file sao lưu** của người kia, kể cả file mã hóa. Chỉ giữ trong bộ nhớ: không ghi vào dữ liệu, không đồng bộ, không lưu vào tùy chọn, tải lại trang là mất.
+>   - Không đọc hồ sơ khác trên cùng thiết bị, vì hai người thường dùng hai máy.
+>   - `FinEngine.householdSum` cộng tài sản ròng, thanh khoản, thu, chi và trả nợ. Tỷ lệ để dành và trả nợ / thu nhập tính trên tổng, không lấy trung bình các tỷ lệ.
+>   - Thẻ ghi rõ ba giới hạn: tiền hai người chuyển cho nhau bị tính hai lần, quỹ chung tính theo người trả, tài sản đứng tên chung mà cả hai cùng ghi bị cộng hai lần.
+> - **Open API — khảo sát, không làm:**
+>   - Thông tư 64/2024/TT-NHNN ban hành 31/12/2024, hiệu lực 01/3/2025 (theo trang văn bản của NHNN). Thông tư cho ngân hàng mở giao diện cho **bên thứ ba có thỏa thuận với ngân hàng** (fintech, ví điện tử, ngân hàng khác).
+>   - Bên thứ ba là bên xử lý dữ liệu, chỉ dùng trong phạm vi đã thỏa thuận và khi khách hàng đồng ý. Khách hàng rút lại sự đồng ý được.
+>   - Một app cá nhân chạy offline, không có máy chủ và không có hợp đồng với ngân hàng thì không thể là bên thứ ba đó. Muốn dùng Open API phải thành một sản phẩm khác (Phần C). Kết luận: tiếp tục đi đường dán SMS/thông báo và nhập sao kê.
 
 ---
 

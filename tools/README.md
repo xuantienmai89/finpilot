@@ -24,6 +24,15 @@ Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Ki
   - Báo cáo quý: `Advice.quarter(st, today, back)`.
   - Nhắc từ hàng đợi: loại `advice` trong `Notify`, mốc tính bằng `FinEngine.adviceReminder`.
   - Hàm thuần: `metricMet`, `outcomeChange`, `dueCheckpoints`.
+- Nghỉ hưu kiểu Việt Nam (v1.39):
+  - Hàm thuần: `vnRetireAge`, `bhxhRateYears`, `bhxhPension`, `prng` (mulberry32), `simulate` (P10/P50/P90). `retirementPlan` nhận thêm `pension: { startAge, monthly, lumpSum }` và trả `bridge`, `flows`.
+  - Quy tắc ở `settings.bhxhRules` (mặc định `BHXH_RULES_DEFAULT`, sửa ở Cài đặt → Thuế). Thông tin BHXH của người dùng ở `settings.retirement` (schema v16).
+  - Đọc qua `FinInputs.bhxh(st, today)` và `FinInputs.retirementBand(st, today)` (chỉ chạy khi có lợi suất do người dùng đặt và `ips.returnVolPct`).
+  - Đổi luật thì sửa `BHXH_RULES_DEFAULT` kèm điều khoản, rồi cập nhật bản chép trong `test_engine.mjs`. Test P7-T3 kiểm hai bản cho cùng kết quả.
+- Nhập liệu & hộ gia đình (v1.40):
+  - `SmsParse` đo bằng `tools/fixtures/sms_samples.json` (mẫu tổng hợp, ẩn danh). Test P8-T1 đòi đúng mọi mẫu dương và không nhận nhầm mẫu âm. Gặp định dạng mới thì thêm mẫu vào file này trước, rồi mới sửa parser.
+  - Hộp duyệt: `StmtImport.review(items, st, target)` gọi `FinEngine.batchDupes` và `FinEngine.matchRecurring`. Dòng khớp được gắn `recurringId` và `recurringDate`.
+  - Xem chung hộ gia đình: `Pages.householdCard`. Dữ liệu người kia nằm ở `Pages.household`, chỉ trong bộ nhớ. Số liệu từng người lấy qua `FinInputs.member(st, today)`, cộng bằng `FinEngine.householdSum`.
 - CI: `.github/workflows/test.yml` chạy `check_release` và toàn bộ test (Chromium) trên mọi PR và mọi lần push lên `main`. Cờ `FINPILOT_REQUIRE_APP_TESTS=1` buộc test mức app phải chạy.
 - Thêm trường dữ liệu: mở rộng `Model.*()` với mặc định an toàn, tăng `SCHEMA_VERSION` (kèm ghi chú), thêm test migration trong `test_app.mjs`.
 - Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`, `docs/FinPilot_PRD_v1.37_to_v1.40_rev1.md`.

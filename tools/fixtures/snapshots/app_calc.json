@@ -1108,7 +1108,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -2441,7 +2442,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -3741,7 +3743,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -5074,7 +5077,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -6329,7 +6333,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": {
     "value": 101250000,
@@ -7544,7 +7549,8 @@
     "dependents": 0,
     "coverageYears": 5,
     "maxPremiumToIncomePct": null,
-    "swrPct": 4
+    "swrPct": 4,
+    "returnVolPct": null
    },
    "reserve": null,
    "runway": null,
