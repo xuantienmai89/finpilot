@@ -262,3 +262,65 @@ test('ngày ISO thuần: khứ hồi 1900–2100 khớp Date UTC', () => {
   for (let i = 0; i < 73415; i += 7) { const iso = E.daysToIso(z + i); assert.equal(E.isoToDays(iso), z + i); assert.equal(new Date((z + i) * 864e5).toISOString().slice(0, 10), iso); }
   assert.equal(E.daysToIso(E.isoToDays('2028-02-28') + 1), '2028-02-29');
 });
+
+/* ----------------------------- Phase 2 (v1.34): danh mục như một quỹ ----------------------------- */
+const fl = (...a) => a.map(([d, m, terminal]) => ({ d, amount: m * TR, ...(terminal ? { terminal: true } : {}) }));
+test('P2-T1 · XIRR 1 năm tròn: −100tr → +115tr = 15,00%', () => {
+  const r = E.xirr(fl(['2025-01-01', -100], ['2026-01-01', 115]));
+  assert.equal(r.status, 'ok'); assert.ok(Math.abs(r.xirrPct - 15) <= 0.01, String(r.xirrPct)); assert.equal(r.holdingDays, 365);
+});
+test('P2-T2 · XIRR hai lần nạp = 16,19% (PRD gốc ghi 16,32 là sai)', () => {
+  const f = fl(['2025-01-01', -50], ['2025-07-02', -50], ['2026-01-01', 112]);
+  const r = E.xirr(f); assert.equal(r.status, 'ok'); assert.ok(Math.abs(r.xirrPct - 16.19) <= 0.05, String(r.xirrPct));
+  // thứ tự đầu vào không quan trọng
+  assert.equal(E.xirr(f.slice().reverse()).xirrPct, r.xirrPct);
+});
+test('P2-T3 / T3b · dưới 30 ngày: too_short; dưới 1 năm: không niên hóa', () => {
+  const a = E.xirr(fl(['2026-12-01', -100], ['2026-12-19', 105]));
+  assert.equal(a.status, 'too_short'); assert.equal(a.holdingDays, 18); assert.equal(a.xirrPct, null);
+  const b = E.xirr(fl(['2026-06-02', -100], ['2026-12-19', 105]));
+  assert.equal(b.status, 'under_1y'); assert.equal(b.xirrPct, null); assert.equal(b.periodReturnPct, 5); assert.equal(b.holdingDays, 200);
+  assert.ok(b.annualizedHintPct > 9 && b.annualizedHintPct < 10, String(b.annualizedHintPct));
+  assert.equal(E.xirr([]).status, 'no_data'); assert.equal(E.xirr(fl(['2026-01-01', -1])).status, 'no_data');
+});
+test('P2-T3c · đối chứng gửi tiết kiệm 5,5% ≈ 104,1tr; thực tế 112tr, chênh +7,9tr', () => {
+  const c = E.counterfactual(fl(['2025-01-01', -50], ['2025-07-02', -50], ['2026-01-01', 112, true]), 5.5);
+  assert.ok(Math.abs(c.fv - 104.1 * TR) <= 0.05 * TR, String(c.fv)); assert.equal(c.actual, 112 * TR); assert.equal(c.contributed, 100 * TR);
+  assert.ok(Math.abs(c.diff - 7.9 * TR) <= 0.05 * TR, String(c.diff)); assert.equal(c.asOf, '2026-01-01');
+});
+test('totalReturn · thị giá + đã chốt + cổ tức − phí', () => {
+  const r = E.totalReturn({ marketValue: 66 * TR, costBasis: 56.5 * TR, realizedPL: 2 * TR, dividends: 0.6 * TR, fees: 0.1 * TR });
+  assert.equal(r.unrealized, 9.5 * TR); assert.equal(r.total, 12 * TR); assert.equal(r.priceOnly, 11.4 * TR); assert.ok(Math.abs(r.pctOfCost - 21.24) < 0.01);
+  assert.equal(E.totalReturn({ marketValue: 5 }).pctOfCost, null);
+});
+test('P2-T4 · rót tiền mới vào lớp thiếu: A 0, B 20tr; sau rót A 58,3% B 41,7%', () => {
+  const r = E.rebalanceWithNewCash({ layers: [{ key: 'A', value: 70 * TR }, { key: 'B', value: 30 * TR }], targets: { A: 50, B: 50 }, band: 5, newCash: 20 * TR });
+  const by = Object.fromEntries(r.rows.map(x => [x.key, x]));
+  assert.equal(by.A.suggestedAdd, 0); assert.equal(by.B.suggestedAdd, 20 * TR);
+  assert.equal(Math.round(by.A.afterPct * 10) / 10, 58.3); assert.equal(Math.round(by.B.afterPct * 10) / 10, 41.7);
+  assert.equal(by.A.outOfBand, true); assert.equal(r.isTargetSumValid, true);
+});
+test('P2-T4b · Σ gợi ý rót = tiền mới tuyệt đối (phần dư làm tròn dồn đúng)', () => {
+  const r = E.rebalanceWithNewCash({ layers: [{ key: 'A', value: 33 * TR }, { key: 'B', value: 33 * TR }, { key: 'C', value: 34 * TR }], targets: { A: 33.3, B: 33.3, C: 33.4 }, newCash: 10 * TR });
+  assert.equal(r.rows.reduce((s, x) => s + x.suggestedAdd, 0), 10000000); assert.equal(r.allocated, 10000000);
+  for (const x of r.rows) assert.ok(Number.isInteger(x.suggestedAdd) && x.suggestedAdd >= 0);
+  // tiền mới lớn hơn tổng thiếu hụt → phần thừa chia theo mục tiêu, vẫn khớp tuyệt đối
+  const big = E.rebalanceWithNewCash({ layers: [{ key: 'A', value: 1 }, { key: 'B', value: 2 }, { key: 'C', value: 3 }], targets: { A: 20, B: 30, C: 45 }, newCash: 7777777 });
+  assert.equal(big.allocated, 7777777); assert.equal(big.isTargetSumValid, false); assert.equal(big.targetSum, 95);
+  // lô 100 cp cho lớp tăng trưởng: phần lẻ sang phòng thủ
+  const lot = E.rebalanceWithNewCash({ layers: [{ key: 'growth', value: 0 }, { key: 'defensive', value: 50 * TR }], targets: { growth: 50, defensive: 50 }, newCash: 10 * TR, lot: { layer: 'growth', unit: 2.6 * TR, to: 'defensive' } });
+  const g = lot.rows.find(x => x.key === 'growth'); assert.equal(g.suggestedAdd, 7.8 * TR); assert.equal(lot.lot.moved, 2.2 * TR); assert.equal(lot.allocated, 10 * TR);
+  assert.deepEqual(E.rebalanceWithNewCash({ layers: [{ key: 'A', value: 1 }], targets: {}, newCash: 5 }).rows, []);
+});
+test('P2-T5 / T5b · tập trung theo mã và ngành; ngưỡng null → không cảnh báo', () => {
+  const holdings = [{ symbol: 'FPT', value: 40 * TR }, { symbol: 'MBB', value: 20 * TR }, { symbol: 'MBB', value: 10 * TR }, { symbol: 'TCB', value: 30 * TR }];
+  const sectorOf = { FPT: 'Công nghệ', MBB: 'Ngân hàng', TCB: 'Ngân hàng' };
+  const c = E.concentration({ holdings, sectorOf, netWorth: 500 * TR, limits: { maxSingleStockPct: 25, maxSingleSectorPct: 40, maxSingleStockPctNW: null } });
+  assert.deepEqual(c.alerts.filter(a => a.kind === 'stock').map(a => [a.symbol, a.pct]), [['FPT', 40], ['MBB', 30], ['TCB', 30]]);
+  assert.deepEqual(c.alerts.filter(a => a.kind === 'sector').map(a => [a.sector, a.pct]), [['Ngân hàng', 60]]);
+  assert.equal(c.symbols[0].pctNW, 8); assert.equal(c.total, 100 * TR);
+  const n = E.concentration({ holdings, sectorOf, netWorth: 500 * TR, limits: { maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null } });
+  assert.deepEqual(n.alerts, []);
+  const nw = E.concentration({ holdings, sectorOf: s => (s === 'FPT' ? 'Công nghệ' : ''), netWorth: 200 * TR, limits: { maxSingleStockPctNW: 15 } });
+  assert.deepEqual(nw.alerts.map(a => [a.kind, a.symbol, a.pct]), [['stock_nw', 'FPT', 20]]); assert.deepEqual(nw.unassigned.sort(), ['MBB', 'TCB']);
+});

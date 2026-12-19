@@ -384,6 +384,19 @@ interface SettingsV11 extends SettingsV10 {
   - Cột Ngành có nút "Áp dụng gợi ý" cho các mã trống.
 - `#/layers`: mục tiêu và biên độ **đã có**. Thêm khối "Gợi ý rót tiền mới" (nút "Lấy từ DCA an toàn" đọc `CapitalWaterfall.compute().t3.safeDcaAmount`) với bảng 6 cột: Lớp | Hiện tại | Mục tiêu | Lệch | Gợi ý rót | Sau khi rót.
 
+> ✅ **Đã hoàn thành ở v1.34.0 (schema v11):** 51/51 test xanh (40 engine + 11 mức app; P2-T2 = 16,19%), `check_release` đạt, snapshot chỉ thêm 5 trường IPS mới (không phép tính nào đổi). Đã thử đầu-cuối: áp dụng gợi ý ngành → ký ngưỡng → banner tập trung → nới ngưỡng phải xác nhận; giao diện 390px / 1280px, sáng / tối, ẩn số tiền (không rò số).
+>
+> **Điều chỉnh so với đặc tả trên khi triển khai:**
+> 1. **Dòng tiền ghép ở adapter, không ở engine.** `FinInputs.portfolioCashflows(st, scope, today)` đọc state; engine chỉ nhận mảng `{d, amount, terminal?}` (`xirr`, `counterfactual`) — giữ engine thuần.
+> 2. **Giao dịch `investment` KHÔNG phải tiền nạp/rút.** Trong app, loại này là tiền ↔ cổ phiếu *bên trong* tài khoản đầu tư (ghi tự động khi Mua/Bán). Nạp/rút của tài khoản đầu tư = số dư đầu kỳ, chuyển khoản qua ranh giới, thu nhập không thụ động (nạp), chi tiêu/trả nợ (rút), vay/hoàn tiền (nạp), điều chỉnh số dư. Cổ tức và lãi về chính tài khoản đầu tư, chi trả lãi vay ký quỹ là nội bộ (đã nằm trong giá trị cuối). Cổ tức gắn mã nhận về tài khoản khác = tiền rút ra.
+> 3. **Scope `all`/tài khoản** có dòng cuối = cổ phiếu + **tiền mặt còn trong tài khoản đầu tư** (đó mới là "quỹ"); scope mã = thị giá mã đó. Mã có từ trước sổ lệnh (dán danh mục) coi như nạp bằng giá vốn tại ngày tạo mã; thiếu giá vốn thì ước theo giá hiện tại và giao diện ghi rõ.
+> 4. **Lợi nhuận kỳ** (khi < 1 năm) = (tổng tiền về + giá trị cuối − tổng tiền nạp) ÷ tổng tiền nạp. `annualizedHintPct` có trong engine nhưng **không hiện** trên giao diện (fixture cho 53%/năm sau 201 ngày — dễ gây hiểu lầm).
+> 5. **Phí trong Tổng lợi nhuận:** phí + thuế đã nằm sẵn trong giá vốn bình quân (mua) và tiền về (bán) khi ghi lệnh, nên adapter truyền `fees = 0` để không trừ hai lần; giao diện hiện tổng phí đã trả để minh bạch. Công tắc "Thị giá | Gồm cổ tức" lưu theo thiết bị.
+> 6. **Đối chứng mục tiêu riêng** (`benchmarkTargetReturn`) hiện thành một dòng phụ trong KPI lợi suất. Mốc tiết kiệm luôn có (mặc định 5,5%); ngưỡng tập trung chỉ có hiệu lực khi IPS **đã ký** (như DTI/DSCR).
+> 7. **Bảng trang Danh mục chưa có cột Ngành** → tên ngành / gợi ý + nút "Áp dụng gợi ý" nằm dưới tên mã; thẻ Hồ sơ ngành có nút áp dụng tất cả. Hồ sơ tạo từ gợi ý là hồ sơ "khung" (chưa có báo cáo): không bị coi là đến hạn xem lại, nút đổi thành "Làm báo cáo".
+> 8. **Gợi ý rót tiền:** chỉ các lớp có mục tiêu; khoản chưa phân lớp và tài sản sử dụng (trừ khi `includeUse`) không tính. Tổng mục tiêu ≠ 100% vẫn chia (theo tỷ lệ các mục tiêu) và cảnh báo. Làm tròn lô chọn theo một mã thuộc lớp Tăng trưởng (100 cp × giá mã đó); phần lẻ sang Phòng thủ.
+> 9. Ô "Mã lớn nhất / tài sản ròng" ở Khám sức khỏe tô màu theo `maxSingleStockPctNW` khi đã ký.
+
 ---
 
 ### PHASE 3 (v1.35 · schema v12): Phòng mô phỏng của CFO

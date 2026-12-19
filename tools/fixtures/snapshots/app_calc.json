@@ -276,7 +276,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": {
     "value": 101250000,
@@ -769,7 +774,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": {
     "value": 101250000,
@@ -1267,7 +1277,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": {
     "value": 101250000,
@@ -1760,7 +1775,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": {
     "value": 101250000,
@@ -2253,7 +2273,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": {
     "value": 101250000,
@@ -2702,7 +2727,12 @@
     "emergencyBasis": "survival",
     "maxDtiPct": null,
     "minDscr": null,
-    "inflationPct": 4
+    "inflationPct": 4,
+    "benchmarkSavingsRate": 5.5,
+    "benchmarkTargetReturn": null,
+    "maxSingleStockPct": null,
+    "maxSingleSectorPct": null,
+    "maxSingleStockPctNW": null
    },
    "reserve": null,
    "runway": null,

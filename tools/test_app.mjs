@@ -133,13 +133,14 @@ test('P1: migration v9 → v10 mềm, idempotent; trường mới giữ được
     const b = I.App.normalizeLoaded(st2); const c = I.App.normalizeLoaded(JSON.parse(JSON.stringify(b)));
     return { schema: a.meta.schemaVersion, ips: a.settings.ips, card, bad, loan, pay: pay.prepay, exp: 'prepay' in exp, ips2: b.settings.ips, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors };
   }, raw);
-  assert.equal(r.schema, 10);
-  assert.deepEqual(r.ips, { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4 });
+  assert.ok(r.schema >= 10);
+  const P2 = { benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null }; // trường v11, mặc định
+  assert.deepEqual(r.ips, { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4, ...P2 });
   assert.equal(r.card.minPaymentPct, 5); assert.equal(r.card.includeInCardReserve, false); assert.equal('contractualPayment' in r.card, false);
   assert.equal('minPaymentPct' in r.bad, false); assert.equal('includeInCardReserve' in r.bad, false);
   assert.equal(r.loan.contractualPayment, 12700000); assert.equal('minPaymentPct' in r.loan, false);
   assert.equal(r.pay, true); assert.equal(r.exp, false);
-  assert.deepEqual(r.ips2, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'total', maxDtiPct: 35, minDscr: 1.5, inflationPct: 4.5 });
+  assert.deepEqual(r.ips2, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'total', maxDtiPct: 35, minDscr: 1.5, inflationPct: 4.5, ...P2 });
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
 });
 
@@ -162,4 +163,69 @@ test('P1: dòng tiền trên fixture — runway, DTI theo PMT, động cơ tài 
   assert.equal(r.fc.n, 90); assert.equal(r.fc.first, TODAY); assert.equal(r.fc.neg, null); assert.ok(r.fc.hasDoc); assert.ok(r.fc.hasCard);
   assert.equal(r.ds2.source, 'pmt'); // vẫn theo hợp đồng; dư nợ thấp hơn sau trả trước → PMT thấp hơn, không cộng 200tr vào nghĩa vụ
   assert.ok(r.ds2.amount < r.ds[0].amount);
+});
+
+/* ----------------------------- Phase 2 (v1.34) ----------------------------- */
+test('P2: migration v10 → v11 mềm — ngưỡng danh mục mặc định null, giá trị hợp lệ giữ được, sai bị bỏ', { skip }, async () => {
+  const r = await app.page.evaluate(raw => {
+    const I = FinPilot._internal; const a = I.App.normalizeLoaded(raw);
+    const v10 = JSON.parse(JSON.stringify(a)); v10.meta.schemaVersion = 10; v10.settings.ips = { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4 };
+    const b = I.App.normalizeLoaded(v10);
+    const v11 = JSON.parse(JSON.stringify(b)); Object.assign(v11.settings.ips, { benchmarkSavingsRate: 6.1, benchmarkTargetReturn: 12, maxSingleStockPct: 25, maxSingleSectorPct: 40, maxSingleStockPctNW: 15 });
+    const c = I.App.normalizeLoaded(v11); const d = I.App.normalizeLoaded(JSON.parse(JSON.stringify(c)));
+    const bad = I.Model.ips({ benchmarkSavingsRate: -1, benchmarkTargetReturn: 0, maxSingleStockPct: 150, maxSingleSectorPct: '40', maxSingleStockPctNW: 0 });
+    return { schema: b.meta.schemaVersion, b: b.settings.ips, c: c.settings.ips, idem: JSON.stringify(c) === JSON.stringify(d), bad, errs: I.Validation.integrity(c).errors };
+  }, raw);
+  assert.equal(r.schema, 11);
+  assert.deepEqual(r.b, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null });
+  assert.deepEqual([r.c.benchmarkSavingsRate, r.c.benchmarkTargetReturn, r.c.maxSingleStockPct, r.c.maxSingleSectorPct, r.c.maxSingleStockPctNW], [6.1, 12, 25, 40, 15]);
+  assert.deepEqual([r.bad.benchmarkSavingsRate, r.bad.benchmarkTargetReturn, r.bad.maxSingleStockPct, r.bad.maxSingleSectorPct, r.bad.maxSingleStockPctNW], [5.5, null, null, null, null]);
+  assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
+});
+
+test('P2: danh mục trên fixture — dòng tiền, lợi nhuận kỳ (< 1 năm), đối chứng tiết kiệm, tổng lợi nhuận', { skip }, async () => {
+  const r = await app.page.evaluate(({ raw, today }) => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); const F = I.FinInputs;
+    const P = F.portfolioPerf(st, 'all', today), A = F.portfolioCashflows(st, 'acc_inv', today), S = F.portfolioPerf(st, 'FPT', today);
+    // biến thể: rút 5tr về ngân hàng + 1 mã dán tay không có sổ lệnh
+    const st2 = JSON.parse(JSON.stringify(st));
+    st2.transactions.push(I.Model.transaction({ id: 'txn_wd', type: 'transfer', date: '2026-12-15', amount: 5000000, accountId: 'acc_inv', toAccountId: 'acc_bank', createdAt: '2026-12-15T03:00:00.000Z', updatedAt: '2026-12-15T03:00:00.000Z' }));
+    st2.holdings.push(I.Model.holding({ id: 'hld_acc_inv_HPG', accountId: 'acc_inv', symbol: 'HPG', qty: 100, avgCost: 20000, manualPrice: 26000, manualPriceAt: '2026-12-19T03:00:00.000Z', createdAt: '2026-10-01T03:00:00.000Z', updatedAt: '2026-10-01T03:00:00.000Z' }));
+    const st2n = I.App.normalizeLoaded(st2); const P2 = F.portfolioCashflows(st2n, 'all', today);
+    return { flows: P.cf.flows.map(f => [f.d, f.amount, f.kind]), terminal: P.cf.terminal.amount, cash: P.cf.cash, xirr: P.xirr, vs: P.vsSavings, target: P.vsTarget, total: P.total,
+      accSame: JSON.stringify(A.all) === JSON.stringify(P.cf.all), fpt: S.cf.all.map(f => [f.d, f.amount]), fptPeriod: S.xirr.periodReturnPct,
+      extra: P2.flows.filter(f => f.kind === 'withdraw' || f.kind === 'baseline').map(f => [f.d, f.amount, f.kind]), term2: P2.terminal.amount };
+  }, { raw, today: TODAY });
+  assert.deepEqual(r.flows[0], ['2026-06-01', -10000000, 'opening']);
+  assert.equal(r.flows.length, 8); assert.ok(r.flows.slice(1).every(f => f[1] === -8000000 && f[2] === 'deposit'));
+  assert.equal(r.terminal, 76100000); assert.equal(r.cash, 10100000); // 10 + 7×8 − 34,5 − 22 + cổ tức 0,6
+  assert.equal(r.xirr.status, 'under_1y'); assert.equal(r.xirr.xirrPct, null); assert.equal(r.xirr.holdingDays, 201); assert.equal(r.xirr.periodReturnPct, 15.3);
+  assert.equal(r.vs.contributed, 66000000); assert.equal(r.vs.actual, 76100000); assert.ok(r.vs.fv > 66000000 && r.vs.fv < 68000000, String(r.vs.fv)); assert.equal(r.target, null);
+  assert.deepEqual([r.total.unrealized, r.total.dividends, r.total.realized, r.total.total], [9500000, 600000, 0, 10100000]);
+  assert.equal(r.accSame, true);
+  assert.deepEqual(r.fpt, [['2026-07-08', -34500000], ['2026-08-20', 600000], ['2026-12-19', 40500000]]); assert.equal(r.fptPeriod, 19.13);
+  assert.deepEqual(r.extra, [['2026-10-01', -2000000, 'baseline'], ['2026-12-15', 5000000, 'withdraw']]);
+  assert.equal(r.term2, 76100000 - 5000000 + 2600000);
+});
+
+test('P2: gợi ý ngành, tập trung theo ngưỡng IPS, gợi ý rót tiền khớp tuyệt đối', { skip }, async () => {
+  const r = await app.page.evaluate(({ raw, today }) => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); const F = I.FinInputs;
+    const hints = I.Sectors.hintsFor(st); const before = F.concentration(st, today);
+    const st2 = JSON.parse(JSON.stringify(st));
+    st2.sectors.push(I.Model.sector({ id: 'sec_ngan_hang', name: 'Ngân hàng', source: 'Gợi ý', createdAt: '2026-12-19T03:00:00.000Z', updatedAt: '2026-12-19T03:00:00.000Z' }));
+    st2.holdings = st2.holdings.map(x => x.symbol === 'MBB' ? { ...x, sector: 'sec_ngan_hang' } : x);
+    st2.settings.ips = { ...st2.settings.ips, maxSingleStockPct: 25, maxSingleSectorPct: 30, maxSingleStockPctNW: null };
+    const unsigned = F.concentration(I.App.normalizeLoaded(JSON.parse(JSON.stringify(st2))), today);
+    st2.settings.ips.signedAt = '2026-12-19T03:00:00.000Z';
+    const s2 = I.App.normalizeLoaded(st2); const signed = F.concentration(s2, today);
+    const reb = [1, 8000000, 12345679].map(c => F.rebalance(st, c).allocated);
+    return { hints, before: { active: before.active, alerts: before.alerts }, unsigned: unsigned.alerts.length, signed: signed.alerts.map(a => [a.kind, a.symbol || a.sector, a.pct]), stubDue: I.Sectors.due(s2.sectors, today).length, reb };
+  }, { raw, today: TODAY });
+  assert.deepEqual(r.hints, [{ symbol: 'FPT', name: 'Công nghệ' }, { symbol: 'MBB', name: 'Ngân hàng' }]);
+  assert.deepEqual(r.before, { active: false, alerts: [] });
+  assert.equal(r.unsigned, 0, 'chưa ký IPS → không cảnh báo');
+  assert.deepEqual(r.signed, [['stock', 'FPT', 61.36], ['stock', 'MBB', 38.64], ['sector', 'Ngân hàng', 38.64]]);
+  assert.equal(r.stubDue, 0, 'hồ sơ ngành khung (từ gợi ý) không bị coi là đến hạn xem lại');
+  assert.deepEqual(r.reb, [1, 8000000, 12345679]);
 });

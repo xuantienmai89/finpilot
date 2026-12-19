@@ -287,7 +287,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 /* ===== Forms ===== */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
 .field{min-width:0}
-.field.full{grid-column:1/-1}
+.field.full{grid-column:1/-1}.rb-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}.rb-form .field{flex:1 1 220px;margin:0}.rb-act{padding-bottom:2px}.pf-mode{margin:6px 0 0;max-width:260px;flex-wrap:nowrap}.pf-mode .seg-btn{flex:1 1 0;min-width:0;padding:3px 4px;font-size:12px;white-space:nowrap}.sec-apply{padding:0 6px;min-height:0;font-size:12px}.form-grid>.section-label{grid-column:1/-1}
 .field>label{display:block;font-weight:600;font-size:13px;margin-bottom:5px;color:var(--text-2)}
 .field .req{color:var(--red)}
 .field-hint{color:var(--muted);font-size:12px;margin-top:4px}
@@ -944,9 +944,9 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
-const SCHEMA_VERSION = 10; // v10 (1.33): khoản nợ thêm minPaymentPct / includeInCardReserve / contractualPayment, giao dịch trả nợ thêm cờ prepay (trả trước hạn), settings.ips (ngưỡng do người dùng ký). v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
+const SCHEMA_VERSION = 11; // v11 (1.34): settings.ips thêm benchmarkSavingsRate / benchmarkTargetReturn / maxSingleStockPct / maxSingleSectorPct / maxSingleStockPctNW (ngưỡng danh mục do người dùng ký). v10 (1.33): khoản nợ thêm minPaymentPct / includeInCardReserve / contractualPayment, giao dịch trả nợ thêm cờ prepay (trả trước hạn), settings.ips (ngưỡng do người dùng ký). v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
 const MAX_AMOUNT = 100000000000000; // 100 nghìn tỷ đồng / một khoản
 const TZ = 'Asia/Ho_Chi_Minh';
@@ -1223,8 +1223,121 @@ const FinEngine = (() => {
     return { days: out, minPoint: min, negativeFrom: neg, endBalance: out[n - 1].balance };
   }
 
-  return Object.freeze({ VERSION: 2, fvAnnuity, pmt, debtPayoffMonths, waterfallTiers,
-    isoToDays, daysToIso, sinkingMonthly, burnRates, debtService, healthRatios, netWorthAttribution, cardSplit, cardReserve, forecast90 });
+
+  /* ---------- v1.34 (Phase 2): danh mục như một quỹ ---------- */
+  /** Dòng tiền hợp lệ, sắp theo ngày: [{d:'YYYY-MM-DD', amount, terminal?}] — âm là nạp vào, dương là rút ra/giá trị cuối. */
+  function cleanFlows(flows) {
+    return (Array.isArray(flows) ? flows : []).filter(f => f && typeof f.d === 'string' && ISO_RE.test(f.d) && num(f.amount) && f.amount !== 0)
+      .map(f => ({ d: f.d, amount: f.amount, terminal: f.terminal === true })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+  }
+  /** Lợi nhuận kỳ đơn giản = (tổng tiền về − tổng tiền nạp) ÷ tổng tiền nạp. */
+  function periodReturn(fl) {
+    let inv = 0, back = 0; for (const f of fl) { if (f.amount < 0) inv -= f.amount; else back += f.amount; }
+    return inv > 0 ? round2((back - inv) / inv * 100) : null;
+  }
+  /** XIRR (ngày/365): Newton từ 10%, không hội tụ thì chia đôi trên [−99,99%; 10000%].
+   *  < 30 ngày: too_short · < 365 ngày: under_1y (không niên hóa; annualizedHintPct chỉ để tham khảo) · đủ: ok. */
+  function xirr(flows) {
+    const fl = cleanFlows(flows);
+    const hasNeg = fl.some(f => f.amount < 0), hasPos = fl.some(f => f.amount > 0);
+    if (!fl.length || !hasNeg || !hasPos) return { status: 'no_data', xirrPct: null, periodReturnPct: null, annualizedHintPct: null, holdingDays: 0, n: fl.length };
+    const t0 = isoToDays(fl[0].d); const ts = fl.map(f => (isoToDays(f.d) - t0) / 365);
+    const holdingDays = isoToDays(fl[fl.length - 1].d) - t0; const pr = periodReturn(fl);
+    const npv = r => fl.reduce((s, f, i) => s + f.amount / Math.pow(1 + r, ts[i]), 0);
+    const dnpv = r => fl.reduce((s, f, i) => s - ts[i] * f.amount / Math.pow(1 + r, ts[i] + 1), 0);
+    let r = null;
+    if (holdingDays > 0) {
+      let x = 0.1;
+      for (let i = 0; i < 100; i++) {
+        const v = npv(x), dv = dnpv(x); if (!Number.isFinite(v) || !Number.isFinite(dv) || dv === 0) break;
+        const nx = x - v / dv; if (!Number.isFinite(nx) || nx <= -0.9999) break;
+        if (Math.abs(nx - x) < 1e-10) { x = nx; r = x; break; } x = nx;
+      }
+      if (r === null || Math.abs(npv(r)) > 1e-6 * fl.reduce((s, f) => s + Math.abs(f.amount), 0)) {
+        let lo = -0.9999, hi = 100, flo = npv(lo), fhi = npv(hi); r = null;
+        if (Number.isFinite(flo) && Number.isFinite(fhi) && flo * fhi <= 0) {
+          for (let i = 0; i < 300; i++) { const mid = (lo + hi) / 2, fm = npv(mid); if (flo * fm <= 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; } }
+          r = (lo + hi) / 2;
+        }
+      }
+    }
+    const rate = r === null ? null : round2(r * 100);
+    if (holdingDays < 30) return { status: 'too_short', xirrPct: null, periodReturnPct: pr, annualizedHintPct: null, holdingDays, n: fl.length };
+    if (holdingDays < 365) return { status: 'under_1y', xirrPct: null, periodReturnPct: pr, annualizedHintPct: rate, holdingDays, n: fl.length };
+    return { status: rate === null ? 'no_solution' : 'ok', xirrPct: rate, periodReturnPct: pr, annualizedHintPct: null, holdingDays, n: fl.length };
+  }
+  /** Đối chứng: nếu mỗi khoản nạp/rút (bỏ dòng terminal) được gửi với ratePct/năm (lãi kép năm, ngày/365) thì tới asOf có bao nhiêu.
+   *  actual = tổng các dòng terminal (giá trị thực tế hôm nay). */
+  function counterfactual(flows, ratePct, asOf) {
+    const fl = cleanFlows(flows); if (!fl.length || !num(ratePct) || ratePct <= -100) return null;
+    const end = typeof asOf === 'string' && ISO_RE.test(asOf) ? asOf : fl[fl.length - 1].d; const tEnd = isoToDays(end);
+    let fv = 0, contributed = 0, actual = 0, hasTerminal = false;
+    for (const f of fl) {
+      if (f.terminal) { actual += f.amount; hasTerminal = true; continue; }
+      const yrs = Math.max(0, tEnd - isoToDays(f.d)) / 365; fv += -f.amount * Math.pow(1 + ratePct / 100, yrs); contributed -= f.amount;
+    }
+    fv = Math.round(fv);
+    return { ratePct, asOf: end, fv, contributed: Math.round(contributed), actual: hasTerminal ? Math.round(actual) : null, diff: hasTerminal ? Math.round(actual) - fv : null };
+  }
+  /** Tổng lợi nhuận = (thị giá − giá vốn) + lãi/lỗ đã chốt + cổ tức − phí. fees: chỉ phần CHƯA nằm trong giá vốn / tiền bán. */
+  function totalReturn({ marketValue = 0, costBasis = 0, realizedPL = 0, dividends = 0, fees = 0 } = {}) {
+    const unrealized = nz(marketValue) - nz(costBasis); const total = unrealized + nz(realizedPL) + nz(dividends) - nz(fees);
+    return { unrealized: Math.round(unrealized), realized: Math.round(nz(realizedPL)), dividends: Math.round(nz(dividends)), fees: Math.round(nz(fees)), total: Math.round(total),
+      costBasis: Math.round(nz(costBasis)), pctOfCost: nz(costBasis) > 0 ? round2(total / costBasis * 100) : null, priceOnly: Math.round(unrealized + nz(realizedPL) - nz(fees)),
+      priceOnlyPct: nz(costBasis) > 0 ? round2((unrealized + nz(realizedPL) - nz(fees)) / costBasis * 100) : null };
+  }
+  /** Rót tiền mới để kéo các lớp về mục tiêu, không bán gì.
+   *  layers: [{key, value}] · targets: {key: %} (lớp không có mục tiêu bị bỏ) · band: điểm % · newCash: đ ·
+   *  lot (tùy chọn): {layer, unit (= 100 × giá), to} — làm tròn xuống theo lô, phần lẻ sang lớp `to`.
+   *  Thiếu hụt ≤ tiền mới: lấp đủ thiếu hụt, phần còn lại chia theo mục tiêu; ngược lại chia theo tỷ lệ thiếu hụt.
+   *  Phần dư làm tròn dồn vào lớp thiếu nhiều nhất ⇒ Σ suggestedAdd = newCash tuyệt đối. */
+  function rebalanceWithNewCash({ layers = [], targets = {}, band = 5, newCash = 0, lot = null } = {}) {
+    const rows = (Array.isArray(layers) ? layers : []).filter(l => l && typeof l.key === 'string' && num(targets[l.key]) && targets[l.key] >= 0)
+      .map(l => ({ key: l.key, value: Math.max(0, nz(l.value)), target: targets[l.key] }));
+    const targetSum = round2(rows.reduce((s, r) => s + r.target, 0)); const isTargetSumValid = Math.abs(targetSum - 100) <= 0.05;
+    const cash = Math.max(0, Math.round(nz(newCash))); const cur = rows.reduce((s, r) => s + r.value, 0); const total = cur + cash;
+    if (!rows.length || !(targetSum > 0)) return { rows: [], newCash: cash, total, targetSum, isTargetSumValid, allocated: 0 };
+    for (const r of rows) { r.ideal = total * r.target / targetSum; r.deficit = Math.max(0, r.ideal - r.value); }
+    const defSum = rows.reduce((s, r) => s + r.deficit, 0);
+    for (const r of rows) r.raw = cash <= 0 ? 0 : defSum >= cash ? cash * r.deficit / defSum : r.deficit + (cash - defSum) * r.target / targetSum;
+    for (const r of rows) r.suggestedAdd = Math.floor(r.raw + 1e-6);
+    const pick = () => rows.slice().sort((a, b) => b.deficit - a.deficit || b.target - a.target)[0];
+    let rem = cash - rows.reduce((s, r) => s + r.suggestedAdd, 0); if (rem !== 0) pick().suggestedAdd += rem;
+    let lotInfo = null;
+    if (lot && num(lot.unit) && lot.unit > 0) {
+      const g = rows.find(r => r.key === lot.layer), to = rows.find(r => r.key === lot.to) || null;
+      if (g && to && g !== to) { const keep = Math.floor(g.suggestedAdd / lot.unit) * lot.unit; const moved = g.suggestedAdd - keep; g.suggestedAdd = keep; to.suggestedAdd += moved; lotInfo = { layer: g.key, to: to.key, moved, lots: keep / lot.unit }; }
+    }
+    const out = rows.map(r => {
+      const after = r.value + r.suggestedAdd; const curPct = cur > 0 ? r.value / cur * 100 : null; const afterPct = total > 0 ? after / total * 100 : null;
+      const drift = curPct === null ? null : curPct - r.target;
+      return { key: r.key, value: r.value, target: r.target, currentPct: curPct === null ? null : round2(curPct), drift: drift === null ? null : round2(drift), outOfBand: drift !== null && Math.abs(drift) > band,
+        deficit: Math.round(r.deficit), suggestedAdd: r.suggestedAdd, after, afterPct: afterPct === null ? null : round2(afterPct), afterDrift: afterPct === null ? null : round2(afterPct - r.target) };
+    });
+    return { rows: out, newCash: cash, total, targetSum, isTargetSumValid, allocated: out.reduce((s, r) => s + r.suggestedAdd, 0), lot: lotInfo, band };
+  }
+  /** Tập trung theo mã (gộp mọi tài khoản) và theo ngành, trên 2 nền: danh mục cổ phiếu và tài sản ròng.
+   *  holdings: [{symbol, value}] · sectorOf: {symbol: tên ngành} hoặc hàm · limits: {maxSingleStockPct, maxSingleSectorPct, maxSingleStockPctNW} (null = không cảnh báo). */
+  function concentration({ holdings = [], sectorOf = {}, netWorth = null, limits = {} } = {}) {
+    const by = new Map();
+    for (const x of Array.isArray(holdings) ? holdings : []) { if (!x || typeof x.symbol !== 'string' || !num(x.value) || x.value <= 0) continue; by.set(x.symbol, (by.get(x.symbol) || 0) + x.value); }
+    const total = Array.from(by.values()).reduce((s, v) => s + v, 0); const nw = num(netWorth) && netWorth > 0 ? netWorth : null;
+    const secName = s => { const v = typeof sectorOf === 'function' ? sectorOf(s) : sectorOf ? sectorOf[s] : null; return typeof v === 'string' && v ? v : ''; };
+    const symbols = Array.from(by.entries()).map(([symbol, value]) => ({ symbol, value, pct: total > 0 ? round2(value / total * 100) : null, pctNW: nw ? round2(value / nw * 100) : null, sector: secName(symbol) }))
+      .sort((a, b) => b.value - a.value || (a.symbol < b.symbol ? -1 : 1));
+    const sm = new Map(); for (const s of symbols) { const g = sm.get(s.sector) || { sector: s.sector, value: 0, symbols: [] }; g.value += s.value; g.symbols.push(s.symbol); sm.set(s.sector, g); }
+    const sectors = Array.from(sm.values()).map(g => ({ ...g, pct: total > 0 ? round2(g.value / total * 100) : null })).sort((a, b) => b.value - a.value);
+    const L = limits || {}; const lim = k => (num(L[k]) && L[k] > 0 ? L[k] : null); const alerts = [];
+    const ms = lim('maxSingleStockPct'), mn = lim('maxSingleStockPctNW'), mx = lim('maxSingleSectorPct');
+    if (ms !== null) for (const s of symbols) if (s.pct !== null && s.pct > ms + 1e-9) alerts.push({ kind: 'stock', symbol: s.symbol, pct: s.pct, limit: ms });
+    if (mn !== null) for (const s of symbols) if (s.pctNW !== null && s.pctNW > mn + 1e-9) alerts.push({ kind: 'stock_nw', symbol: s.symbol, pct: s.pctNW, limit: mn });
+    if (mx !== null) for (const g of sectors) if (g.sector && g.pct !== null && g.pct > mx + 1e-9) alerts.push({ kind: 'sector', sector: g.sector, pct: g.pct, limit: mx, symbols: g.symbols });
+    return { total, netWorth: nw, symbols, sectors, unassigned: (sm.get('') || { symbols: [] }).symbols, alerts };
+  }
+
+  return Object.freeze({ VERSION: 3, fvAnnuity, pmt, debtPayoffMonths, waterfallTiers,
+    isoToDays, daysToIso, sinkingMonthly, burnRates, debtService, healthRatios, netWorthAttribution, cardSplit, cardReserve, forecast90,
+    xirr, counterfactual, totalReturn, rebalanceWithNewCash, concentration });
 })();
 /* @@FINENGINE:END */
 
@@ -2072,7 +2185,7 @@ const Defaults = {
   /** v1.21 — Tháp ưu tiên dòng tiền. override: lần mở khóa thủ công gần nhất (chỉ áp dụng cho các lệnh DCA có trong refs). */
   waterfall() { return { enabled: true, minEmergencyMonths: 1.5, highInterestThreshold: 10, override: null }; },
   /** v1.33 — Khung IPS tối thiểu: ngưỡng null = chưa ký → giao diện không tô màu phán xét. */
-  ips() { return { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4 }; },
+  ips() { return { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null }; },
   settings() {
     return { currencySymbol: '₫', defaultAccountId: '', pageSize: 25, savingsRateTarget: 20, emergencyTargetMonths: 6, compactCharts: true, showInsights: true, budgetCarryOver: true, defaultBudgets: [], shared: [], disciplineEpoch: 0, seeded: [], layerPlan: Defaults.layerPlan(), principles: [], projection: Defaults.projection(), waterfall: Defaults.waterfall(), ips: Defaults.ips(), tagBudgets: [], docs: [], catRules: [], rule: { on: false, needs: 50, wants: 30, save: 20, map: {} }, updatedAt: '' };
   },
@@ -2280,6 +2393,10 @@ const Model = {
     if (Number.isFinite(x.maxDtiPct) && x.maxDtiPct > 0 && x.maxDtiPct <= 100) out.maxDtiPct = Math.round(x.maxDtiPct * 10) / 10;
     if (Number.isFinite(x.minDscr) && x.minDscr > 0 && x.minDscr <= 20) out.minDscr = Math.round(x.minDscr * 100) / 100;
     if (Number.isFinite(x.inflationPct) && x.inflationPct >= 0 && x.inflationPct <= 30) out.inflationPct = Math.round(x.inflationPct * 10) / 10;
+    // v11 (1.34): mốc so sánh & ngưỡng tập trung danh mục. null = chưa đặt → app không cảnh báo.
+    if (Number.isFinite(x.benchmarkSavingsRate) && x.benchmarkSavingsRate >= 0 && x.benchmarkSavingsRate <= 30) out.benchmarkSavingsRate = Math.round(x.benchmarkSavingsRate * 100) / 100;
+    if (Number.isFinite(x.benchmarkTargetReturn) && x.benchmarkTargetReturn > 0 && x.benchmarkTargetReturn <= 100) out.benchmarkTargetReturn = Math.round(x.benchmarkTargetReturn * 10) / 10;
+    for (const k of ['maxSingleStockPct', 'maxSingleSectorPct', 'maxSingleStockPctNW']) if (Number.isFinite(x[k]) && x[k] > 0 && x[k] <= 100) out[k] = Math.round(x[k] * 10) / 10;
     return out;
   },
   waterfall(w) {
@@ -3479,8 +3596,104 @@ const FinInputs = {
       const F = FinEngine.forecast90({ startLiquid: start, today, events, dailyOut, days, livingBurn: B.status === 'ok' ? B.livingBurn : null });
       return F && { ...F, start, dailyOut: Math.round(dailyOut), events: events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), accounts: S.size };
     });
+  },
+  /* ---------- v1.34 (Phase 2): danh mục như một quỹ ---------- */
+  /** Ngưỡng/mốc danh mục đang có hiệu lực: chỉ tính khi IPS đã ký (như DTI/DSCR). Mốc tiết kiệm luôn có (mặc định 5,5%). */
+  pfLimits(st) {
+    const ips = this.ips(st); const on = !!ips.signedAt;
+    return { signed: on, maxSingleStockPct: on ? ips.maxSingleStockPct : null, maxSingleSectorPct: on ? ips.maxSingleSectorPct : null, maxSingleStockPctNW: on ? ips.maxSingleStockPctNW : null,
+      benchmarkSavingsRate: ips.benchmarkSavingsRate, benchmarkTargetReturn: ips.benchmarkTargetReturn };
+  },
+  /** Khối lượng có trước sổ lệnh (dán danh mục / nhập tay) = KL hiện tại − mua + bán. Ngày vốn = ngày tạo mã (không muộn hơn lệnh đầu). */
+  baseline(st, x, today) {
+    const tr = (x.trades || []).slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    let q = x.qty || 0; for (const t of tr) q += t.k === 'b' ? -t.q : t.q;
+    const acc = st.accounts.find(a => a.id === x.accountId);
+    let d = x.createdAt ? DateUtil.isoDateVN(x.createdAt) : (acc && acc.startDate) || today; if (!DateUtil.isISO(d) || d > today) d = today;
+    if (tr.length && tr[0].d < d) d = tr[0].d;
+    const unit = tr.length && tr[0].bc ? tr[0].bc : x.avgCost || null;
+    return { qty: q, d, unit, firstTrade: tr.length ? tr[0].d : '' };
+  },
+  /**
+   * Dòng tiền của danh mục, suy từ dữ liệu sẵn có. scope: 'all' (mọi tài khoản đầu tư) | id tài khoản đầu tư | mã cổ phiếu.
+   * Nạp là âm, rút là dương; dòng cuối (terminal) = giá trị thị trường hôm nay (+ tiền mặt còn trong tài khoản đầu tư khi scope là tài khoản).
+   * · Ranh giới tài khoản: số dư đầu kỳ, chuyển khoản vào/ra, thu nhập không thụ động (nạp), chi tiêu/trả nợ (rút), điều chỉnh số dư.
+   *   Cổ tức/lãi về chính tài khoản đầu tư và tiền mua/bán cổ phiếu là chuyển trong nội bộ — không phải dòng tiền.
+   * · Cổ phiếu có từ trước sổ lệnh: coi như nạp bằng giá vốn tại ngày tạo mã (estimated nếu thiếu giá vốn → dùng giá hôm nay).
+   * · Theo mã: mua −(KL×giá + phí), bán +(KL×giá − phí), cổ tức gắn mã +.
+   */
+  portfolioCashflows(st, scope = 'all', today = DateUtil.today()) {
+    return memo(st, 'fin:pfcf:' + scope + ':' + today + ':' + PriceService.version, () => {
+      const invIds = new Set(st.accounts.filter(a => a.type === 'investment').map(a => a.id));
+      const isSym = scope !== 'all' && !invIds.has(scope); const S = scope === 'all' ? invIds : isSym ? new Set() : new Set([scope]);
+      const rows = Holdings.rows(st).filter(r => (isSym ? r.holding.symbol === scope : scope === 'all' || S.has(r.holding.accountId)));
+      const flows = [], estimated = [], push = (d, amount, kind) => { if (d <= today && amount) flows.push({ d, amount: Math.round(amount), kind }); };
+      for (const r of rows) {
+        const x = r.holding; const b = this.baseline(st, x, today);
+        if (b.qty > 0) { const unit = b.unit || r.price; if (!b.unit) estimated.push(x.symbol); if (unit) push(b.d, -b.qty * unit, 'baseline'); }
+        if (isSym) for (const t of x.trades || []) push(t.d, t.k === 'b' ? -(t.q * t.p + (t.f || 0)) : t.q * t.p - (t.f || 0), t.k === 'b' ? 'buy' : 'sell');
+      }
+      const held = new Set(rows.map(r => r.holding.symbol)); const cats = Util.byId(st.categories);
+      const internalInc = t => isDividendCat(st, t.categoryId) || !!(cats.get(t.categoryId) || {}).passive;
+      for (const t of st.transactions) {
+        if (t.date > today) continue;
+        if (isSym) { if (t.type === 'income' && t.symbol === scope && isDividendCat(st, t.categoryId)) push(t.date, t.amount, 'dividend'); continue; }
+        const inS = S.has(t.accountId);
+        if (t.type === 'transfer') { const a = inS, b = S.has(t.toAccountId); if (a && !b) push(t.date, t.amount, 'withdraw'); else if (!a && b) push(t.date, -t.amount, 'deposit'); continue; }
+        if (!inS) { if (t.type === 'income' && t.symbol && held.has(t.symbol) && isDividendCat(st, t.categoryId)) push(t.date, t.amount, 'dividend'); continue; }
+        if (t.type === 'income') { if (!internalInc(t)) push(t.date, -t.amount, 'deposit'); }
+        else if (t.type === 'expense') { if (t.categoryId !== 'cat_exp_interest') push(t.date, t.amount, 'withdraw'); }
+        else if (t.type === 'debt_payment') push(t.date, t.amount, 'withdraw');
+        else if (t.type === 'borrow' || t.type === 'refund') push(t.date, -t.amount, 'deposit');
+        else if (t.type === 'adjustment') push(t.date, t.direction === 'in' ? -t.amount : t.amount, t.direction === 'in' ? 'deposit' : 'withdraw');
+      }
+      if (!isSym) for (const a of st.accounts) if (S.has(a.id) && a.openingBalance && a.startDate <= today) push(a.startDate, -a.openingBalance, 'opening');
+      flows.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+      const holdingsValue = Util.sum(rows, r => r.value);
+      const bal = Ledger.accountBalances(st, today); const cash = isSym ? 0 : Array.from(S).reduce((s, id) => s + (bal.get(id) || 0), 0);
+      const terminal = { d: today, amount: holdingsValue + cash, terminal: true, kind: 'terminal' };
+      return { scope, flows, terminal, all: flows.concat(terminal.amount ? [terminal] : []), holdingsValue, cash, estimated: Array.from(new Set(estimated)), start: flows.length ? flows[0].d : '',
+        deposited: Util.sum(flows.filter(f => f.amount < 0), f => -f.amount), withdrawn: Util.sum(flows.filter(f => f.amount > 0), f => f.amount) };
+    });
+  },
+  /** Hiệu quả danh mục: XIRR/lợi nhuận kỳ, đối chứng gửi tiết kiệm (và mục tiêu riêng nếu có), tổng lợi nhuận. */
+  portfolioPerf(st, scope = 'all', today = DateUtil.today()) {
+    return memo(st, 'fin:pfperf:' + scope + ':' + today + ':' + PriceService.version, () => {
+      const cf = this.portfolioCashflows(st, scope, today); const lim = this.pfLimits(st);
+      const xr = FinEngine.xirr(cf.all);
+      const vsSavings = cf.flows.length ? FinEngine.counterfactual(cf.all, lim.benchmarkSavingsRate, today) : null;
+      const vsTarget = cf.flows.length && lim.benchmarkTargetReturn ? FinEngine.counterfactual(cf.all, lim.benchmarkTargetReturn, today) : null;
+      const isSym = cf.scope !== 'all' && !st.accounts.some(a => a.id === cf.scope && a.type === 'investment');
+      const rows = Holdings.rows(st).filter(r => (isSym ? r.holding.symbol === scope : scope === 'all' || r.holding.accountId === scope));
+      const priced = rows.filter(r => r.cost !== null && r.price);
+      let realized = 0, feesPaid = 0, sells = 0;
+      for (const r of rows) for (const t of r.holding.trades || []) { feesPaid += t.f || 0; if (t.k === 's' && t.d <= today) { sells++; if (t.bc) realized += t.q * t.p - (t.f || 0) - t.bc * t.q; } }
+      const syms = new Set(rows.map(r => r.holding.symbol)); const accs = new Set(rows.map(r => r.holding.accountId));
+      const dividends = Util.sum(st.transactions.filter(t => t.type === 'income' && t.date <= today && isDividendCat(st, t.categoryId) && (t.symbol ? syms.has(t.symbol) : !isSym && accs.has(t.accountId))), t => t.amount);
+      const tr = FinEngine.totalReturn({ marketValue: Util.sum(priced, r => r.value), costBasis: Util.sum(priced, r => r.cost), realizedPL: realized, dividends, fees: 0 });
+      return { cf, xirr: xr, vsSavings, vsTarget, total: { ...tr, feesPaid, sells, unpriced: rows.filter(r => r.holding.qty > 0 && !(r.cost !== null && r.price)).length }, limits: lim };
+    });
+  },
+  /** Tập trung theo mã/ngành trên danh mục cổ phiếu và tài sản ròng (cảnh báo chỉ khi IPS đã ký ngưỡng). */
+  concentration(st, today = DateUtil.today()) {
+    return memo(st, 'fin:pfconc:' + today + ':' + PriceService.version, () => {
+      const rows = Holdings.rows(st).filter(r => r.holding.qty > 0 && r.value > 0); const lim = this.pfLimits(st);
+      const sec = {}; for (const r of rows) { const s = SectorData.sectorOf(st, r.holding.symbol); if (s) sec[r.holding.symbol] = s.name; }
+      const R = FinEngine.concentration({ holdings: rows.map(r => ({ symbol: r.holding.symbol, value: r.value })), sectorOf: sec, netWorth: Ledger.current(st).netWorth, limits: lim });
+      return { ...R, limits: lim, active: lim.maxSingleStockPct !== null || lim.maxSingleSectorPct !== null || lim.maxSingleStockPctNW !== null };
+    });
+  },
+  /** Gợi ý rót tiền mới theo lớp, đúng mục tiêu & biên độ đã đặt ở Quỹ & lớp. Lớp "sử dụng" chỉ khi includeUse; khoản chưa phân lớp không tính. */
+  rebalance(st, newCash, opts = null) {
+    const L = LayerData.build(st); const plan = L.plan || Defaults.layerPlan(); const targets = {};
+    for (const k of Layers.KEYS) if ((k !== 'use' || plan.includeUse) && Number.isFinite((plan.targets || {})[k])) targets[k] = plan.targets[k];
+    const layers = Object.keys(targets).map(k => ({ key: k, value: Math.max(0, L.agg.by[k].value) }));
+    const g = opts && opts.symbol ? L.sym.get(opts.symbol) : null; const lot = g && g.price ? { layer: 'growth', unit: g.price * 100, to: 'defensive' } : null;
+    const R = FinEngine.rebalanceWithNewCash({ layers, targets, band: Number.isFinite(plan.band) ? plan.band : 5, newCash, lot });
+    return { ...R, unassigned: Math.max(0, L.agg.by.none.value), useExcluded: !plan.includeUse ? Math.max(0, L.agg.by.use.value) : 0 };
   }
 };
+
 const CapitalWaterfall = {
   STATUS: { active: ['ĐANG KHÓA', 'red'], passed: ['HOÀN TẤT', 'green'], waiting: ['CHỜ TẦNG TRÊN', ''], unlocked: ['MỞ KHÓA', 'green'], locked: ['ĐÃ KHÓA BẢO VỆ', 'amber'], override: ['MỞ KHÓA THỦ CÔNG', 'amber'], nodata: ['THIẾU DỮ LIỆU', 'amber'], off: ['ĐANG TẮT', ''] },
   cfg(st) { return Model.waterfall(st.settings && st.settings.waterfall); },
@@ -4635,8 +4848,32 @@ const Metrics = {
    skill nghiên cứu ngành trong Claude. App chỉ lưu, nhắc hạn xem lại, gắn với mã.
    Quan điểm là CỦA BÁO CÁO người dùng — app không biến thành tín hiệu mua/bán.
    ========================================================================== */
+/** v1.34 — gợi ý ngành cho mã chưa gắn (rổ VN30 và vài mã phổ biến). Chỉ là gợi ý: người dùng bấm "Áp dụng" mới gắn. */
+const SECTOR_HINTS = {
+  ACB: 'Ngân hàng', BID: 'Ngân hàng', CTG: 'Ngân hàng', HDB: 'Ngân hàng', LPB: 'Ngân hàng', MBB: 'Ngân hàng', SHB: 'Ngân hàng', SSB: 'Ngân hàng', STB: 'Ngân hàng',
+  TCB: 'Ngân hàng', TPB: 'Ngân hàng', VCB: 'Ngân hàng', VIB: 'Ngân hàng', VPB: 'Ngân hàng', EIB: 'Ngân hàng', MSB: 'Ngân hàng', OCB: 'Ngân hàng',
+  VHM: 'Bất động sản', VIC: 'Bất động sản', VRE: 'Bất động sản', NVL: 'Bất động sản', KDH: 'Bất động sản', NLG: 'Bất động sản', DXG: 'Bất động sản', PDR: 'Bất động sản',
+  BCM: 'BĐS khu công nghiệp', KBC: 'BĐS khu công nghiệp', IDC: 'BĐS khu công nghiệp', SZC: 'BĐS khu công nghiệp', GVR: 'Cao su & KCN',
+  SSI: 'Chứng khoán', VND: 'Chứng khoán', VCI: 'Chứng khoán', HCM: 'Chứng khoán', SHS: 'Chứng khoán', MBS: 'Chứng khoán', BVH: 'Bảo hiểm',
+  FPT: 'Công nghệ', CMG: 'Công nghệ', CTR: 'Viễn thông hạ tầng', VTP: 'Logistics', GMD: 'Cảng biển & logistics',
+  GAS: 'Dầu khí', PLX: 'Dầu khí', PVS: 'Dầu khí', PVD: 'Dầu khí', BSR: 'Dầu khí',
+  HPG: 'Thép', HSG: 'Thép', NKG: 'Thép', DGC: 'Hóa chất', DCM: 'Phân bón', DPM: 'Phân bón',
+  MWG: 'Bán lẻ', PNJ: 'Bán lẻ', FRT: 'Bán lẻ', DGW: 'Bán lẻ', MSN: 'Hàng tiêu dùng', VNM: 'Thực phẩm & đồ uống', SAB: 'Thực phẩm & đồ uống',
+  VHC: 'Thủy sản', ANV: 'Thủy sản', VJC: 'Hàng không', HVN: 'Hàng không', POW: 'Điện', NT2: 'Điện', REE: 'Điện', PC1: 'Điện', GEX: 'Điện',
+  E1VFVN30: 'Quỹ ETF', FUEVFVND: 'Quỹ ETF', FUESSVFL: 'Quỹ ETF', FUEDCMID: 'Quỹ ETF'
+};
 const Sectors = {
   STALE_DAYS: 180,
+  /** Gợi ý ngành cho một mã (null nếu không có trong bảng). */
+  hint(symbol) { return SECTOR_HINTS[String(symbol || '').toUpperCase()] || null; },
+  /** Hồ sơ "khung" tạo từ gợi ý: chưa có báo cáo — không tính là đến hạn xem lại. */
+  isStub(s) { return !!s && !s.asOf && !s.summary && !s.cycle && !s.view && !(s.kpis || []).length; },
+  /** Mã đang nắm, chưa gắn ngành, có gợi ý → [{ symbol, name }]. */
+  hintsFor(st) {
+    const ids = new Set((st.sectors || []).map(s => s.id)); const seen = new Set(); const out = [];
+    for (const x of st.holdings || []) { if (!(x.qty > 0) || (x.sector && ids.has(x.sector)) || seen.has(x.symbol)) continue; seen.add(x.symbol); const n = this.hint(x.symbol); if (n) out.push({ symbol: x.symbol, name: n }); }
+    return out;
+  },
   noAccent(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); },
   /** Mã định danh từ tên: "Thủy điện" → "sec_thuy_dien". */
   slug(name) { const t = this.noAccent(name).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50); return t ? 'sec_' + t : ''; },
@@ -4679,7 +4916,7 @@ const Sectors = {
   },
   /** Hồ sơ đến hạn xem lại (theo ngày hẹn) hoặc đã cũ quá STALE_DAYS ngày. */
   due(list, today) {
-    return (list || []).filter(s => (s.reviewDate && s.reviewDate <= today) || (s.asOf && DateUtil.diffDays(s.asOf, today) > this.STALE_DAYS) || (!s.asOf && !s.reviewDate));
+    return (list || []).filter(s => !this.isStub(s) && ((s.reviewDate && s.reviewDate <= today) || (s.asOf && DateUtil.diffDays(s.asOf, today) > this.STALE_DAYS) || (!s.asOf && !s.reviewDate)));
   },
   /** Tỷ trọng danh mục theo ngành. rows: [{ sector, value }] → [{ id, value, pct }] (id '' = chưa gán). */
   weights(rows) {
@@ -8007,8 +8244,10 @@ Pages.health = function (view) {
       sub: H.dscr.value === null ? 'Không có nghĩa vụ trả nợ' : h('span', {}, '(Thu − chi thiết yếu ', money(H.dscr.essential), ') ÷ nghĩa vụ trả nợ',
         H.dscr.threshold === null ? h('span', { class: 'kpi-sub2 no-print' }, 'Chưa đặt ngưỡng · ', h('a', { href: '#/settings' }, 'đặt trong Cài đặt')) : h('span', { class: 'kpi-sub2' }, `Ngưỡng bạn đã ký ≥ ${String(H.dscr.threshold).replace('.', ',')}`)) }),
     C.kpi({ label: 'Nợ / tổng tài sản', value: pct(H.debtRatio), icon: 'building', sub: h('span', {}, 'Dư nợ ', money(H.liabilities)) }),
-    C.kpi({ label: 'Mã lớn nhất / tài sản ròng', value: c.topSymbol && nwOk ? pct(c.topSymbol.pctNW) : '—', icon: 'layers',
-      sub: !c.topSymbol ? 'Chưa có cổ phiếu' : !nwOk ? 'Tài sản ròng ≤ 0 nên không tính tỷ lệ' : `${c.topSymbol.symbol} · cổ phiếu chiếm ${pct(c.stocks.pctNW)} · ${c.sectors.n} ngành${c.sectors.unassigned ? `, ${c.sectors.unassigned} mã chưa gắn ngành` : ''}` }),
+    (() => { const nwLim = FinInputs.pfLimits(st).maxSingleStockPctNW; const has = c.topSymbol && nwOk && nwLim !== null;
+      return C.kpi({ label: 'Mã lớn nhất / tài sản ròng', value: c.topSymbol && nwOk ? pct(c.topSymbol.pctNW) : '—', icon: 'layers', tone: has ? (c.topSymbol.pctNW > nwLim + 1e-9 ? 'red' : 'green') : '',
+        sub: !c.topSymbol ? 'Chưa có cổ phiếu' : !nwOk ? 'Tài sản ròng ≤ 0 nên không tính tỷ lệ' : h('span', {}, `${c.topSymbol.symbol} · cổ phiếu chiếm ${pct(c.stocks.pctNW)} · ${c.sectors.n} ngành${c.sectors.unassigned ? `, ${c.sectors.unassigned} mã chưa gắn ngành` : ''}`,
+          nwLim !== null ? h('span', { class: 'kpi-sub2' }, `Ngưỡng bạn đã ký ≤ ${String(nwLim).replace('.', ',')}%`) : null) }); })(),
     C.kpi({ label: 'Sinh dòng tiền', value: pct(H.cashflow.pct), icon: 'trendUp', tone: H.cashflow.target === null || H.cashflow.pct === null ? '' : H.cashflow.pct + 1e-9 >= H.cashflow.target ? 'green' : 'red',
       sub: H.cashflow.n ? `${H.cashflow.n} khoản có lãi suất/tỷ suất · trên tài sản tính tỷ trọng${H.cashflow.target !== null ? ` · ngưỡng của bạn ≥ ${H.cashflow.target}%` : ''}` : 'Chưa ghi lãi suất/tỷ suất cho khoản nào' }),
     C.kpi({ label: 'Thu nhập thụ động / chi tiêu', value: pct(H.passive.pctSpend), icon: 'trendUp',
@@ -10008,22 +10247,35 @@ Pages.ipsCard = function (st) {
   form.append(h('div', { class: 'form-grid' },
     F.field('Trả nợ / thu nhập tối đa (DTI, %)', F.input('maxDtiPct', fmt(ips.maxDtiPct), { inputmode: 'decimal', placeholder: 'VD: 35' }), { name: 'maxDtiPct', hint: 'Nghĩa vụ trả nợ hằng tháng ÷ thu nhập. Để trống = chưa đặt.' }),
     F.field('Khả năng trả nợ tối thiểu (DSCR, lần)', F.input('minDscr', fmt(ips.minDscr), { inputmode: 'decimal', placeholder: 'VD: 1,5' }), { name: 'minDscr', hint: '(Thu nhập − chi thiết yếu) ÷ nghĩa vụ trả nợ. Để trống = chưa đặt.' }),
-    F.field('Lạm phát giả định (%/năm)', F.input('inflationPct', fmt(ips.inflationPct), { inputmode: 'decimal' }), { name: 'inflationPct', hint: 'Dùng cho các phép chiếu mục tiêu ở bản sau.' })),
+    F.field('Lạm phát giả định (%/năm)', F.input('inflationPct', fmt(ips.inflationPct), { inputmode: 'decimal' }), { name: 'inflationPct', hint: 'Dùng cho các phép chiếu mục tiêu ở bản sau.' }),
+    h('div', { class: 'section-label full', text: 'Danh mục cổ phiếu' }),
+    F.field('Mỗi mã tối đa (% danh mục cổ phiếu)', F.input('maxSingleStockPct', fmt(ips.maxSingleStockPct), { inputmode: 'decimal', placeholder: 'VD: 25' }), { name: 'maxSingleStockPct', hint: 'Gộp mọi tài khoản. Để trống = không cảnh báo.' }),
+    F.field('Mỗi ngành tối đa (% danh mục cổ phiếu)', F.input('maxSingleSectorPct', fmt(ips.maxSingleSectorPct), { inputmode: 'decimal', placeholder: 'VD: 40' }), { name: 'maxSingleSectorPct', hint: 'Cần gắn ngành cho mã (có nút "Áp dụng gợi ý").' }),
+    F.field('Mỗi mã tối đa (% tài sản ròng)', F.input('maxSingleStockPctNW', fmt(ips.maxSingleStockPctNW), { inputmode: 'decimal', placeholder: 'VD: 15' }), { name: 'maxSingleStockPctNW', hint: 'Tô màu ô "Mã lớn nhất" ở Khám sức khỏe.' }),
+    F.field('Lãi tiết kiệm để đối chứng (%/năm)', F.input('benchmarkSavingsRate', fmt(ips.benchmarkSavingsRate), { inputmode: 'decimal' }), { name: 'benchmarkSavingsRate', hint: 'Lãi gửi 12 tháng bạn nhận được thực tế. Mặc định 5,5.' }),
+    F.field('Lợi suất mục tiêu của bạn (%/năm)', F.input('benchmarkTargetReturn', fmt(ips.benchmarkTargetReturn), { inputmode: 'decimal', placeholder: 'VD: 12' }), { name: 'benchmarkTargetReturn', hint: 'So danh mục với mục tiêu riêng. Để trống = không so.' })),
     h('div', { class: 'btn-group mt-12' }, h('button', { class: 'btn btn-primary', type: 'submit' }, ips.signedAt ? 'Lưu & ký lại' : 'Ký & lưu')));
   form.addEventListener('submit', async e => {
     e.preventDefault(); F.clearErrors(form); const errs = {};
     const rd = (k, lo, hi) => { const r = F.val(form, k).trim().replace(',', '.'); if (r === '') return null; const v = Number(r); if (!/^\d+(\.\d+)?$/.test(r) || v < lo || v > hi) { errs[k] = `Nhập số từ ${String(lo).replace('.', ',')} đến ${hi}.`; return null; } return v; };
-    const next = { maxDtiPct: rd('maxDtiPct', 1, 100), minDscr: rd('minDscr', 0.1, 20), inflationPct: rd('inflationPct', 0, 30) };
+    const next = { maxDtiPct: rd('maxDtiPct', 1, 100), minDscr: rd('minDscr', 0.1, 20), inflationPct: rd('inflationPct', 0, 30),
+      maxSingleStockPct: rd('maxSingleStockPct', 1, 100), maxSingleSectorPct: rd('maxSingleSectorPct', 1, 100), maxSingleStockPctNW: rd('maxSingleStockPctNW', 0.5, 100),
+      benchmarkSavingsRate: rd('benchmarkSavingsRate', 0, 30), benchmarkTargetReturn: rd('benchmarkTargetReturn', 0.1, 100) };
     if (next.inflationPct === null && !errs.inflationPct) next.inflationPct = 4;
+    if (next.benchmarkSavingsRate === null && !errs.benchmarkSavingsRate) next.benchmarkSavingsRate = 5.5;
     if (Object.keys(errs).length) return F.showErrors(form, errs);
-    const L = { maxDtiPct: ['DTI tối đa (%)', v => v === null ? 'chưa đặt' : fmt(v)], minDscr: ['DSCR tối thiểu', v => v === null ? 'chưa đặt' : fmt(v)], inflationPct: ['Lạm phát giả định (%)', fmt] };
+    const opt = v => v === null ? 'chưa đặt' : fmt(v);
+    const L = { maxDtiPct: ['DTI tối đa (%)', opt], minDscr: ['DSCR tối thiểu', opt], inflationPct: ['Lạm phát giả định (%)', fmt],
+      maxSingleStockPct: ['Mỗi mã tối đa (% danh mục)', opt], maxSingleSectorPct: ['Mỗi ngành tối đa (% danh mục)', opt], maxSingleStockPctNW: ['Mỗi mã tối đa (% tài sản ròng)', opt],
+      benchmarkSavingsRate: ['Lãi tiết kiệm đối chứng (%)', fmt], benchmarkTargetReturn: ['Lợi suất mục tiêu (%)', opt] };
     const changes = Object.keys(L).filter(k => ips[k] !== next[k]).map(k => ({ key: 'ips.' + k, label: L[k][0], from: L[k][1](ips[k]), to: L[k][1](next[k]) }));
     if (!changes.length && ips.signedAt) return Toast.show('Không có thay đổi', { type: 'info' });
-    const looser = ips.signedAt && ((ips.maxDtiPct !== null && (next.maxDtiPct === null || next.maxDtiPct > ips.maxDtiPct)) || (ips.minDscr !== null && (next.minDscr === null || next.minDscr < ips.minDscr)));
+    const up = k => ips[k] !== null && (next[k] === null || next[k] > ips[k]);
+    const looser = ips.signedAt && (up('maxDtiPct') || (ips.minDscr !== null && (next.minDscr === null || next.minDscr < ips.minDscr)) || up('maxSingleStockPct') || up('maxSingleSectorPct') || up('maxSingleStockPctNW'));
     if (looser && !(await Modal.confirm({ title: 'Nới lỏng ngưỡng đã ký?', message: 'Bạn đang nới ngưỡng đã ký trước đó. Thay đổi vẫn được lưu, kèm bản ghi trong Nhật ký quyết định để bạn hậu kiểm sau.', confirmText: 'Vẫn nới lỏng' }))) return;
     try {
       await App.commit('Ngưỡng của tôi (IPS)', d => { d.settings.ips = Model.ips({ ...FinInputs.ips(d), ...next, signedAt: Util.nowISO() }); d.settings.updatedAt = Util.nowISO(); if (changes.length) Pages.pushRuleLog(d, changes, looser ? 'Nới lỏng ngưỡng IPS.' : 'Ký ngưỡng IPS.'); });
-      Toast.show('Đã ký ngưỡng — Khám sức khỏe sẽ đối chiếu theo các ngưỡng này', { type: 'success' });
+      Toast.show('Đã ký ngưỡng — Khám sức khỏe và Danh mục sẽ đối chiếu theo các ngưỡng này', { type: 'success' });
     } catch (er) { Toast.show(er.message, { type: 'error' }); }
   });
   return C.card('Ngưỡng của tôi (IPS)', form, { cls: 'span-6', sub: ips.signedAt ? `Đã ký ${DateUtil.toVN(DateUtil.isoDateVN(ips.signedAt))}. FinPilot chỉ tô màu đạt/chưa đạt theo đúng các ngưỡng này.` : 'Chưa ký. FinPilot không tự đặt ngưỡng thay bạn — DTI/DSCR chỉ hiện số, không tô màu, cho tới khi bạn ký.' });
@@ -10795,11 +11047,14 @@ Pages.portfolio = function (view) {
   const vt = Holdings.valTotals(st); const anyVal = rows.some(r => r.holding.fairValue || r.holding.eps);
   const cost = Util.sum(rows.filter(r => r.cost !== null && r.price), r => r.cost); const pnl = Util.sum(rows.filter(r => r.pnl !== null), r => r.pnl);
   const fetched = rows.map(r => r.quote && r.quote.fetchedAt).filter(Boolean).sort().slice(-1)[0];
+  const PF = rows.length ? FinInputs.portfolioPerf(st, 'all') : null;
   view.append(h('div', { class: 'kpi-grid' },
     C.kpi({ label: 'Giá trị danh mục', value: C.money(total), sub: `${rows.filter(r => r.holding.qty > 0).length} mã · đã cộng vào tài sản ròng`, icon: 'layers', featured: true }),
-    C.kpi({ label: 'Lãi/lỗ so với giá vốn', value: cost ? C.money(pnl, { sign: true, tone: 'auto' }) : '—', sub: cost ? `Giá vốn ${Money.compact(cost)} · chưa gồm phí, thuế` : 'Nhập giá vốn để theo dõi', icon: 'trendUp' }),
+    rows.length ? Pages.pfReturnKpi(PF) : C.kpi({ label: 'Lãi/lỗ so với giá vốn', value: cost ? C.money(pnl, { sign: true, tone: 'auto' }) : '—', sub: cost ? `Giá vốn ${Money.compact(cost)} · chưa gồm phí, thuế` : 'Nhập giá vốn để theo dõi', icon: 'trendUp' }),
+    rows.length ? Pages.pfXirrKpi(PF) : null,
     C.kpi({ label: 'Nguồn giá', value: on ? 'Đang bật' : 'Tắt', sub: on ? (fetched ? 'Lần lấy gần nhất ' + DateUtil.dateTimeVN(fetched) : 'Chưa lấy giá') : 'Đang dùng giá nhập tay / giá vốn', icon: on ? 'cloud' : 'cloudOff' }),
     vt.n ? C.kpi({ label: 'So với định giá của bạn', value: `${Util.fmtPct(vt.ratio * 100, 0)} giá trị hợp lý`, sub: `${vt.n} mã · thị trường ${Money.compact(vt.market)} / định giá ${Money.compact(vt.fair)}${vt.stale ? ` · ${vt.stale} định giá cần cập nhật` : ''}`, icon: 'target' }) : null));
+  if (rows.length) { const cb = Pages.concBanner(st); if (cb) view.append(h('div', { class: 'mt-16' }, cb)); }
   if (!rows.length) { view.append(C.card(null, C.empty('layers', 'Chưa có mã nào', 'Dán từ app công ty chứng khoán: mỗi dòng "MÃ KHỐI_LƯỢNG GIÁ_VỐN", VD: FPT 1000 95.5', [C.btn('Dán / thêm danh mục', () => Pages.holdingPaste(), { icon: 'plus', cls: 'btn-primary' })]))); view.append(h('div', { class: 'mt-16' }, Pages.analysisCard(st))); return; }
   const drift = Portfolio.drift(rows.map(r => ({ key: r.holding.id, value: r.value, targetPct: r.holding.targetPct })));
   const dmap = new Map(drift.map(d => [d.key, d])); const anyTarget = drift.some(d => d.target !== null);
@@ -10809,7 +11064,7 @@ Pages.portfolio = function (view) {
     h('thead', {}, h('tr', {}, h('th', {}, 'Mã'), h('th', { class: 'num' }, 'Khối lượng'), h('th', { class: 'num' }, 'Giá'), h('th', { class: 'num' }, 'Giá trị'), h('th', { class: 'num' }, 'Lãi/lỗ'), anyTarget ? h('th', { class: 'num' }, 'Tỷ trọng / mục tiêu') : null, anyVal ? h('th', { class: 'num' }, 'Định giá của bạn') : null, h('th', {}, ''))),
     h('tbody', {}, rows.map(r => {
       const d = dmap.get(r.holding.id);
-      return h('tr', {}, h('td', { class: 'td-main' }, h('div', { class: 'cell-main', text: r.holding.symbol }), h('div', { class: 'cell-sub', text: r.account ? r.account.name : '?' }), r.rightsSuspect ? h('div', {}, C.badge('Nghi sự kiện quyền — kiểm tra khối lượng', 'amber'), ' ', h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { PriceService.clearRightsFlag(r.holding.symbol); App.render(); } }, 'Đã kiểm tra')) : null),
+      return h('tr', {}, h('td', { class: 'td-main' }, h('div', { class: 'cell-main', text: r.holding.symbol }), h('div', { class: 'cell-sub', text: r.account ? r.account.name : '?' }), Pages.sectorCell(st, r.holding), r.rightsSuspect ? h('div', {}, C.badge('Nghi sự kiện quyền — kiểm tra khối lượng', 'amber'), ' ', h('button', { class: 'btn btn-sm btn-ghost', type: 'button', onclick: () => { PriceService.clearRightsFlag(r.holding.symbol); App.render(); } }, 'Đã kiểm tra')) : null),
         h('td', { class: 'num', dataset: { label: 'Khối lượng' } }, Money.num(r.holding.qty)),
         h('td', { class: 'num', dataset: { label: 'Giá' } }, r.price ? Money.num(r.price) : '—', h('div', { class: 'tiny ' + (r.fresh === 'stale' ? 'warn-text' : 'muted'), text: freshTxt(r) })),
         h('td', { class: 'num', dataset: { label: 'Giá trị' } }, C.money(r.value)),
@@ -10826,6 +11081,69 @@ Pages.portfolio = function (view) {
     view.append(C.card('Tỷ trọng', h('div', { class: 'small' }, !allFresh ? 'Có giá cũ — chưa đánh giá độ lệch. Hãy cập nhật giá.' : flagged.length ? `${flagged.length} mã đang lệch so với tỷ trọng bạn đặt (ngưỡng 5/25: 5 điểm % hoặc 25% của tỷ trọng mục tiêu). Cân nhắc dồn các kỳ đầu tư định kỳ tới vào phần đang thiếu tỷ trọng thay vì bán.` : 'Tỷ trọng đang nằm trong dải cho phép so với mục tiêu bạn đặt.'), { sub: 'Đây là so sánh với chính tỷ trọng bạn tự đặt — không phải lời khuyên mua/bán.' }));
   }
   if (on && rows.some(r => r.fresh === 'stale' || r.fresh === 'none')) lateRender(() => Pages.refreshPrices(false));
+};
+
+/* ---------- v1.34 (Phase 2): danh mục như một quỹ ---------- */
+Pages.mc = (v, sign = false) => h('span', { class: 'money' }, (sign && v > 0 ? '+' : '') + Money.compact(v));
+/** KPI Tổng lợi nhuận: thị giá + đã chốt + cổ tức − phí (phí, thuế nằm sẵn trong giá vốn / tiền bán). Công tắc Thị giá | Gồm cổ tức. */
+Pages.pfReturnKpi = function (PF) {
+  const T = PF.total; const mode = App.prefs.pfReturnMode === 'price' ? 'price' : 'all'; const v = mode === 'price' ? T.priceOnly : T.total;
+  const seg = h('div', { class: 'segmented pf-mode', role: 'radiogroup', 'aria-label': 'Tính lợi nhuận theo' }, [['price', 'Thị giá'], ['all', 'Gồm cổ tức']].map(([k, l]) =>
+    h('button', { type: 'button', class: 'seg-btn' + (k === mode ? ' active' : ''), role: 'radio', 'aria-checked': String(k === mode), onclick: () => { App.setPref('pfReturnMode', k); App.render(); } }, l)));
+  const p = mode === 'price' ? T.priceOnlyPct : T.pctOfCost; const pc = p === null ? '' : ` = ${p > 0 ? '+' : ''}${Util.fmtPct(p, 1)} giá vốn`;
+  return C.kpi({ label: 'Tổng lợi nhuận', icon: 'trendUp', value: C.money(v, { sign: true, tone: 'auto' }), tone: '',
+    sub: h('span', {},
+      h('span', { class: 'kpi-line' }, 'Thị giá ', Pages.mc(T.unrealized, true), T.realized ? [' + đã chốt ', Pages.mc(T.realized, true)] : null, mode === 'all' ? [' + Cổ tức ', Pages.mc(T.dividends)] : null, ' − Phí', pc ? h('span', { class: 'muted', text: pc }) : null),
+      h('span', { class: 'kpi-line tiny muted' }, T.feesPaid ? ['Phí & thuế ', Pages.mc(T.feesPaid), ' đã trừ sẵn trong giá vốn / tiền bán'] : 'Phí, thuế (nếu có) đã nằm trong giá vốn khi ghi lệnh', T.unpriced ? ` · ${T.unpriced} mã thiếu giá/giá vốn chưa tính` : ''),
+      seg) });
+};
+/** KPI XIRR (≥ 1 năm) hoặc Lợi nhuận kỳ (< 1 năm), kèm dòng đối chứng gửi tiết kiệm. Không niên hóa khi chưa đủ 1 năm. */
+Pages.pfXirrKpi = function (PF) {
+  const X = PF.xirr, S = PF.vsSavings, G = PF.vsTarget, cf = PF.cf; const rate = v => String(v).replace('.', ',');
+  let label, value, line;
+  if (X.status === 'ok') { label = 'Lợi suất năm hóa (XIRR)'; value = Util.fmtPct(X.xirrPct, 1); line = `${Math.floor(X.holdingDays / 365 * 10) / 10} năm dòng tiền · tính theo từng ngày nạp/rút`; }
+  else if (X.status === 'under_1y' || X.status === 'too_short') { label = 'Lợi nhuận kỳ (chưa đủ 1 năm)'; value = X.periodReturnPct === null ? '—' : (X.periodReturnPct > 0 ? '+' : '') + Util.fmtPct(X.periodReturnPct, 1); line = X.status === 'too_short' ? `Mới ${X.holdingDays} ngày — quá ngắn để đánh giá` : `${X.holdingDays} ngày · chưa niên hóa (đủ 1 năm mới tính XIRR)`; }
+  else { label = 'Lợi suất (XIRR)'; value = '—'; line = X.status === 'no_solution' ? 'Dòng tiền không cho ra một lợi suất duy nhất' : 'Chưa có tiền nạp vào tài khoản đầu tư để tính'; }
+  return C.kpi({ label, icon: 'target', value,
+    sub: h('span', {}, h('span', { class: 'kpi-line' }, line),
+      S && S.actual !== null ? h('span', { class: 'kpi-line' }, `Nếu gửi tiết kiệm ${rate(S.ratePct)}%: `, Pages.mc(S.fv), ' · thực tế ', Pages.mc(S.actual), ' · chênh ', h('span', { class: S.diff >= 0 ? 'pos' : 'neg' }, Pages.mc(S.diff, true))) : null,
+      G && G.actual !== null ? h('span', { class: 'kpi-line muted' }, `Mục tiêu ${rate(G.ratePct)}%/năm cần `, Pages.mc(G.fv), G.diff >= 0 ? ' — đang vượt' : ' — đang thiếu ', G.diff >= 0 ? null : Pages.mc(-G.diff)) : null,
+      h('span', { class: 'kpi-line tiny muted' }, 'Tài khoản đầu tư: cổ phiếu + tiền chờ mua', cf.estimated.length ? ` · ${cf.estimated.join(', ')} thiếu giá vốn nên vốn ước theo giá hiện tại` : '')) });
+};
+/** Banner tập trung — chỉ hiện khi IPS đã ký ngưỡng mã/ngành. */
+Pages.concBanner = function (st) {
+  const K = FinInputs.concentration(st); if (!K.active) return null;
+  const pc = v => Util.fmtPct(v, 1); const lim = K.limits;
+  const txt = K.alerts.map(a => a.kind === 'stock' ? `${a.symbol} ${pc(a.pct)} danh mục (ngưỡng ${pc(a.limit)})` : a.kind === 'stock_nw' ? `${a.symbol} ${pc(a.pct)} tài sản ròng (ngưỡng ${pc(a.limit)})` : `ngành ${a.sector} ${pc(a.pct)} danh mục (ngưỡng ${pc(a.limit)}: ${a.symbols.join(', ')})`);
+  const miss = lim.maxSingleSectorPct !== null && K.unassigned.length ? ` ${K.unassigned.length} mã chưa gắn ngành (${K.unassigned.join(', ')}) nên chưa đối chiếu được ngưỡng ngành.` : '';
+  if (K.alerts.length) return C.callout('alert', h('span', {}, h('b', {}, 'Vượt ngưỡng tập trung bạn đã ký: '), txt.join(' · ') + '.' + miss, ' ', h('a', { href: '#/settings' }, 'Xem ngưỡng')), 'warn');
+  const set = [lim.maxSingleStockPct !== null ? `mỗi mã ≤ ${pc(lim.maxSingleStockPct)} danh mục` : '', lim.maxSingleStockPctNW !== null ? `≤ ${pc(lim.maxSingleStockPctNW)} tài sản ròng` : '', lim.maxSingleSectorPct !== null ? `mỗi ngành ≤ ${pc(lim.maxSingleSectorPct)}` : ''].filter(Boolean).join(', ');
+  return C.callout('check', `Trong ngưỡng tập trung bạn đã ký (${set}).${miss}`);
+};
+/** Dòng ngành dưới mã: tên ngành đã gắn, hoặc gợi ý kèm nút Áp dụng. */
+Pages.sectorCell = function (st, x) {
+  const sec = x.sector ? (st.sectors || []).find(s => s.id === x.sector) : null;
+  if (sec) return h('div', { class: 'cell-sub', text: 'Ngành: ' + sec.name });
+  const n = x.qty > 0 ? Sectors.hint(x.symbol) : null; if (!n) return null;
+  return h('div', { class: 'cell-sub' }, h('span', { class: 'muted', text: `Gợi ý ngành: ${n} ` }), h('button', { type: 'button', class: 'btn btn-sm btn-ghost sec-apply', onclick: () => Pages.applySectorHints([{ symbol: x.symbol, name: n }]) }, 'Áp dụng gợi ý'));
+};
+/** Gắn ngành theo gợi ý: dùng lại hồ sơ ngành cùng tên nếu có, chưa có thì tạo hồ sơ "khung" (chưa có báo cáo). */
+Pages.applySectorHints = async function (list) {
+  list = (list || []).filter(x => x && x.symbol && x.name); if (!list.length) return;
+  const now = Util.nowISO(); let tagged = 0, created = 0;
+  try {
+    await App.commit('Gắn ngành theo gợi ý', d => {
+      d.sectors = d.sectors || [];
+      for (const it of list) {
+        const key = Sectors.noAccent(it.name).toLowerCase().trim();
+        let sec = d.sectors.find(s => s.id === Sectors.slug(it.name)) || d.sectors.find(s => Sectors.noAccent(s.name).toLowerCase().trim() === key);
+        if (!sec) { sec = Model.sector({ id: Sectors.slug(it.name), name: it.name, source: 'Gợi ý ngành của FinPilot — chưa có báo cáo', mine: [it.symbol], createdAt: now, updatedAt: now }); d.sectors.push(sec); created++; }
+        const ids = new Set(d.sectors.map(s => s.id));
+        d.holdings = d.holdings.map(x => (x.symbol === it.symbol && !(x.sector && ids.has(x.sector)) ? (tagged++, Model.holding({ ...x, sector: sec.id, updatedAt: now })) : x));
+      }
+    }, { undoLabel: 'Đã gắn ngành theo gợi ý' });
+    Toast.show(`Đã gắn ngành cho ${list.map(x => x.symbol).join(', ')}${created ? ` (tạo ${created} hồ sơ ngành mới, chưa có báo cáo)` : ''}.`, { type: 'success', timeout: 6000, action: { label: 'Hoàn tác', fn: () => App.undo() } });
+  } catch (e) { Toast.show(e.message, { type: 'error' }); }
 };
 
 /** v1.14 — nhận định giá, EPS, cổ tức từ artifact "Cổ phiếu cổ tức" (chép/dán). Chỉ cập nhật mã đang có; xem trước rồi mới lưu. */
@@ -11116,6 +11434,47 @@ Pages.holdAct = function (icon, label, short, onclick, cls = '') { return h('but
 const LAYER_COLORS = { reserve: 'var(--l-reserve)', defensive: 'var(--l-defensive)', income: 'var(--l-income)', growth: 'var(--l-growth)', risk: 'var(--l-risk)', use: 'var(--l-use)', none: 'var(--l-none)' };
 const RULE_STATUS = { ok: ['Trong ngưỡng', 'green'], out: ['Ngoài ngưỡng', 'red'], nodata: ['Thiếu dữ liệu', 'amber'] };
 
+/** v1.34 — Gợi ý rót tiền mới theo lớp: chỉ chia tiền mới (không bán gì) để kéo các lớp về mục tiêu & biên độ bạn đã đặt. */
+Pages.rebalanceCard = function (st, L) {
+  const plan = L.plan || {}; const tg = plan.targets || {};
+  if (!Layers.KEYS.some(k => (k !== 'use' || plan.includeUse) && Number.isFinite(tg[k]))) return null;
+  const pref = Number.isSafeInteger(App.prefs.rbCash) && App.prefs.rbCash > 0 ? App.prefs.rbCash : null;
+  const cashIn = F.money('rbCash', pref, { 'aria-label': 'Tiền mới định rót' });
+  const growth = Array.from(L.sym.values()).filter(g => g.price && L.items.some(i => i.kind === 'holding' && i.layer === 'growth' && i.name.split(' · ')[0] === g.symbol)).sort((a, b) => b.value - a.value);
+  const lotSel = growth.length ? F.select('rbLot', [{ value: '', label: 'Không làm tròn' }].concat(growth.map(g => ({ value: g.symbol, label: `Lô 100 cp ${g.symbol} (${Money.compact(g.price * 100)})` }))), '') : null;
+  const out = h('div', { class: 'mt-12' }); const pct = v => (v === null ? '—' : Util.fmtPct(v, 1)); const pts = v => (v === null ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' điểm');
+  const run = () => {
+    const r = Money.parse(cashIn.value, { allowEmpty: true, allowZero: true }); const cash = r.ok && r.value ? r.value : 0;
+    const R = FinInputs.rebalance(st, cash, lotSel && lotSel.value ? { symbol: lotSel.value } : null);
+    out.replaceChildren(
+      h('div', { class: 'table-wrap' }, h('table', { class: 'table responsive rb-table' },
+        h('thead', {}, h('tr', {}, h('th', {}, 'Lớp'), h('th', { class: 'num' }, 'Hiện tại'), h('th', { class: 'num' }, 'Mục tiêu'), h('th', { class: 'num' }, 'Lệch'), h('th', { class: 'num' }, 'Gợi ý rót'), h('th', { class: 'num' }, 'Sau khi rót'))),
+        h('tbody', {}, R.rows.map(x => h('tr', {},
+          h('td', { class: 'td-main' }, h('span', { class: 'dot', style: { background: LAYER_COLORS[x.key] } }), ' ', Layers.LABELS[x.key]),
+          h('td', { class: 'num', dataset: { label: 'Hiện tại' } }, C.money(x.value), h('div', { class: 'tiny muted', text: pct(x.currentPct) })),
+          h('td', { class: 'num', dataset: { label: 'Mục tiêu' } }, Util.fmtPct(x.target, 1)),
+          h('td', { class: 'num' + (x.outOfBand ? ' warn-text' : ''), dataset: { label: 'Lệch' } }, pts(x.drift), x.outOfBand ? h('div', { class: 'tiny', text: `ngoài biên ±${String(R.band).replace('.', ',')}` }) : null),
+          h('td', { class: 'num', dataset: { label: 'Gợi ý rót' } }, x.suggestedAdd ? C.money(x.suggestedAdd, { cls: 'pos' }) : h('span', { class: 'muted', text: '0' })),
+          h('td', { class: 'num', dataset: { label: 'Sau khi rót' } }, pct(x.afterPct), h('div', { class: 'tiny muted', text: pts(x.afterDrift) }))))))),
+      h('div', { class: 'small muted mt-8' },
+        cash ? h('div', {}, 'Tổng gợi ý ', C.money(R.allocated), ' = đúng số tiền mới. ', R.lot && R.lot.moved ? ['Làm tròn lô: ', C.money(R.lot.moved), ` chuyển sang ${Layers.LABELS[R.lot.to]}.`] : null) : h('div', {}, 'Nhập số tiền mới để xem cách chia.'),
+        !R.isTargetSumValid ? h('div', { class: 'warn-text' }, `Tổng mục tiêu đang là ${Util.fmtPct(R.targetSum, 1)} (không phải 100%) — app chia theo tỷ lệ giữa các mục tiêu. Sửa ở "Đặt nguyên tắc".`) : null,
+        R.unassigned > 0 ? h('div', {}, 'Không tính ', h('span', { class: 'money' }, Money.compact(R.unassigned)), ' chưa phân lớp.') : null,
+        R.useExcluded > 0 ? h('div', {}, 'Không tính tài sản sử dụng (nhà ở, xe).') : null,
+        h('div', {}, 'Chỉ chia tiền mới, không bán gì; số là phép tính theo mục tiêu bạn đặt — không phải khuyến nghị mua/bán mã cụ thể.')));
+  };
+  cashIn.addEventListener('input', Util.debounce(() => { run(); const r = Money.parse(cashIn.value, { allowEmpty: true, allowZero: true }); App.setPref('rbCash', r.ok && r.value ? r.value : null); }, 200));
+  if (lotSel) lotSel.addEventListener('change', run);
+  const dcaBtn = C.btn('Lấy từ DCA an toàn', () => {
+    const W = CapitalWaterfall.compute(st); const v = W && W.t3 ? W.t3.safeDcaAmount : 0;
+    if (!(v > 0)) return Toast.show(W && W.t3 && W.t3.status === 'locked' ? 'Tháp dòng tiền đang khóa tầng đầu tư (chưa đủ quỹ dự phòng hoặc còn nợ lãi cao) — DCA an toàn = 0.' : 'Chưa có DCA an toàn (xem Tháp dòng tiền ở Tổng quan).', { type: 'info', timeout: 6000 });
+    cashIn.value = Money.num(v); cashIn.dispatchEvent(new Event('input'));
+  }, { icon: 'download', cls: 'btn-sm btn-touch' });
+  run();
+  return C.card('Gợi ý rót tiền mới', h('div', {},
+    h('div', { class: 'rb-form' }, F.field('Tiền mới định rót', cashIn), lotSel ? F.field('Lớp Tăng trưởng mua theo lô', lotSel, { hint: 'Làm tròn xuống theo 100 cổ phiếu; phần lẻ sang Phòng thủ.' }) : null, h('div', { class: 'rb-act' }, dcaBtn)), out),
+    { sub: `Kéo các lớp về mục tiêu bằng tiền mới, theo biên độ ±${String(plan.band ?? 5).replace('.', ',')} điểm % bạn đã đặt.` });
+};
 Pages.layers = function (view) {
   const st = App.state; const L = LayerData.build(st); const a = L.agg; const plan = L.plan;
   const pct = (x, d = 0) => (x === null || !Number.isFinite(x) ? '—' : Util.fmtPct(x * 100, d));
@@ -11172,6 +11531,8 @@ Pages.layers = function (view) {
   V.append(C.card('Đối chiếu nguyên tắc của bạn', L.rules.length ? h('div', { class: 'rule-list' }, L.rules.map(r => h('div', { class: 'rule-row' }, C.badge(RULE_STATUS[r.status][0], RULE_STATUS[r.status][1]), h('div', { class: 'rule-text' }, h('div', { class: 'cell-main', text: r.label }), h('div', { class: 'small muted', text: r.detail })))))
     : C.empty('target', 'Bạn chưa đặt nguyên tắc nào', 'Ví dụ: tỷ trọng mục tiêu cho từng lớp, quỹ dự phòng đủ bao nhiêu tháng chi tiêu, vàng + ngoại tệ trong khoảng nào, không vay lãi thả nổi. FinPilot không đặt sẵn con số nào cho bạn.', [C.btn('Đặt nguyên tắc', () => Pages.layerPlanForm(), { icon: 'settings', cls: 'btn-primary' })]),
   { sub: h('span', {}, 'Chỉ so với ngưỡng bạn tự đặt — không phải khuyến nghị đầu tư. Mỗi lần đổi ngưỡng được ghi kèm lý do ở ', h('a', { href: '#/journal' }, 'Nhật ký quyết định'), '.'), actions: L.rules.length ? h('div', { class: 'badge-row' }, cnt('out') ? C.badge(`${cnt('out')} ngoài ngưỡng`, 'red') : null, cnt('nodata') ? C.badge(`${cnt('nodata')} thiếu dữ liệu`, 'amber') : null, cnt('ok') ? C.badge(`${cnt('ok')} trong ngưỡng`, 'green') : null) : null }));
+
+  const rb = Pages.rebalanceCard(st, L); if (rb) V.append(rb);
 
   // Cập nhật nhanh: các khoản số cũ, cũ nhất trước
   const stale = L.items.filter(i => i.stale && i.value > 0).sort((x, y) => (x.valuedAt || '') < (y.valuedAt || '') ? -1 : 1);
@@ -14150,9 +14511,11 @@ const SEC_VIEW_TONE = { positive: 'green', neutral: 'blue', negative: 'amber' };
 Pages.sectorCard = function (st) {
   const today = DateUtil.today(); const secs = (st.sectors || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   const w = SectorData.weights(st); const wm = new Map(w.map(x => [x.id, x])); const due = new Set(Sectors.due(secs, today).map(x => x.id));
+  const hints = Sectors.hintsFor(st);
+  const hintBox = hints.length ? C.callout('info', h('span', {}, `${hints.length} mã chưa gắn ngành có gợi ý: ${hints.map(x => x.symbol + ' → ' + x.name).join(', ')}. Chỉ là gợi ý theo rổ VN30 — bạn đổi được bất cứ lúc nào. `, h('button', { type: 'button', class: 'btn btn-sm btn-touch', onclick: () => Pages.applySectorHints(hints) }, 'Áp dụng gợi ý'))) : null;
   const head = { sub: 'Tóm tắt từ báo cáo ngành bạn nhờ Claude làm (skill nghiên cứu ngành). Chu kỳ và quan điểm là CỦA BÁO CÁO, ghi kèm ngày và nguồn — app không biến thành tín hiệu mua/bán.',
     actions: [C.btn('Câu lệnh cho Claude', () => Pages.sectorPrompt(), { icon: 'copy', cls: 'btn-sm btn-touch' }), C.btn('Dán kết quả', () => Pages.sectorPaste(), { icon: 'plus', cls: 'btn-sm btn-primary btn-touch' })] };
-  if (!secs.length) return C.card('Hồ sơ ngành của bạn', h('div', { class: 'an-empty' },
+  if (!secs.length) return C.card('Hồ sơ ngành của bạn', h('div', { class: 'an-empty' }, hintBox,
     h('p', { class: 'small' }, h('b', {}, 'Chưa có hồ sơ ngành. '), 'Ba bước:'),
     h('ol', { class: 'small' }, h('li', {}, 'Bấm "Câu lệnh cho Claude", gõ tên ngành (VD Thủy điện), chọn các mã bạn đang nắm thuộc ngành đó, bấm Sao chép.'),
       h('li', {}, 'Dán vào Claude (nơi có skill nghiên cứu ngành, nối thêm TCBS càng tốt). Claude làm báo cáo 8 bước và thêm một khối tóm tắt FINPILOT-NGANH ở cuối.'),
@@ -14164,18 +14527,18 @@ Pages.sectorCard = function (st) {
     const nextCat = s.catalysts.filter(c => c.date && c.date >= today).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
     return h('article', { class: 'dec-item' + (isDue ? ' due' : '') },
       h('div', { class: 'dec-head' }, h('div', {}, h('b', { text: s.name }), ' ', s.cycle ? C.badge('Chu kỳ: ' + SECTOR_CYCLES[s.cycle], 'blue') : null, ' ', s.view ? C.badge('Báo cáo: ' + SECTOR_VIEWS[s.view] + (s.horizon ? ' · ' + s.horizon : ''), SEC_VIEW_TONE[s.view]) : null),
-        h('div', { class: 'small muted', text: `Báo cáo ngày ${s.asOf ? DateUtil.toVN(s.asOf) : '—'}${s.reviewDate ? ` · xem lại ${DateUtil.toVN(s.reviewDate)}` : ''}${isDue ? ' (đến hạn)' : ''}` })),
+        Sectors.isStub(s) ? h('div', { class: 'small muted', text: 'Chưa có báo cáo — hồ sơ tạo từ gợi ý ngành, chỉ để gom mã theo ngành.' }) : h('div', { class: 'small muted', text: `Báo cáo ngày ${s.asOf ? DateUtil.toVN(s.asOf) : '—'}${s.reviewDate ? ` · xem lại ${DateUtil.toVN(s.reviewDate)}` : ''}${isDue ? ' (đến hạn)' : ''}` })),
       h('div', { class: 'small' }, 'Mã của bạn: ', mine.length ? mine.join(', ') : h('span', { class: 'muted', text: 'chưa gắn mã nào' }), wx && wx.pct !== null ? h('span', { class: 'muted', text: ` · ${Util.fmtPct(wx.pct, 1)} danh mục` }) : null, s.related.length ? h('span', { class: 'muted', text: ` · mã liên quan trong báo cáo: ${s.related.slice(0, 8).join(', ')}` }) : null),
       s.summary ? h('p', { class: 'dec-thesis small', text: s.summary }) : null,
       s.kpis.length ? h('details', { open: isDue }, h('summary', { class: 'small' }, `KPI cần theo dõi (${s.kpis.length})`), h('ul', { class: 'chg-list small' }, s.kpis.map(k => h('li', {}, h('b', { text: k.name }), k.note ? h('span', { class: 'muted', text: ' — ' + k.note }) : null)))) : null,
       s.flags.length ? h('details', { open: isDue }, h('summary', { class: 'small' }, `Cờ đỏ cần soát (${s.flags.length})`), h('ul', { class: 'chg-list small' }, s.flags.map(f => h('li', { text: f })))) : null,
       nextCat ? h('p', { class: 'small' }, h('b', {}, 'Mốc sắp tới: '), `${DateUtil.toVN(nextCat.date)} — ${nextCat.text}`) : null,
       h('p', { class: 'tiny muted', text: `Nguồn: ${s.source || 'chưa ghi'}. Đây là nghiên cứu của bạn, không phải khuyến nghị của app.` }),
-      h('div', { class: 'btn-group' }, C.btn(isDue ? 'Cập nhật hồ sơ' : 'Làm lại báo cáo', () => Pages.sectorPrompt(s.id), { cls: 'btn-sm btn-touch' + (isDue ? ' btn-primary' : ''), icon: 'sync' }),
+      h('div', { class: 'btn-group' }, C.btn(Sectors.isStub(s) ? 'Làm báo cáo' : isDue ? 'Cập nhật hồ sơ' : 'Làm lại báo cáo', () => Pages.sectorPrompt(s.id), { cls: 'btn-sm btn-touch' + (isDue ? ' btn-primary' : ''), icon: 'sync' }),
         s.link ? h('a', { class: 'btn btn-sm btn-ghost btn-touch', href: s.link, target: '_blank', rel: 'noopener noreferrer' }, Icon('link', 16), ' Báo cáo đầy đủ') : null,
         C.btn('Xóa', () => Pages.sectorDelete(s), { cls: 'btn-sm btn-ghost btn-touch', icon: 'trash' })));
   }));
-  return C.card('Hồ sơ ngành của bạn', h('div', { class: 'stack-16' }, h('div', {}, h('div', { class: 'section-label', text: 'Tỷ trọng danh mục theo ngành' }), bars, unassigned && unassigned.value > 0 ? h('p', { class: 'tiny muted', text: 'Gắn ngành cho mã ở nút Sửa mã, hoặc qua dòng "MÃ CỦA TÔI" trong khối tóm tắt.' }) : null), list), head);
+  return C.card('Hồ sơ ngành của bạn', h('div', { class: 'stack-16' }, hintBox, h('div', {}, h('div', { class: 'section-label', text: 'Tỷ trọng danh mục theo ngành' }), bars, unassigned && unassigned.value > 0 ? h('p', { class: 'tiny muted', text: 'Gắn ngành cho mã ở nút Sửa mã, hoặc qua dòng "MÃ CỦA TÔI" trong khối tóm tắt.' }) : null), list), head);
 };
 Pages.sectorPrompt = function (id) {
   const st = App.state; const s0 = id ? (st.sectors || []).find(x => x.id === id) : null;
