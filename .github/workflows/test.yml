@@ -1,0 +1,28 @@
+# v1.37 — Chạy toàn bộ kiểm thử và kiểm tra phát hành trên mọi PR và mọi lần đẩy lên main.
+name: Kiểm thử
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Không có package.json (app là 1 file HTML): chỉ cài Playwright cho kiểm thử mức app.
+      - name: Cài Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Kiểm tra phát hành (bản offline, cache sw.js, cú pháp, khối engine, lint quyền riêng tư)
+        run: node tools/check_release.mjs
+      - name: Kiểm thử engine + mức app
+        run: node --test "tools/test_*.mjs"
+        env:
+          FINPILOT_REQUIRE_APP_TESTS: '1'

@@ -237,6 +237,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -266,6 +277,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -285,7 +307,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -304,7 +327,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -327,7 +351,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -350,7 +375,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -373,7 +399,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -396,7 +423,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -419,7 +447,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -442,7 +471,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -461,7 +491,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -483,7 +514,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -502,7 +534,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -521,7 +554,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -540,7 +574,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -559,7 +594,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -578,7 +614,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -608,6 +645,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -631,7 +679,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -654,7 +703,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -679,7 +729,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -702,7 +753,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -725,7 +777,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -748,7 +801,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -777,6 +831,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -796,7 +861,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -815,7 +881,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -834,7 +901,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -856,7 +924,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -875,7 +944,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -894,7 +964,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -913,7 +984,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -932,7 +1004,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -951,7 +1024,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],
@@ -1496,6 +1570,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -1525,6 +1610,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -1544,7 +1640,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1563,7 +1660,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1586,7 +1684,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1609,7 +1708,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1632,7 +1732,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1655,7 +1756,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1678,7 +1780,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1701,7 +1804,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1720,7 +1824,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1742,7 +1847,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1761,7 +1867,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1780,7 +1887,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1799,7 +1907,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1818,7 +1927,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -1837,7 +1947,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -1867,6 +1978,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -1890,7 +2012,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1913,7 +2036,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -1938,7 +2062,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1961,7 +2086,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -1984,7 +2110,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2007,7 +2134,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2036,6 +2164,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -2055,7 +2194,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2074,7 +2214,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2093,7 +2234,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2115,7 +2257,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2134,7 +2277,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2153,7 +2297,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2172,7 +2317,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2191,7 +2337,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2210,7 +2357,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],
@@ -2761,6 +2909,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -2780,7 +2939,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2799,7 +2959,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2822,7 +2983,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2845,7 +3007,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2868,7 +3031,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2891,7 +3055,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2914,7 +3079,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -2937,7 +3103,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2956,7 +3123,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2978,7 +3146,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -2997,7 +3166,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3016,7 +3186,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3035,7 +3206,8 @@
       "action": {
        "label": "Mở",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3054,7 +3226,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3073,7 +3246,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3092,7 +3266,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -3117,7 +3292,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -3140,7 +3316,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -3163,7 +3340,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -3188,7 +3366,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -3211,7 +3390,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -3234,7 +3414,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3263,6 +3444,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -3282,7 +3474,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3301,7 +3494,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3320,7 +3514,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3342,7 +3537,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3361,7 +3557,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3380,7 +3577,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3399,7 +3597,8 @@
       "action": {
        "label": "Mở",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3418,7 +3617,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3437,7 +3637,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -3456,7 +3657,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],
@@ -4001,6 +4203,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -4030,6 +4243,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -4049,7 +4273,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4068,7 +4293,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4091,7 +4317,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4114,7 +4341,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4137,7 +4365,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4160,7 +4389,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4183,7 +4413,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4206,7 +4437,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4225,7 +4457,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4247,7 +4480,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4266,7 +4500,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4285,7 +4520,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4304,7 +4540,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4323,7 +4560,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4342,7 +4580,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -4372,6 +4611,17 @@
       "action": {
        "label": "Xem kế hoạch trả nợ",
        "route": "assets"
+      },
+      "metric": {
+       "key": "debtBalance",
+       "ref": "debt_card",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Dư nợ",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -4395,7 +4645,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4418,7 +4669,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -4443,7 +4695,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4466,7 +4719,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4489,7 +4743,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -4512,7 +4767,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4541,6 +4797,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -4560,7 +4827,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4579,7 +4847,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4598,7 +4867,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4620,7 +4890,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4639,7 +4910,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4658,7 +4930,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4677,7 +4950,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4696,7 +4970,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -4715,7 +4990,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],
@@ -5261,6 +5537,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -5280,7 +5567,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5299,7 +5587,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5322,7 +5611,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5345,7 +5635,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5368,7 +5659,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5391,7 +5683,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5414,7 +5707,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5437,7 +5731,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5456,7 +5751,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5478,7 +5774,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5497,7 +5794,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5516,7 +5814,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5535,7 +5834,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5554,7 +5854,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5573,7 +5874,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -5598,7 +5900,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5621,7 +5924,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5644,7 +5948,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -5669,7 +5974,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5692,7 +5998,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -5715,7 +6022,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5744,6 +6052,17 @@
       "action": {
        "label": "Xem Lá chắn bảo vệ",
        "route": "health"
+      },
+      "metric": {
+       "key": "lifeGap",
+       "ref": "",
+       "goal": {
+        "op": "<=",
+        "value": 0
+       },
+       "label": "Bảo vệ còn thiếu",
+       "unit": "money",
+       "better": "down"
       }
      },
      {
@@ -5763,7 +6082,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5782,7 +6102,8 @@
       "action": {
        "label": "Thêm hợp đồng",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5801,7 +6122,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5823,7 +6145,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5842,7 +6165,8 @@
       "action": {
        "label": "Gắn ngành",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5861,7 +6185,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5880,7 +6205,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5899,7 +6225,8 @@
       "action": {
        "label": "Mở",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -5918,7 +6245,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],
@@ -6423,7 +6751,8 @@
       "action": {
        "label": "Xem dòng tiền 90 ngày",
        "route": "dashboard"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6442,7 +6771,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6465,7 +6795,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6488,7 +6819,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6511,7 +6843,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6534,7 +6867,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6557,7 +6891,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6576,7 +6911,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6595,7 +6931,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6614,7 +6951,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "accounts"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6633,7 +6971,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6652,7 +6991,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6674,7 +7014,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6693,7 +7034,8 @@
       "action": {
        "label": "Mở",
        "route": "transactions"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6712,7 +7054,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6731,7 +7074,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6750,7 +7094,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "top": [
@@ -6777,7 +7122,8 @@
       "action": {
        "label": "Xem dòng tiền 90 ngày",
        "route": "dashboard"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6800,7 +7146,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6823,7 +7170,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      }
     ],
     "rest": [
@@ -6848,7 +7196,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6871,7 +7220,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": {
@@ -6894,7 +7244,8 @@
       "action": {
        "label": "Mở Quỹ & lớp",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6913,7 +7264,8 @@
       "action": {
        "label": "Mở Giấy tờ",
        "route": "assets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6932,7 +7284,8 @@
       "action": {
        "label": "Cập nhật",
        "route": "layers"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6951,7 +7304,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6970,7 +7324,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "accounts"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -6989,7 +7344,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "goals"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7008,7 +7364,8 @@
       "action": {
        "label": "Bổ sung",
        "route": "portfolio"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7030,7 +7387,8 @@
        "prefill": {
         "section": "ips"
        }
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7049,7 +7407,8 @@
       "action": {
        "label": "Mở",
        "route": "transactions"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7068,7 +7427,8 @@
       "action": {
        "label": "Mở",
        "route": "budgets"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7087,7 +7447,8 @@
       "action": {
        "label": "Mở",
        "route": "discipline"
-      }
+      },
+      "metric": null
      },
      {
       "rule": null,
@@ -7106,7 +7467,8 @@
       "action": {
        "label": "Mở",
        "route": "data"
-      }
+      },
+      "metric": null
      }
     ],
     "done": [],

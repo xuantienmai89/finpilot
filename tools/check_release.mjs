@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { check as checkPrivacy } from './lint_privacy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -44,6 +45,10 @@ check(begins === 1 && ends === 1, 'Khối @@FINENGINE có mặt đúng 1 lần',
 const assets = ((sw.match(/const ASSETS = \[([^\]]*)\]/) || [])[1] || '').match(/'[^']+'/g) || [];
 const missing = assets.map(a => a.slice(1, -1)).filter(a => a !== './' && !fs.existsSync(path.join(ROOT, a)));
 check(!missing.length, `${assets.length} tài nguyên trong sw.js đều tồn tại`, 'sw.js tham chiếu tệp không tồn tại: ' + missing.join(', '));
+
+// 7. v1.37 — Quyền riêng tư: số chỗ ghép số tiền vào chuỗi chữ không được tăng (tools/lint_privacy.mjs).
+const priv = checkPrivacy(path.join(ROOT, 'index.html'));
+check(priv.ok, `Lint quyền riêng tư: ${priv.count} chỗ ghép số tiền vào chữ (mốc ${priv.baseline})`, `Số chỗ ghép số tiền vào chữ tăng ${priv.count} > mốc ${priv.baseline} — dùng C.money(...), hoặc chạy node tools/lint_privacy.mjs --update nếu cố ý`);
 
 for (const m of oks) console.log('  ✓ ' + m);
 for (const m of fails) console.log('  ✗ ' + m);
