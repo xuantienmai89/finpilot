@@ -8942,8 +8942,8 @@ Pages.assets = function (view) {
       const totalOrig = d.initialBalance + s.borrowed + s.charged + Util.sum(d.adjustments.filter(x => x.direction === 'increase'), x => x.amount);
       return h('tr', { style: d.active ? null : { opacity: .6 } },
         h('td', { class: 'td-main' }, h('div', { class: 'cell-main' }, d.name, d.active ? '' : ' (đã đóng)'), h('div', { class: 'cell-sub', text: DEBT_TYPES[d.type] + ' · từ ' + DateUtil.toVN(d.startDate) }), totalOrig > 0 ? h('div', { style: { maxWidth: '200px', marginTop: '4px' } }, C.progress(Math.min(100, s.principalPaid / totalOrig * 100), 'green')) : null),
-        h('td', { class: 'num', dataset: { label: 'Dư nợ' } }, C.money(bal, { tone: bal > 0 ? 'neg' : '' }), est ? h('div', { class: 'tiny muted', title: 'Ước tính trả đều (gốc + lãi) theo công thức niên kim, chỉ để tham khảo' }, `~${Money.compact(est)}/tháng (ước tính)`) : null),
-        h('td', { class: 'num', dataset: { label: 'Đã trả' } }, h('div', {}, C.money(s.principalPaid)), h('div', { class: 'tiny muted', title: s.interestCharged ? `Trả lãi ${Money.format(s.interestPaid)} + lãi tính vào dư nợ ${Money.format(s.interestCharged)}` : 'Tiền lãi đã trả cho khoản nợ này' }, 'Lãi ' + Money.format(s.interestPaid + s.interestCharged))),
+        h('td', { class: 'num', dataset: { label: 'Dư nợ' } }, C.money(bal, { tone: bal > 0 ? 'neg' : '' }), est ? h('div', { class: 'tiny muted', title: 'Ước tính trả đều (gốc + lãi) theo công thức niên kim, chỉ để tham khảo' }, '~', h('span', { class: 'money' }, Money.compact(est)), '/tháng (ước tính)') : null),
+        h('td', { class: 'num', dataset: { label: 'Đã trả' } }, h('div', {}, C.money(s.principalPaid)), h('div', { class: 'tiny muted', title: s.interestCharged ? `Trả lãi ${Money.format(s.interestPaid)} + lãi tính vào dư nợ ${Money.format(s.interestCharged)}` : 'Tiền lãi đã trả cho khoản nợ này' }, 'Lãi ', h('span', { class: 'money' }, Money.format(s.interestPaid + s.interestCharged)))),
         h('td', { dataset: { label: 'Lãi suất' }, class: 'small' }, d.interestRate === null ? '—' : d.interestRate.toLocaleString('vi-VN') + '%/năm', d.termMonths ? ` · ${d.termMonths} tháng` : ''),
         h('td', { dataset: { label: 'Đến hạn' }, class: 'small' }, d.dueDate ? DateUtil.toVN(d.dueDate) : '—', d.dueDate && d.dueDate < today && bal > 0 ? h('div', { class: 'tiny neg' }, 'Quá hạn') : null),
         h('td', { class: 'actions' },
@@ -12202,10 +12202,10 @@ Pages.docsCard = function (st) {
   const rows = L.map(x => h('div', { class: 'lend-row' },
     h('div', { class: 'txn-ico', text: DOC_KINDS[x.d.kind].split(' ')[0] }),
     h('div', { class: 'lend-main' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, `${DOC_KINDS[x.d.kind].replace(/^\S+\s/, '')} · hết hạn ${DateUtil.toVN(x.d.due)}${x.d.repeat ? ' · ' + Docs.REPEAT.find(r => r[0] === x.d.repeat)[1].toLowerCase() : ''}${x.d.note ? ' · ' + x.d.note : ''}`)),
-    h('div', { style: { textAlign: 'right' } }, C.badge(label(x), tone(x)), x.d.amount ? h('div', { class: 'tiny muted' }, '≈ ' + Money.compact(x.d.amount)) : null),
+    h('div', { style: { textAlign: 'right' } }, C.badge(label(x), tone(x)), x.d.amount ? h('div', { class: 'tiny muted' }, '≈ ', h('span', { class: 'money' }, Money.compact(x.d.amount))) : null),
     h('div', { class: 'cc-act' }, x.days <= 60 ? C.btn(x.d.repeat ? 'Đã gia hạn' : 'Cập nhật', () => Docs.renew(x.d), { cls: 'btn-sm' }) : null, C.iconBtn('edit', 'Sửa', () => Docs.open(x.d)))));
   const soonAmt = Util.sum(L.filter(x => x.days >= 0 && x.days <= 90 && x.d.amount), x => x.d.amount);
-  return C.card('Giấy tờ & hạn định kỳ', h('div', { class: 'lend-list' }, rows), { sub: `${L.length} mục${soonAmt ? ` · cần chuẩn bị ≈ ${Money.format(soonAmt)} trong 90 ngày tới` : ''}`, actions: acts });
+  return C.card('Giấy tờ & hạn định kỳ', h('div', { class: 'lend-list' }, rows), { sub: [`${L.length} mục`, soonAmt ? [' · cần chuẩn bị ≈ ', h('span', { class: 'money' }, Money.format(soonAmt)), ' trong 90 ngày tới'] : null], actions: acts });
 };
 /** v1.31 — Bộ tạo mã QR (byte mode, mức sửa lỗi M, phiên bản 1–40) viết riêng để chạy offline. */
 const QR = {
@@ -12662,16 +12662,16 @@ const CardCycle = {
 };
 Pages.cardCycleCard = function (st) {
   const today = DateUtil.today(); const list = CardCycle.all(st, today); if (!list.length) return null;
-  const M = v => Money.format(v); const tone = { overdue: 'red', soon: 'amber', open: 'blue', paid: 'green', none: '' };
+  const M = v => h('span', { class: 'money' }, Money.format(v)); const MC = v => h('span', { class: 'money' }, Money.compact(v)); const tone = { overdue: 'red', soon: 'amber', open: 'blue', paid: 'green', none: '' };
   const label = x => x.status === 'overdue' ? `Quá hạn ${-x.daysLeft} ngày` : x.status === 'soon' ? (x.daysLeft === 0 ? 'Hạn hôm nay' : `Còn ${x.daysLeft} ngày`) : x.status === 'paid' ? 'Đã trả đủ sao kê' : x.status === 'open' ? `Còn ${x.daysLeft} ngày` : 'Không có dư nợ sao kê';
   const rows = list.map(x => {
     if (x.unset) return h('div', { class: 'cc-row' }, h('div', { class: 'cc-name' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, 'Chưa đặt ngày chốt sao kê / hạn thanh toán')), C.btn('Đặt kỳ sao kê', () => Forms.openDebt(x.d), { cls: 'btn-sm', icon: 'edit' }));
-    const util = x.util !== null ? h('div', { class: 'tiny ' + (x.util > 0.5 ? 'neg-text' : x.util > 0.3 ? 'warn-text' : 'muted') }, `Dùng ${Util.fmtPct(x.util * 100, 0)} hạn mức ${Money.compact(x.limit)}${x.util > 0.3 ? ' — nên dưới 30%' : ''}`) : null;
+    const util = x.util !== null ? h('div', { class: 'tiny ' + (x.util > 0.5 ? 'neg-text' : x.util > 0.3 ? 'warn-text' : 'muted') }, `Dùng ${Util.fmtPct(x.util * 100, 0)} hạn mức `, MC(x.limit), x.util > 0.3 ? ' — nên dưới 30%' : '') : null;
     return h('div', { class: 'cc-row' },
       h('div', { class: 'cc-name' }, h('b', {}, x.d.name), h('div', { class: 'tiny muted' }, `Chốt ngày ${x.d.stmtDay} · hạn ngày ${x.d.dueDay} · kỳ tới chốt ${DateUtil.toVN(x.next)}`), util),
-      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, x.started ? `Sao kê ${DateUtil.toVN(x.S)}` : 'Chưa có sao kê'), h('div', {}, M(x.stmtBal)), x.paid ? h('div', { class: 'tiny pos-text' }, `đã trả ${Money.compact(x.paid)}`) : null),
+      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, x.started ? `Sao kê ${DateUtil.toVN(x.S)}` : 'Chưa có sao kê'), h('div', {}, M(x.stmtBal)), x.paid ? h('div', { class: 'tiny pos-text' }, 'đã trả ', MC(x.paid)) : null),
       h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, `Phải trả trước ${DateUtil.toVN(x.due)}`), h('div', { class: x.remaining > 0 ? 'neg-text' : 'pos-text' }, h('b', {}, M(x.remaining))), C.badge(label(x), tone[x.status])),
-      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, 'Chi trong kỳ hiện tại'), h('div', {}, M(x.spend)), h('div', { class: 'tiny muted' }, `dư nợ thẻ ${Money.compact(x.bal)}`)),
+      h('div', { class: 'cc-col' }, h('div', { class: 'tiny muted' }, 'Chi trong kỳ hiện tại'), h('div', {}, M(x.spend)), h('div', { class: 'tiny muted' }, 'dư nợ thẻ ', MC(x.bal))),
       h('div', { class: 'cc-act' }, x.remaining > 0 ? C.btn('Trả sao kê', () => CardCycle.pay(x), { cls: 'btn-sm btn-primary' }) : null, C.iconBtn('edit', 'Sửa kỳ sao kê', () => Forms.openDebt(x.d))));
   });
   return C.card('Kỳ sao kê thẻ tín dụng', h('div', { class: 'cc-list' }, rows), { sub: 'Trả đủ "dư nợ sao kê" trước ngày hạn thì không mất lãi; khoản chi sau ngày chốt sang kỳ sau. Số dư tính từ giao dịch đã ghi — đối chiếu lại với sao kê ngân hàng.' });
