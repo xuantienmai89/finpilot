@@ -134,7 +134,7 @@ test('P1: migration v9 → v10 mềm, idempotent; trường mới giữ được
     return { schema: a.meta.schemaVersion, ips: a.settings.ips, card, bad, loan, pay: pay.prepay, exp: 'prepay' in exp, ips2: b.settings.ips, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors };
   }, raw);
   assert.ok(r.schema >= 10);
-  const P2 = { benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null }; // trường v11–v12, mặc định
+  const P2 = { benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4 }; // trường v11–v12, mặc định
   assert.deepEqual(r.ips, { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4, ...P2 });
   assert.equal(r.card.minPaymentPct, 5); assert.equal(r.card.includeInCardReserve, false); assert.equal('contractualPayment' in r.card, false);
   assert.equal('minPaymentPct' in r.bad, false); assert.equal('includeInCardReserve' in r.bad, false);
@@ -177,7 +177,7 @@ test('P2: migration v10 → v11 mềm — ngưỡng danh mục mặc định nul
     return { schema: b.meta.schemaVersion, b: b.settings.ips, c: c.settings.ips, idem: JSON.stringify(c) === JSON.stringify(d), bad, errs: I.Validation.integrity(c).errors };
   }, raw);
   assert.ok(r.schema >= 11);
-  assert.deepEqual(r.b, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null });
+  assert.deepEqual(r.b, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4 });
   assert.deepEqual([r.c.benchmarkSavingsRate, r.c.benchmarkTargetReturn, r.c.maxSingleStockPct, r.c.maxSingleSectorPct, r.c.maxSingleStockPctNW], [6.1, 12, 25, 40, 15]);
   assert.deepEqual([r.bad.benchmarkSavingsRate, r.bad.benchmarkTargetReturn, r.bad.maxSingleStockPct, r.bad.maxSingleSectorPct, r.bad.maxSingleStockPctNW], [5.5, null, null, null, null]);
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
@@ -247,7 +247,7 @@ test('P3: migration v11 → v12 mềm — trường lãi ưu đãi / phí phạt
       k: [k.rateType, 'promoRate' in k, 'refRate' in k, 'purpose' in k], bad: [bad.rateType, 'refRate' in bad, 'margin' in bad, 'purpose' in bad],
       idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors };
   }, raw);
-  assert.equal(r.schema, 12); assert.equal(r.prem, 1.6);
+  assert.ok(r.schema >= 12); assert.equal(r.prem, 1.6);
   assert.deepEqual(r.h, ['promo_then_floating', 7.5, '2027-01-31', 6.5, 3.5, 'productive', [{ untilDate: '2027-06-30', pct: 2 }, { untilDate: '2028-06-30', pct: 1 }]]);
   assert.deepEqual(r.k, ['', false, false, false], 'thẻ tín dụng không có lãi ưu đãi / mục đích vay');
   assert.deepEqual(r.bad, ['', false, false, false]);
@@ -276,7 +276,7 @@ test('P3: fixture — tái định giá, sức chịu đựng, mua lớn, trả 
   assert.equal(r.comb, r.rate[1] - r.rate[0]);
   assert.deepEqual(r.buy, [['breaches_emergency', 'pauses_dca_over_3m'], 12]);
   assert.deepEqual(r.pp.slice(0, 5), [2, 4000000, 105, 10.5, false]); assert.deepEqual(r.pp[5], { date: '2027-07-01', pct: 1 });
-  assert.deepEqual(r.next, ['amber', 'debts']);
+  assert.deepEqual(r.next, ['amber', 'assets']);
   assert.deepEqual(r.cal, [['reset', '2027-02-01'], ['penalty', '2027-07-01'], ['penalty', '2028-07-01']]);
   // UI: huy hiệu ở bảng nợ, modal trả trước, hai tab mới của Trợ lý.
   const p = app.page; const errs0 = app.errors.length;
@@ -287,4 +287,133 @@ test('P3: fixture — tái định giá, sức chịu đựng, mua lớn, trả 
   await p.click('.modal button:has-text("Đóng")');
   for (const tab of ['stress', 'buy', 'overview']) { await p.evaluate(t => { const I = FinPilot._internal; I.App.setPref('advTab', t); location.hash = '#/advisor'; I.App.render(); }, tab); await p.waitForTimeout(300); }
   assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+/* ======================= Phase 4 (v1.36, schema v13) — Cố vấn toàn diện ======================= */
+test('P4: migration v12 → v13 mềm — IPS bảo vệ/FI, quy tắc thuế, trạng thái hàng đợi, trường bảo hiểm của giấy tờ', { skip }, async () => {
+  const r = await app.page.evaluate(raw => {
+    const I = FinPilot._internal; const a = I.App.normalizeLoaded(raw);
+    const v12 = JSON.parse(JSON.stringify(a)); v12.meta.schemaVersion = 12;
+    for (const k of ['dependents', 'coverageYears', 'maxPremiumToIncomePct', 'swrPct']) delete v12.settings.ips[k];
+    delete v12.settings.taxRules; delete v12.settings.advisorState;
+    v12.settings.docs = [{ id: 'd1', name: 'BH nhân thọ', kind: 'life_ins', due: '2027-01-08', repeat: 12, amount: 28000000, note: '', coverage: 1500000000, policyKind: 'term', insured: 'Bố' },
+      { id: 'd2', name: 'Đăng kiểm', kind: 'inspection', due: '2027-03-01', repeat: 12, amount: null, note: '', coverage: 5, policyKind: 'term', insured: 'X' },
+      { id: 'd3', name: 'BH xe', kind: 'vehicle_ins', due: '2027-03-01', repeat: 12, amount: 500000, note: '', coverage: -1, policyKind: 'weird' }];
+    const b = I.App.normalizeLoaded(v12); const c = I.App.normalizeLoaded(JSON.parse(JSON.stringify(b)));
+    const v13 = JSON.parse(JSON.stringify(b));
+    Object.assign(v13.settings.ips, { dependents: 3.5, coverageYears: 99, maxPremiumToIncomePct: 12.34, swrPct: 3.55 });
+    v13.settings.taxRules = [{ id: 'bad', effectiveFrom: '2027-01-01' }, { ...b.settings.taxRules[1], id: 'vn_2027', effectiveFrom: '2027-07-01', brackets: [{ upTo: 10000000, ratePct: 5 }, { upTo: null, ratePct: 20 }] }];
+    v13.settings.advisorState = { done: { life_gap: '2026-12-01', bad: 'x' }, snoozed: { y: '2026-13-40' } };
+    const d = I.App.normalizeLoaded(v13);
+    return { schema: b.meta.schemaVersion, ips: ['dependents', 'coverageYears', 'maxPremiumToIncomePct', 'swrPct'].map(k => b.settings.ips[k]), tax: b.settings.taxRules.map(x => x.id), adv: b.settings.advisorState,
+      docs: b.settings.docs.map(x => [x.id, x.coverage ?? null, x.policyKind ?? null, x.insured ?? null]), idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors,
+      ips2: ['dependents', 'coverageYears', 'maxPremiumToIncomePct', 'swrPct'].map(k => d.settings.ips[k]), tax2: d.settings.taxRules.map(x => x.id), adv2: d.settings.advisorState };
+  }, raw);
+  assert.equal(r.schema, 13);
+  assert.deepEqual(r.ips, [0, 5, null, 4]);
+  assert.deepEqual(r.tax, ['vn_2020', 'vn_2026']);
+  assert.deepEqual(r.adv, { done: {}, snoozed: {} });
+  assert.deepEqual(r.docs, [['d1', 1500000000, 'term', 'Bố'], ['d2', null, null, null], ['d3', null, null, null]], 'trường bảo hiểm chỉ giữ ở loại bảo hiểm và khi hợp lệ');
+  assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
+  assert.deepEqual(r.ips2[1], 5, 'số năm bảo vệ ngoài 1–30 bị bỏ'); assert.equal(r.ips2[0], 0, 'người phụ thuộc phải là số nguyên');
+  assert.equal(r.ips2[2], 12.3); assert.equal(r.ips2[3], 3.6);
+  assert.deepEqual(r.tax2, ['vn_2027'], 'bộ quy tắc sai bị bỏ, bộ hợp lệ giữ');
+  assert.deepEqual(r.adv2, { done: { life_gap: '2026-12-01' }, snoozed: {} });
+});
+
+test('P4: fixture — Lá chắn bảo vệ, tự do tài chính, thuế TNCN, hàng đợi cố vấn; UI tab Việc cần làm / Họp CFO / Thuế', { skip }, async () => {
+  const r = await app.page.evaluate(({ raw, today }) => {
+    const I = FinPilot._internal; const F = I.FinInputs; const st = I.App.normalizeLoaded(raw);
+    st.settings.ips = { ...st.settings.ips, dependents: 2 };
+    const P = F.protection(st, today); const FI = F.fi(st, today);
+    const T = F.pit(st, { monthlyGross: 55000000 }); const Y = F.pitYear(st, { monthlyGross: 55000000, year: '2026' });
+    const A = I.Health.build(st).advice;
+    const st2 = JSON.parse(JSON.stringify(st)); st2.settings.advisorState = { done: { [A.top[0].id]: today }, snoozed: { [A.top[1].id]: '2027-01-18' } };
+    const A2 = I.Health.build(I.App.normalizeLoaded(st2)).advice;
+    return { P: [P.need, P.have, P.lifeGap, P.premiumToIncomePct, P.untyped, P.healthCovered], FI: [FI.target, FI.yearsToFI, FI.status, FI.returnSource],
+      T: [T.ruleSetId, T.bhxhBhyt, T.deduction, T.monthlyTax, T.net, T.levers.map(l => [l.id, l.monthly])], Y: [Y.rules, Y.months.length, Y.tax === Y.months.reduce((s, m) => s + m.monthlyTax, 0)],
+      top: A.top.map(x => x.id), every: A.items.every(x => x.evidence.length > 0 && x.action && x.action.route), unsigned: A.items.filter(x => /^(dti|dscr|premium|conc)/.test(x.id)).length,
+      top2: A2.top.map(x => x.id), done2: A2.done.map(x => x.id), sn2: A2.snoozed.map(x => x.id) };
+  }, { raw, today: TODAY });
+  assert.deepEqual(r.P, [2329036372, 335003311, 1994033061, 4.2, 1, false]);
+  assert.deepEqual(r.FI, [8679999900, 26.3, 'on_track', 'assumed']);
+  assert.deepEqual(r.T, ['vn_2026', 4807000, 27900000, 1674300, 47968700, [['dependent', 620000], ['pension', 100000]]]);
+  assert.deepEqual(r.Y, [['vn_2026'], 12, true]);
+  assert.deepEqual(r.top, ['high_rate:debt_card', 'life_gap', 'layer:t_reserve']);
+  assert.equal(r.every, true, 'mỗi việc có bằng chứng và đường dẫn');
+  assert.equal(r.unsigned, 0, 'chưa ký IPS thì không có việc dựa trên ngưỡng DTI/DSCR/phí bảo hiểm/tập trung');
+  assert.ok(!r.top2.includes(r.top[0]) && !r.top2.includes(r.top[1]), 'việc đã làm / tạm ẩn rời khỏi top');
+  assert.deepEqual([r.done2, r.sn2], [[r.top[0]], [r.top[1]]]);
+  // UI
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(raw => { const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); st.settings.ips = { ...st.settings.ips, dependents: 2 }; I.App.state = I.App.normalizeLoaded(st); I.App.setPref('advTab', 'todo'); location.hash = '#/advisor'; I.App.render(); }, raw);
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('.adv-top .adv-item').count(), 3);
+  await p.click('.adv-top .adv-item:first-child button:has-text("Đã làm")'); await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => Object.keys(FinPilot._internal.App.state.settings.advisorState.done)), ['high_rate:debt_card']);
+  await p.evaluate(() => { const I = FinPilot._internal; I.App.setPref('advTab', 'cfo'); I.App.render(); }); await p.waitForTimeout(300);
+  await p.click('text=Chốt 3 việc & ghi vào nhật ký'); await p.waitForTimeout(400);
+  const dec = await p.evaluate(() => { const d = FinPilot._internal.App.state.decisions.at(-1); return [d.kind, d.fromRef, d.reviewDate, d.checks.length]; });
+  assert.deepEqual(dec, ['other', 'cfo:2026-12', '2027-01-01', 3]);
+  for (const r2 of ['health', 'dashboard', 'settings']) { await p.evaluate(h => { location.hash = '#/' + h; FinPilot._internal.App.render(); }, r2); await p.waitForTimeout(250); }
+  await p.fill('input[name=tax_gross]', '55000000'); await p.waitForTimeout(300);
+  assert.match(await p.locator('[aria-live=polite]').filter({ hasText: 'Thuế TNCN/tháng' }).first().innerText(), /1\.674\.300/);
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P4-T3: Gói cho Claude — IPS ở đầu, không số tiền khi tắt, tên thay bằng nhãn loại, chữ tự viết được lọc, không bao giờ xuất người được bảo hiểm', { skip }, async () => {
+  const r = await app.page.evaluate(raw => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw);
+    st.settings.principles = [{ id: 'p1', text: 'Không vay quá 500 triệu, gọi 0912345678 trước khi mua' }];
+    st.settings.docs = st.settings.docs.map(d => ({ ...d, insured: 'Nguyễn Văn Bí Mật', policyKind: 'term', coverage: 1500000000 }));
+    st.goals.push({ ...st.goals[0], id: 'g_secret', name: 'Mua nhà Thảo Điền', type: 'house' });
+    const S = I.App.normalizeLoaded(st); let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const topics = Object.keys(I.TopicBrief.TOPICS); const out = {};
+    for (const t of topics) out[t] = [I.TopicBrief.build(S, t, {}), I.TopicBrief.build(S, t, { principles: true }), I.TopicBrief.build(S, t, { amounts: true, notes: true, principles: true })];
+    const fuzz = [];
+    for (let i = 0; i < 40; i++) { const n = Math.floor(rnd() * 9e9); const u = ['tr', 'triệu', 'tỷ', 'k', 'đ', '₫', ' nghìn'][i % 7]; const S2 = JSON.parse(JSON.stringify(S)); S2.settings.principles = [{ id: 'f', text: `Quy tắc ${n} và ${Math.floor(rnd() * 900) + 1}${u} cuối` }]; fuzz.push(I.TopicBrief.build(I.App.normalizeLoaded(S2), 'overview', { principles: true }).split('\n').find(l => l.startsWith('1. Quy tắc'))); }
+    return { topics, out, fuzz, goalNames: S.goals.map(g => g.name).concat(S.debts.map(d => d.name)) };
+  }, raw);
+  assert.ok(['cfo_month', 'investment_committee', 'long_term'].every(t => r.topics.includes(t)));
+  const MONEY = /\d{1,3}(\.\d{3})+\s?(đ|₫)|\d+([,.]\d+)?\s?(tr|triệu|tỷ)(?![a-zà-ỹ])/i;
+  for (const t of r.topics) {
+    const [off, prin, on] = r.out[t];
+    assert.ok(off.split('\n').slice(0, 4).includes('## Kế hoạch tài chính của tôi (IPS)'), `${t}: IPS ở đầu`);
+    for (const md of [off, prin]) { const bad = md.split('\n').filter(l => MONEY.test(l) && !/^\| [A-Z0-9]{2,6} \|/.test(l)); /* giá cổ phiếu là dữ liệu công khai; khối lượng vẫn ẩn */ assert.deepEqual(bad, [], `${t}: không có số tiền khi tắt`); }
+    for (const n of r.goalNames) assert.ok(!off.includes(n), `${t}: không lộ tên "${n}" khi tắt số tiền`);
+    for (const md of [off, prin, on]) { assert.ok(!md.includes('Nguyễn Văn Bí Mật'), `${t}: không xuất người được bảo hiểm`); assert.ok(!md.includes('0912345678'), `${t}: số điện thoại bị lọc`); }
+    assert.ok(!off.includes('Không vay quá'), `${t}: nguyên tắc viết tay chỉ kèm khi bật`);
+  }
+  assert.match(r.out.overview[1], /1\. Không vay quá \[số tiền\], gọi \[số\] trước khi mua/);
+  for (const l of r.fuzz) { assert.ok(l, 'dòng nguyên tắc có mặt'); assert.ok(!/\d{4,}/.test(l), l); assert.ok(!MONEY.test(l), l); }
+});
+
+test('P4-T4/T5/T6: Hồ sơ Demo — dữ liệu mẫu, không đồng bộ/PIN, xóa không đụng hồ sơ chính', { skip }, async () => {
+  const A = await openApp(); const p = A.page;
+  try {
+    await p.evaluate(async raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); await I.App.flush(); }, raw);
+    const snapLS = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k !== 'finpilot.profiles.v1').sort().map(k => [k, localStorage.getItem(k)])));
+    const snapIDB = () => p.evaluate(() => new Promise(res => { const q = indexedDB.open('FinPilotOffline'); q.onsuccess = () => { const db = q.result; const out = {}; const names = [...db.objectStoreNames]; let left = names.length; if (!left) { db.close(); return res(out); }
+      for (const n of names) { const s = db.transaction(n).objectStore(n); const k = s.getAllKeys(); k.onsuccess = () => { const g = s.getAll(); g.onsuccess = () => { k.result.forEach((key, i) => { out[n + '/' + key] = JSON.stringify(g.result[i]); }); if (!--left) { db.close(); res(out); } }; }; } }; }));
+    const ls0 = await snapLS(); const idb0 = await snapIDB();
+    await Promise.all([p.waitForEvent('load'), p.evaluate(() => FinPilot._internal.Demo.open())]);
+    await p.waitForFunction(() => window.FinPilot && FinPilot._internal.App.state && FinPilot._internal.App.state.accounts.length > 0, null, { timeout: 15000 });
+    const d = await p.evaluate(async () => { const I = FinPilot._internal; await I.SyncService.autoStart(); let threw = false; try { await I.SyncService.connect(); } catch (e) { threw = true; }
+      const A = I.Health.build(I.App.state).advice; const id = I.Profiles.activeId();
+      return { id, demo: I.Profiles.isDemo(), lock: I.Lock.enabled(), threw, syncKey: localStorage.getItem('finpilot.sync.v1:' + id), banner: !!document.querySelector('.demo-banner'),
+        top: A.top.map(x => x.id), reset: A.items.find(x => x.id.startsWith('rate_reset:')), every: A.items.every(x => x.evidence.length && x.action.route) }; });
+    assert.equal(d.demo, true); assert.equal(d.lock, false); assert.equal(d.threw, true); assert.equal(d.banner, true);
+    assert.equal(d.syncKey, null, 'P4-T5: không tạo cấu hình đồng bộ cho hồ sơ Demo');
+    assert.ok(d.top.slice(0, 3).some(x => x.startsWith('rate_reset:')), 'P4-T6: hết ưu đãi lãi suất nằm trong top 3');
+    assert.equal(d.reset.rule, null, 'chưa ký ngưỡng → rule = null'); assert.equal(d.reset.dueDate, '2027-02-02'); assert.equal(d.reset.impact.value, 1658067);
+    assert.equal(d.every, true);
+    await p.evaluate(() => { FinPilot._internal.Demo.remove(); }); await p.waitForSelector('.modal button:has-text("Xóa Demo")');
+    await Promise.all([p.waitForEvent('load'), p.click('.modal button:has-text("Xóa Demo")')]);
+    await p.waitForFunction(() => window.FinPilot && FinPilot._internal.App.state, null, { timeout: 15000 }); await p.waitForTimeout(500);
+    const after = await p.evaluate(id => ({ prof: FinPilot._internal.Profiles.activeId(), list: FinPilot._internal.Profiles.list().map(x => x.id), left: Object.keys(localStorage).filter(k => k.endsWith(':' + id)) }), d.id);
+    assert.deepEqual([after.prof, after.list, after.left], ['default', ['default'], []]);
+    assert.deepEqual(await snapLS(), ls0, 'P4-T4: khóa localStorage của hồ sơ chính giữ nguyên từng byte');
+    assert.deepEqual(await snapIDB(), idb0, 'P4-T4: dữ liệu IndexedDB của hồ sơ chính giữ nguyên, dữ liệu Demo đã xóa');
+    assert.deepEqual(A.errors, []);
+  } finally { await A.close(); }
 });

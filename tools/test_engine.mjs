@@ -408,3 +408,65 @@ test('P3-T9 · trả trước làm thủng quỹ dự phòng → liquidityGuard.
   const flat = E.prepayVsInvest({ debt: { balance: 1200 * TR, remainingMonths: 144, interestRate: 7.5 }, prepay: 200 * TR, today: T0 });
   assert.ok(promo.interestSaved > flat.interestSaved);
 });
+
+/* ----------------------------- Phase 4 (v1.36) ----------------------------- */
+// Bộ quy tắc thuế mặc định lấy NGUYÊN VĂN từ index.html (hằng TAX_RULES_DEFAULT, dữ liệu thuần) để test đúng thứ app dùng.
+const TAX = (() => { const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'); const m = html.match(/const TAX_RULES_DEFAULT = (\[[\s\S]*?\n\]);/); if (!m) throw new Error('Không thấy TAX_RULES_DEFAULT'); return plain(vm.runInNewContext('(' + m[1] + ')', Object.create(null))); })();
+const PG = { debts: 1200000000, essentialMonthly: 18000000, dependents: 1, coverageYears: 5, educationGoals: 0, liquidAssets: 0, investable: 0, policies: [{ policyKind: 'term', coverage: 1500000000, annualPremium: 28000000 }], annualIncome: 660000000 };
+
+test('P4-T1/T1b/T1c: lỗ hổng bảo vệ theo người phụ thuộc, trừ tài sản sẵn có', () => {
+  const a = E.protectionGap(PG); assert.equal(a.need, 2280000000); assert.equal(a.lifeGap, 780000000); assert.equal(a.premiumToIncomePct, 4.2); assert.equal(a.premiumStatus, null, 'chưa có ngưỡng → không phán xét');
+  const b = E.protectionGap({ ...PG, dependents: 0 }); assert.equal(b.need, 1200000000); assert.equal(b.lifeGap, 0);
+  const c = E.protectionGap({ ...PG, liquidAssets: 100000000, investable: 200000000 }); assert.equal(c.have, 1740000000); assert.equal(c.lifeGap, 540000000);
+  const d = E.protectionGap({ ...PG, maxPremiumPct: 4, policies: [...PG.policies, { policyKind: 'ilp', coverage: 300000000, annualPremium: 40000000 }, { policyKind: 'health', coverage: 0, annualPremium: 5000000 }] });
+  assert.equal(d.premiumStatus, 'above'); assert.equal(d.ilpSharePct, 54.8); assert.equal(d.ilpHeavy, true); assert.equal(d.healthCovered, true); assert.equal(d.deathCover, 1800000000);
+  assert.equal(E.protectionGap({ ...PG, policies: [{ ...PG.policies[0], active: false }] }).deathCover, 0, 'hợp đồng hết hạn không tính');
+});
+
+test('P4-T2/T2b/T2c/T2d: thuế TNCN theo bộ quy tắc và tháng, 2 trần bảo hiểm riêng', () => {
+  const t2 = E.vnPIT({ monthlyGross: 40000000, dependents: 0, rules: TAX, monthISO: '2026-03' });
+  assert.deepEqual([t2.ruleSetId, t2.insurance, t2.taxable, t2.monthlyTax, t2.net], ['vn_2026', 4200000, 20300000, 1530000, 34270000]);
+  const t2b = E.vnPIT({ monthlyGross: 60000000, dependents: 1, rules: TAX, monthISO: '2026-07' });
+  assert.deepEqual([t2b.bhxhBhyt, t2b.bhtn, t2b.insurance, t2b.taxable, t2b.monthlyTax, t2b.net], [4807000, 600000, 5407000, 32893000, 3078600, 51514400]);
+  const before = E.vnPIT({ monthlyGross: 60000000, dependents: 1, rules: TAX, monthISO: '2026-06' }); assert.equal(before.bhxhBhyt, 4446000, 'trần 46,8tr trước 01/7/2026');
+  const t2c = E.vnPIT({ monthlyGross: 40000000, dependents: 0, rules: TAX, monthISO: '2025-11' });
+  assert.deepEqual([t2c.ruleSetId, t2c.monthlyTax, t2c.net], ['vn_2020', 3310000, 32490000]);
+  assert.equal(E.pickTaxRules(TAX, '2025-11').id, 'vn_2020'); assert.equal(E.pickTaxRules(TAX, '2026-03').id, 'vn_2026'); assert.equal(E.pickTaxRules(TAX, '2019-05').id, 'vn_2020');
+  assert.equal(E.vnPIT({ monthlyGross: 10000000, rules: TAX, monthISO: '2026-12' }).monthlyTax, 0);
+  assert.equal(E.vnPIT({ monthlyGross: 40000000, rules: [], monthISO: '2026-12' }), null);
+});
+
+test('P4: đòn bẩy giảm thuế — người phụ thuộc, hưu trí tự nguyện, quyết toán thu nhập vãng lai', () => {
+  const L = E.pitLevers({ monthlyGross: 40000000, dependents: 0, rules: TAX, monthISO: '2026-12', casualIncomeAnnual: 20000000 });
+  assert.deepEqual(L.map(x => [x.id, x.monthly, x.annual]), [['dependent', 620000, 7440000], ['pension', 100000, 1200000], ['settlement', null, 0]]);
+  // Lương thấp (chưa chịu thuế): khấu trừ 10% vãng lai được hoàn gần hết khi quyết toán.
+  const low = E.pitLevers({ monthlyGross: 15000000, rules: TAX, monthISO: '2026-12', casualIncomeAnnual: 20000000 }).find(x => x.id === 'settlement');
+  assert.equal(low.withheld, 2000000); assert.equal(low.annual, 2000000, 'giảm trừ còn dư hấp thụ hết thu nhập vãng lai → hoàn đủ');
+});
+
+test('P4: con số tự do tài chính — mốc, tiến độ, số năm theo lợi suất thực', () => {
+  const r = E.fiNumber({ annualSpend: 300000000, swrPct: 4, investable: 1000000000, monthlySavings: 20000000, realReturnPct: 4 });
+  assert.deepEqual([r.target, r.progressPct, r.status], [7500000000, 13.3, 'on_track']); assert.ok(r.yearsToFI > 15 && r.yearsToFI < 18, String(r.yearsToFI));
+  assert.equal(E.fiNumber({ annualSpend: 300000000, investable: 8000000000 }).status, 'reached');
+  assert.deepEqual([E.fiNumber({ annualSpend: 0 }).status, E.fiNumber({ annualSpend: 300000000, investable: 0, monthlySavings: 0, realReturnPct: 0 }).yearsToFI], ['no_data', null]);
+});
+
+test('P4-T3 (engine): sanitizeFreeText không để lọt số tiền — mẫu thật + fuzz 200 chuỗi', () => {
+  const BAD = /\d[\d.,]*\s*(k|nghìn|tr|triệu|tỷ|đ|₫|vnd)\b/i;
+  for (const s of ['Mua nhà 3 tỷ', 'Vay anh Nam 200tr', 'Không mua quá 50 triệu/lần', 'lương 55.000.000đ', '500k ăn sáng', 'trả 3 kỳ', '1,5 TR', '12 VND', '7₫']) {
+    const o = E.sanitizeFreeText(s); assert.doesNotMatch(o, BAD, s + ' → ' + o); assert.doesNotMatch(o, /\d{4,}/);
+  }
+  assert.equal(E.sanitizeFreeText('Không ăn ngoài quá 3 bữa/tuần, giữ 50% lương'), 'Không ăn ngoài quá 3 bữa/tuần, giữ 50% lương', 'số nhỏ không phải tiền giữ nguyên');
+  let seed = 12345; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  const parts = ['1', '25', '3.000', '4,5', '999', ' ', '  ', 'k', 'K', 'tr', 'TR', 'triệu', 'tỷ', 'đ', 'Đ', '₫', 'vnd', 'nghìn', 'a', 'ỳ', 'ận', 'i', '.', ',', '/', '\n', 'mua ', 'nhà', '%'];
+  for (let i = 0; i < 200; i++) { let s = ''; const n = 3 + rnd(14); for (let j = 0; j < n; j++) s += parts[rnd(parts.length)]; const o = E.sanitizeFreeText(s, 400); assert.doesNotMatch(o, BAD, JSON.stringify(s) + ' → ' + JSON.stringify(o)); }
+});
+
+test('P4: rankAdvice — nghiêm trọng trước, rồi lĩnh vực theo thứ tự cố vấn; bỏ việc đã làm / tạm ẩn', () => {
+  const it = (id, area, severity, dueDate) => ({ id, area, severity, dueDate });
+  const items = [it('tax1', 'tax', 'info'), it('inv', 'invest', 'important'), it('reset', 'debt', 'important', '2027-02-01'), it('emerg', 'liquidity', 'important'), it('prot', 'protection', 'important'), it('neg', 'liquidity', 'critical'), it('old', 'data', 'info')];
+  const r = E.rankAdvice(items, { done: { old: '2026-12-01' }, snoozed: { prot: '2027-01-01', tax1: '2026-12-01' }, today: '2026-12-19' });
+  assert.deepEqual(r.top.map(x => x.id), ['neg', 'emerg', 'reset']);
+  assert.deepEqual(r.rest.map(x => x.id), ['inv', 'tax1'], 'tạm ẩn đã hết hạn thì hiện lại');
+  assert.deepEqual(r.done.map(x => x.id), ['old']); assert.deepEqual(r.snoozed.map(x => [x.id, x.snoozedUntil]), [['prot', '2027-01-01']]);
+});

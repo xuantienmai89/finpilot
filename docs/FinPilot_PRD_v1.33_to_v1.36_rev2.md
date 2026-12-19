@@ -550,6 +550,16 @@ interface TaxRuleSet {
 - `#/data` và Top bar: nút "Tạo Hồ sơ Demo 1 chạm".
 - Gói cho Claude (`Pages.copy` / Brief): chọn 1 trong 3 chế độ, xem trước, copy.
 
+> ✅ **Đã hoàn thành ở v1.36.0 (schema v13):** 73/73 test xanh (56 engine + 17 mức app), `check_release` đạt; snapshot chỉ thêm 4 trường IPS mới và `health.advice` (các phép tính cũ không đổi). Trên fixture với 2 người phụ thuộc: lá chắn cần 2,329 tỷ, thiếu 1,994 tỷ; thuế TNCN ở lương 55tr là 1.674.300đ/tháng (thực nhận 47.968.700đ). Với hồ sơ Demo, việc đứng đầu là "hết ưu đãi lãi suất sau 44 ngày, mỗi tháng trả thêm 1.658.067đ". Đã chạy thử từ đầu đến cuối: đánh dấu Đã làm hoặc Tạm ẩn; chốt 3 việc trong buổi họp CFO và ghi vào Nhật ký (hẹn xem lại ngày 1 tháng sau); nút trả trước mở thẳng modal ở `#/assets`; trình hướng dẫn IPS; sửa bộ quy tắc thuế; gói Claude ở cả 3 chế độ. Xóa Demo không đụng một byte nào của hồ sơ chính, cả localStorage lẫn IndexedDB. Đã xem ở 390px và 1280px, giao diện sáng và tối, có bật ẩn số tiền; không có lỗi console.
+>
+> **Chỗ làm khác đặc tả, có lý do:**
+> - Nút "Tạo Hồ sơ Demo" đặt ở màn chào, chân bộ chọn hồ sơ và `#/data`, không đặt trên Top bar (thanh trên cùng đã chật trên di động).
+> - Vi phạm quy tắc lớp tiền xếp mức **quan trọng**, không phải thông tin, vì đó là ngưỡng người dùng tự đặt.
+> - Trình hướng dẫn IPS 6 câu chỉ **điền sẵn vào biểu mẫu**; người dùng vẫn phải tự bấm "Ký & lưu", để không có ngưỡng nào được ký thay.
+> - Bỏ `Planner.pit` / `Planner.cover` cũ; mọi nơi dùng chung `FinEngine.vnPIT` / `protectionGap` qua `FinInputs` (một nguồn duy nhất).
+> - Sửa lỗi có từ trước: đường dẫn `debts` không tồn tại (FinCal/NLQuery bị đưa về Tổng quan), nay trỏ về `assets`.
+> - Giá cổ phiếu (dữ liệu công khai) vẫn có trong gói Claude khi tắt số tiền; khối lượng và giá trị nắm giữ thì ẩn.
+
 ---
 
 ## PHẦN D — GOLDEN TESTS ĐÃ SỬA & BỔ SUNG

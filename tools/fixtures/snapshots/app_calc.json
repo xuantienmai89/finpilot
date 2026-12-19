@@ -209,6 +209,754 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 2172596919,
    "totalAssets": 3371633311,
    "liabilities": 1199036392,
@@ -282,7 +1030,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": {
     "value": 101250000,
@@ -439,52 +1191,60 @@
    ],
    "next": [
     {
+     "id": "high_rate:debt_card",
+     "tone": "red",
+     "text": "Nợ lãi cao: Thẻ Visa",
+     "detail": "Lãi suất: 30%/năm",
+     "route": "assets"
+    },
+    {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:reserve_m",
      "tone": "red",
      "text": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
-     "detail": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
+     "detail": "Hiện tại: Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
      "route": "goals"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
-     "detail": "",
-     "route": "layers"
-    },
-    {
+     "id": "life_gap",
      "tone": "blue",
-     "text": "2 mã chưa gắn ngành nên chưa đếm được số ngành trong danh mục.",
+     "text": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
      "detail": "",
-     "route": "portfolio"
+     "route": "health"
     }
    ]
   },
@@ -708,6 +1468,754 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 2172596919,
    "totalAssets": 3371633311,
    "liabilities": 1199036392,
@@ -781,7 +2289,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": {
     "value": 101250000,
@@ -938,52 +2450,60 @@
    ],
    "next": [
     {
+     "id": "high_rate:debt_card",
+     "tone": "red",
+     "text": "Nợ lãi cao: Thẻ Visa",
+     "detail": "Lãi suất: 30%/năm",
+     "route": "assets"
+    },
+    {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:reserve_m",
      "tone": "red",
      "text": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
-     "detail": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
+     "detail": "Hiện tại: Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
      "route": "goals"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
-     "detail": "",
-     "route": "layers"
-    },
-    {
+     "id": "life_gap",
      "tone": "blue",
-     "text": "2 mã chưa gắn ngành nên chưa đếm được số ngành trong danh mục.",
+     "text": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
      "detail": "",
-     "route": "portfolio"
+     "route": "health"
     }
    ]
   },
@@ -1212,6 +2732,736 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Lập quỹ dự phòng",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Lập quỹ dự phòng",
+      "action": {
+       "label": "Mở",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Lập quỹ dự phòng",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Lập quỹ dự phòng",
+      "action": {
+       "label": "Mở",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 2172596919,
    "totalAssets": 3371633311,
    "liabilities": 1199036392,
@@ -1285,7 +3535,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": {
     "value": 101250000,
@@ -1442,52 +3696,60 @@
    ],
    "next": [
     {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:reserve_m",
      "tone": "red",
      "text": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
-     "detail": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
+     "detail": "Hiện tại: Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
      "route": "goals"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
+     "id": "life_gap",
+     "tone": "blue",
+     "text": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
      "detail": "",
-     "route": "layers"
+     "route": "health"
     },
     {
+     "id": "policy_untyped",
      "tone": "blue",
-     "text": "2 mã chưa gắn ngành nên chưa đếm được số ngành trong danh mục.",
-     "detail": "",
-     "route": "portfolio"
+     "text": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+     "detail": "Vì sao: Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ",
+     "route": "assets"
     }
    ]
   },
@@ -1711,6 +3973,754 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": {
+       "ipsKey": "settings.waterfall.highInterestThreshold",
+       "label": "Lãi ≥ 10%/năm là nợ lãi cao (Tháp dòng tiền)",
+       "threshold": 10
+      },
+      "evidence": [
+       {
+        "label": "Lãi suất",
+        "value": "30%/năm"
+       },
+       {
+        "label": "Dư nợ",
+        "value": 4500000,
+        "money": true
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "high_rate:debt_card",
+      "area": "debt",
+      "severity": "important",
+      "title": "Nợ lãi cao: Thẻ Visa",
+      "action": {
+       "label": "Xem kế hoạch trả nợ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 2172596919,
    "totalAssets": 3371633311,
    "liabilities": 1199036392,
@@ -1784,7 +4794,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": {
     "value": 101250000,
@@ -1941,52 +4955,60 @@
    ],
    "next": [
     {
+     "id": "high_rate:debt_card",
+     "tone": "red",
+     "text": "Nợ lãi cao: Thẻ Visa",
+     "detail": "Lãi suất: 30%/năm",
+     "route": "assets"
+    },
+    {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:reserve_m",
      "tone": "red",
      "text": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
-     "detail": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
+     "detail": "Hiện tại: Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
      "route": "goals"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
-     "detail": "",
-     "route": "layers"
-    },
-    {
+     "id": "life_gap",
      "tone": "blue",
-     "text": "2 mã chưa gắn ngành nên chưa đếm được số ngành trong danh mục.",
+     "text": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
      "detail": "",
-     "route": "portfolio"
+     "route": "health"
     }
    ]
   },
@@ -2210,6 +5232,698 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "reserve_m",
+       "label": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:reserve_m",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Cần",
+        "value": 1199036392,
+        "money": true
+       },
+       {
+        "label": "Đang có",
+        "value": 335003311,
+        "money": true
+       }
+      ],
+      "impact": {
+       "label": "Còn thiếu",
+       "value": 864033081,
+       "money": true
+      },
+      "confidence": "medium",
+      "id": "life_gap",
+      "area": "protection",
+      "severity": "info",
+      "title": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
+      "action": {
+       "label": "Xem Lá chắn bảo vệ",
+       "route": "health"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nguồn",
+        "value": "Giấy tờ & hạn định kỳ (loại Bảo hiểm nhân thọ / sức khỏe)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "no_health",
+      "area": "protection",
+      "severity": "info",
+      "title": "Chưa ghi nhận bảo hiểm sức khỏe / bệnh hiểm nghèo",
+      "action": {
+       "label": "Thêm hợp đồng",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "chưa đếm được số ngành trong danh mục"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "sectors_unassigned",
+      "area": "data",
+      "severity": "info",
+      "title": "2 mã chưa gắn ngành",
+      "action": {
+       "label": "Gắn ngành",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Định giá ít nhất 1 mã đang nắm",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Định giá ít nhất 1 mã đang nắm",
+      "action": {
+       "label": "Mở",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 2172596919,
    "totalAssets": 3371633311,
    "liabilities": 1199036392,
@@ -2283,7 +5997,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": {
     "value": 101250000,
@@ -2440,52 +6158,60 @@
    ],
    "next": [
     {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 27,2% — lệch +7,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 55% — lệch +45 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 17,8% — lệch -27,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:reserve_m",
      "tone": "red",
      "text": "Quỹ dự phòng ≥ 6 tháng chi tiêu",
-     "detail": "Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
+     "detail": "Hiện tại: Đủ 2,9 tháng (chi bình quân 34,2 tr/tháng) · tính cả trả gốc vay: 2,5 tháng",
      "route": "goals"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
+     "id": "life_gap",
+     "tone": "blue",
+     "text": "Bảo hiểm + tài sản chưa đủ trả hết nợ nếu rủi ro",
      "detail": "",
-     "route": "layers"
+     "route": "health"
     },
     {
+     "id": "policy_untyped",
      "tone": "blue",
-     "text": "2 mã chưa gắn ngành nên chưa đếm được số ngành trong danh mục.",
-     "detail": "",
-     "route": "portfolio"
+     "text": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+     "detail": "Vì sao: Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ",
+     "route": "assets"
     }
    ]
   },
@@ -2672,6 +6398,720 @@
   },
   "health": {
    "asOf": "2026-12-19",
+   "advice": {
+    "items": [
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Thấp nhất",
+        "value": -2106095,
+        "money": true
+       },
+       {
+        "label": "Vào ngày",
+        "value": "15/03/2027"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "cash_negative:2027-03-15",
+      "area": "liquidity",
+      "severity": "critical",
+      "title": "Dự báo tiền khả dụng âm từ 15/03/2027",
+      "dueDate": "2027-03-15",
+      "action": {
+       "label": "Xem dòng tiền 90 ngày",
+       "route": "dashboard"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 45,2% — lệch +25,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 54,8% — lệch +44,8 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -45 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có thu nhập trong 3 tháng trọn vẹn gần nhất."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:savings",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Tỷ lệ tiết kiệm ≥ 20% (mục tiêu trong Cài đặt)",
+      "action": {
+       "label": "Bổ sung",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Cần ít nhất 1 tháng trọn vẹn có chi tiêu."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:runway",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
+      "action": {
+       "label": "Bổ sung",
+       "route": "accounts"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có chi tiêu của các tháng đã qua để tính."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:reserve_m",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Bổ sung",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có mã nào vừa có giá vốn vừa có giá thị trường."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:loss",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Lỗ mỗi mã không quá 20% giá vốn",
+      "action": {
+       "label": "Bổ sung",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Ghi giao dịch thường xuyên",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Ghi giao dịch thường xuyên",
+      "action": {
+       "label": "Mở",
+       "route": "transactions"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "top": [
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Thấp nhất",
+        "value": -2106095,
+        "money": true
+       },
+       {
+        "label": "Vào ngày",
+        "value": "15/03/2027"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "cash_negative:2027-03-15",
+      "area": "liquidity",
+      "severity": "critical",
+      "title": "Dự báo tiền khả dụng âm từ 15/03/2027",
+      "dueDate": "2027-03-15",
+      "action": {
+       "label": "Xem dòng tiền 90 ngày",
+       "route": "dashboard"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_reserve",
+       "label": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 45,2% — lệch +25,2 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_reserve",
+      "area": "invest",
+      "severity": "important",
+      "title": "Quỹ dự phòng: mục tiêu 20% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_defensive",
+       "label": "Phòng thủ: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 54,8% — lệch +44,8 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_defensive",
+      "area": "invest",
+      "severity": "important",
+      "title": "Phòng thủ: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     }
+    ],
+    "rest": [
+     {
+      "rule": {
+       "ipsKey": "t_income",
+       "label": "Thu nhập cố định: mục tiêu 15% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_income",
+      "area": "invest",
+      "severity": "important",
+      "title": "Thu nhập cố định: mục tiêu 15% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_growth",
+       "label": "Tăng trưởng: mục tiêu 45% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -45 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_growth",
+      "area": "invest",
+      "severity": "important",
+      "title": "Tăng trưởng: mục tiêu 45% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": {
+       "ipsKey": "t_risk",
+       "label": "Rủi ro: mục tiêu 10% (± 5)",
+       "threshold": null
+      },
+      "evidence": [
+       {
+        "label": "Hiện tại",
+        "value": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "layer:t_risk",
+      "area": "invest",
+      "severity": "important",
+      "title": "Rủi ro: mục tiêu 10% (± 5)",
+      "action": {
+       "label": "Mở Quỹ & lớp",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Vì sao",
+        "value": "Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "policy_untyped",
+      "area": "protection",
+      "severity": "info",
+      "title": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+      "action": {
+       "label": "Mở Giấy tờ",
+       "route": "assets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Nên",
+        "value": "cập nhật để các tỷ lệ sát thực tế"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "data_stale",
+      "area": "data",
+      "severity": "info",
+      "title": "1 khoản có số liệu cũ",
+      "action": {
+       "label": "Cập nhật",
+       "route": "layers"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có thu nhập trong 3 tháng trọn vẹn gần nhất."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:savings",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Tỷ lệ tiết kiệm ≥ 20% (mục tiêu trong Cài đặt)",
+      "action": {
+       "label": "Bổ sung",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Cần ít nhất 1 tháng trọn vẹn có chi tiêu."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:runway",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
+      "action": {
+       "label": "Bổ sung",
+       "route": "accounts"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có chi tiêu của các tháng đã qua để tính."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:reserve_m",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Quỹ dự phòng ≥ 6 tháng chi tiêu",
+      "action": {
+       "label": "Bổ sung",
+       "route": "goals"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Chi tiết",
+        "value": "Chưa có mã nào vừa có giá vốn vừa có giá thị trường."
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "nodata:loss",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiếu dữ liệu: Lỗ mỗi mã không quá 20% giá vốn",
+      "action": {
+       "label": "Bổ sung",
+       "route": "portfolio"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Ảnh hưởng",
+        "value": "DTI, DSCR, tập trung, phí bảo hiểm chỉ hiện số — không đối chiếu"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "ips_unsigned",
+      "area": "data",
+      "severity": "info",
+      "title": "Chưa ký Kế hoạch tài chính (IPS)",
+      "action": {
+       "label": "Mở trình hướng dẫn 6 câu",
+       "route": "settings",
+       "prefill": {
+        "section": "ips"
+       }
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Ghi giao dịch thường xuyên",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Ghi giao dịch thường xuyên",
+      "action": {
+       "label": "Mở",
+       "route": "transactions"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt ngân sách tháng này",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt ngân sách tháng này",
+      "action": {
+       "label": "Mở",
+       "route": "budgets"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Đặt quy tắc phân bổ thu nhập",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Đặt quy tắc phân bổ thu nhập",
+      "action": {
+       "label": "Mở",
+       "route": "discipline"
+      }
+     },
+     {
+      "rule": null,
+      "evidence": [
+       {
+        "label": "Trạng thái",
+        "value": "chưa xong (checklist thiết lập)"
+       }
+      ],
+      "impact": null,
+      "confidence": "medium",
+      "id": "setup:Bật đồng bộ hoặc sao lưu",
+      "area": "data",
+      "severity": "info",
+      "title": "Thiết lập: Bật đồng bộ hoặc sao lưu",
+      "action": {
+       "label": "Mở",
+       "route": "data"
+      }
+     }
+    ],
+    "done": [],
+    "snoozed": []
+   },
    "netWorth": 1991000000,
    "totalAssets": 3221000000,
    "liabilities": 1230000000,
@@ -2738,7 +7178,11 @@
     "maxSingleStockPct": null,
     "maxSingleSectorPct": null,
     "maxSingleStockPctNW": null,
-    "prepayRiskPremiumPct": null
+    "prepayRiskPremiumPct": null,
+    "dependents": 0,
+    "coverageYears": 5,
+    "maxPremiumToIncomePct": null,
+    "swrPct": 4
    },
    "reserve": null,
    "runway": null,
@@ -2869,52 +7313,60 @@
    ],
    "next": [
     {
+     "id": "cash_negative:2027-03-15",
+     "tone": "red",
+     "text": "Dự báo tiền khả dụng âm từ 15/03/2027",
+     "detail": "Vào ngày: 15/03/2027",
+     "route": "dashboard"
+    },
+    {
+     "id": "layer:t_reserve",
      "tone": "red",
      "text": "Quỹ dự phòng: mục tiêu 20% (± 5)",
-     "detail": "Hiện 45,2% — lệch +25,2 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 45,2% — lệch +25,2 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_defensive",
      "tone": "red",
      "text": "Phòng thủ: mục tiêu 10% (± 5)",
-     "detail": "Hiện 54,8% — lệch +44,8 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
+     "detail": "Hiện tại: Hiện 54,8% — lệch +44,8 điểm % so với mục tiêu bạn đặt · 1 khoản số cũ",
      "route": "layers"
     },
     {
+     "id": "layer:t_income",
      "tone": "red",
      "text": "Thu nhập cố định: mục tiêu 15% (± 5)",
-     "detail": "Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -15 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_growth",
      "tone": "red",
      "text": "Tăng trưởng: mục tiêu 45% (± 5)",
-     "detail": "Hiện 0% — lệch -45 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -45 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
+     "id": "layer:t_risk",
      "tone": "red",
      "text": "Rủi ro: mục tiêu 10% (± 5)",
-     "detail": "Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
+     "detail": "Hiện tại: Hiện 0% — lệch -10 điểm % so với mục tiêu bạn đặt",
      "route": "layers"
     },
     {
-     "tone": "amber",
-     "text": "1 khoản có số liệu cũ — cập nhật để các tỷ lệ sát thực tế.",
-     "detail": "",
+     "id": "policy_untyped",
+     "tone": "blue",
+     "text": "1 hợp đồng bảo hiểm nhân thọ chưa chọn loại",
+     "detail": "Vì sao: Chưa biết có quyền lợi tử vong không nên chưa cộng vào mức bảo vệ",
+     "route": "assets"
+    },
+    {
+     "id": "data_stale",
+     "tone": "blue",
+     "text": "1 khoản có số liệu cũ",
+     "detail": "Nên: cập nhật để các tỷ lệ sát thực tế",
      "route": "layers"
-    },
-    {
-     "tone": "amber",
-     "text": "Thiếu dữ liệu: Tỷ lệ tiết kiệm ≥ 20% (mục tiêu trong Cài đặt)",
-     "detail": "Chưa có thu nhập trong 3 tháng trọn vẹn gần nhất.",
-     "route": "budgets"
-    },
-    {
-     "tone": "amber",
-     "text": "Thiếu dữ liệu: Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
-     "detail": "Cần ít nhất 1 tháng trọn vẹn có chi tiêu.",
-     "route": "accounts"
     }
    ]
   },
