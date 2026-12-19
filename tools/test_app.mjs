@@ -93,6 +93,46 @@ test('mọi trang hiển thị không lỗi với fixture', { skip }, async () =
   assert.deepEqual(app.errors, []);
 });
 
+test('chế độ ẩn số tiền (nền tối): không còn số tiền nằm ngoài .money trên Tổng quan, Trợ lý (mọi tab), Khám sức khỏe, Tài sản', { skip }, async () => {
+  const p = app.page;
+  // Số tiền dạng 1.234.567 ₫ / 28 tr / 3,4 tỷ / 500k. Dùng (?![\p{L}\d]) thay cho \b vì \b của JS không coi "ỷ" là chữ.
+  const AMOUNT = String.raw`\d{1,3}(\.\d{3})+\s?(₫|đ)|\d+([,.]\d+)?\s?(tr|triệu|tỷ|k)(?![\p{L}\d])`;
+  const prev = await p.evaluate(raw => {
+    const I = FinPilot._internal; const A = I.App; const prev = { privacyMode: A.prefs.privacyMode, theme: A.prefs.theme, advTab: A.prefs.advTab };
+    A.state = A.normalizeLoaded(raw); A.setPref('privacyMode', true); A.setPref('theme', 'dark'); A.applyTheme(); A.applyPrivacy();
+    return prev;
+  }, raw);
+  const targets = [['dashboard'], ...['todo', 'cfo', 'overview', 'stress', 'buy'].map(t => ['advisor', t]), ['health'], ['assets']];
+  const leaks = []; let masked = 0;
+  try {
+    for (const [r, tab] of targets) {
+      await p.evaluate(([r, tab]) => { const A = FinPilot._internal.App; if (tab) A.setPref('advTab', tab); if (A.route === r) A.render(); else location.hash = '#/' + r; }, [r, tab]);
+      await p.waitForFunction(r => FinPilot._internal.App.route === r, r, { timeout: 5000 });
+      await p.waitForTimeout(120);
+      const res = await p.evaluate(src => {
+        const RE = new RegExp(src, 'u'); const view = document.getElementById('view'); const out = [];
+        const w = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
+        for (let n; (n = w.nextNode());) {
+          const el = n.parentElement; if (!el || !RE.test(n.nodeValue) || el.closest('.money')) continue;
+          out.push((el.checkVisibility() ? '' : '(ẩn trong khung gập) ') + n.nodeValue.trim().slice(0, 100));
+        }
+        const m = [...view.querySelectorAll('.money')].filter(e => e.checkVisibility());
+        const blurred = m.filter(e => getComputedStyle(e).filter.includes('blur')).length;
+        return { out, total: m.length, blurred };
+      }, AMOUNT);
+      const where = r + (tab ? '/' + tab : '');
+      for (const t of res.out) leaks.push(`${where}: ${t}`);
+      assert.equal(res.blurred, res.total, `${where}: mọi .money đang hiện phải bị làm mờ`);
+      masked += res.total;
+    }
+  } finally {
+    await p.evaluate(prev => { const A = FinPilot._internal.App; for (const [k, v] of Object.entries(prev)) A.setPref(k, v); A.applyTheme(); A.applyPrivacy(); }, prev);
+  }
+  assert.deepEqual(leaks, [], 'Số tiền hiện rõ khi đã bật ẩn số tiền');
+  assert.ok(masked > 50, `phải có số tiền được che (thấy ${masked})`);
+  assert.deepEqual(app.errors, []);
+});
+
 /* ======================= v1.33 — Phase 1 ======================= */
 test('P1-T6b: thẻ trả đủ mỗi tháng không khóa DCA — 4,5tr chi trong kỳ vào dự phòng trả thẻ', { skip }, async () => {
   const r = await app.page.evaluate(({ raw, today }) => {
