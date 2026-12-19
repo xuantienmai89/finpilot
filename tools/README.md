@@ -18,6 +18,12 @@ Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Ki
 - Ẩn số tiền (v1.36.1): số tiền nên đặt trong `C.money(...)`. Nếu lỡ ghép vào câu chữ, `MoneyMask` sẽ tự bọc nó vào `span.money` (nhãn SVG thì được gắn class `money`). Vùng chứa số công khai, như biểu thuế hay mức luật định, gắn class `pub` để không bị che. Test `v1.36.1: ẩn số tiền` quét các trang chính.
 - Một sự thật (v1.37): dự báo dòng tiền chỉ có một cách tính, `FinInputs.forecastView(st, today, days)`, gồm cả khoản định kỳ quá hạn. Tự do tài chính và nghỉ hưu cùng dùng `FinEngine.retirementPlan`, đọc qua `FinInputs.retirement(st, today)`. Giả định nghỉ hưu lưu ở `settings.retirement` (schema v14); `App.migrateRetirePrefs` chuyển `prefs.retire` cũ vào đó.
 - An toàn dữ liệu (v1.37): khóa API của AIChat lưu theo hồ sơ (`finpilot.ai.key.v1` + hậu tố hồ sơ). Khi bật PIN, khóa được mã hóa AES-GCM và đổi PIN sẽ mã hóa lại (`AIChat.rewrapKey`). File sao lưu mã hóa dùng `BackupCrypto`, định dạng `finpilot-backup-enc`, PBKDF2 → AES-GCM; khi đã bật PIN thì mặc định bật mã hóa.
+- Khép vòng cố vấn (v1.38):
+  - Mỗi việc có `metric` (`Advice.metricFor(id, st)`, giá trị đọc qua `Advice.readMetric`).
+  - Bấm "Đã làm" thì lưu số đo vào `settings.advisorState.outcomes` (schema v15). `Advice.recordCheckpoints` chốt mốc 30 và 60 ngày khi mở app.
+  - Báo cáo quý: `Advice.quarter(st, today, back)`.
+  - Nhắc từ hàng đợi: loại `advice` trong `Notify`, mốc tính bằng `FinEngine.adviceReminder`.
+  - Hàm thuần: `metricMet`, `outcomeChange`, `dueCheckpoints`.
 - CI: `.github/workflows/test.yml` chạy `check_release` và toàn bộ test (Chromium) trên mọi PR và mọi lần push lên `main`. Cờ `FINPILOT_REQUIRE_APP_TESTS=1` buộc test mức app phải chạy.
 - Thêm trường dữ liệu: mở rộng `Model.*()` với mặc định an toàn, tăng `SCHEMA_VERSION` (kèm ghi chú), thêm test migration trong `test_app.mjs`.
 - Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`, `docs/FinPilot_PRD_v1.37_to_v1.40_rev1.md`.

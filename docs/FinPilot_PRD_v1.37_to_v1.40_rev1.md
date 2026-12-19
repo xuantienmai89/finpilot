@@ -125,6 +125,20 @@ Tự do tài chính, nghỉ hưu, mục tiêu và dự phóng các lớp tài s�
 3. **Nhắc từ hàng đợi:** `Notify` thêm loại `advice` cho các việc `critical`, và việc `important` có `dueDate` trong 30 ngày. Mỗi việc chỉ nhắc một lần cho mỗi mốc 30, 7 và 1 ngày. Việc đã tạm ẩn thì không nhắc.
 4. **Báo cáo quý "Cố vấn đã làm được gì":** tổng hợp các khoản đo được, như lãi tránh được nhờ trả trước (tính bằng `FinEngine.prepay`), thuế giảm nhờ đòn bẩy đã áp dụng, quỹ dự phòng tăng thêm. Không có điểm số tổng hợp.
 
+> **✅ Đã làm — v1.38.0 (schema v15).** 89/89 test qua, `check_release` sạch. Test mới: P6-T1 (engine) đến P6-T6. Các điểm lệch so với đặc tả:
+> - **Chỉ số suy từ id của việc** (`Advice.metricFor`), không khai tay trong từng mục. Nhờ vậy việc đã biến khỏi hàng đợi (ví dụ việc chọn ở Họp CFO tháng trước) vẫn đo được. Có 6 chỉ số: thanh khoản (tháng), dư nợ từng khoản, trả nợ / thu nhập, bảo vệ còn thiếu, tỷ lệ tiết kiệm, phí bảo hiểm / thu nhập.
+>   - Không làm `cardBalance` riêng: dư nợ thẻ đã đo qua `debtBalance` của việc "Nợ lãi cao".
+>   - Việc không có chỉ số rõ (dữ liệu, thiết lập, lớp tài sản…) thì không lưu số đo.
+> - **Số đo lưu ở `settings.advisorState.outcomes`** (schema v15, nên v1.39 sẽ là v16).
+>   - Mốc 30 và 60 ngày được chốt khi mở app (`Advice.recordCheckpoints`), không đúng ngày thứ 30. Mở app muộn thì thẻ ghi rõ "chốt ngày …".
+>   - Hoàn tác "Đã làm" thì xóa luôn số đo.
+> - **Họp CFO:** việc đạt điều kiện theo dữ liệu hiện nhãn "Có vẻ đã xong" kèm nút "Xác nhận đã làm". Tóm tắt khi đóng họp chỉ đếm việc người dùng đã xác nhận.
+> - **Nhắc:** việc khẩn không có hạn thì nhắc một lần (mốc `now`). Nội dung thông báo không chứa số tiền, vì có thể hiện trên màn hình khóa.
+> - **Báo cáo quý:**
+>   - Gồm số việc đã làm, thanh khoản và tổng dư nợ đầu/cuối quý, gốc đã trả (tách phần trả trước), và lãi tránh được nhờ trả trước. Lãi tránh được ước tính bằng `FinEngine.prepayVsInvest` trên dư nợ và kỳ hạn **hiện tại**.
+>   - **Chưa đo thuế giảm nhờ đòn bẩy**, vì app chưa ghi lại đòn bẩy nào đã áp dụng. Thẻ ghi rõ điều này. Không có điểm tổng hợp.
+> - Snapshot P0-T1 được ghi lại vì mỗi việc có thêm trường `metric`. Không con số nào đổi.
+
 ### v1.39 — Nghỉ hưu kiểu Việt Nam & dải rủi ro
 
 1. **`FinEngine.bhxhPension({ gender, birthYM, contribYears, avgSalary, rules })`:**

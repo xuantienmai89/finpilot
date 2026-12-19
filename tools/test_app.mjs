@@ -314,13 +314,13 @@ test('P4: migration v12 → v13 mềm — IPS bảo vệ/FI, quy tắc thuế, t
   assert.ok(r.schema >= 13);
   assert.deepEqual(r.ips, [0, 5, null, 4]);
   assert.deepEqual(r.tax, ['vn_2020', 'vn_2026']);
-  assert.deepEqual(r.adv, { done: {}, snoozed: {} });
+  assert.deepEqual(r.adv, { done: {}, snoozed: {}, outcomes: [] });
   assert.deepEqual(r.docs, [['d1', 1500000000, 'term', 'Bố'], ['d2', null, null, null], ['d3', null, null, null]], 'trường bảo hiểm chỉ giữ ở loại bảo hiểm và khi hợp lệ');
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
   assert.deepEqual(r.ips2[1], 5, 'số năm bảo vệ ngoài 1–30 bị bỏ'); assert.equal(r.ips2[0], 0, 'người phụ thuộc phải là số nguyên');
   assert.equal(r.ips2[2], 12.3); assert.equal(r.ips2[3], 3.6);
   assert.deepEqual(r.tax2, ['vn_2027'], 'bộ quy tắc sai bị bỏ, bộ hợp lệ giữ');
-  assert.deepEqual(r.adv2, { done: { life_gap: '2026-12-01' }, snoozed: {} });
+  assert.deepEqual(r.adv2, { done: { life_gap: '2026-12-01' }, snoozed: {}, outcomes: [] });
 });
 
 test('P4: fixture — Lá chắn bảo vệ, tự do tài chính, thuế TNCN, hàng đợi cố vấn; UI tab Việc cần làm / Họp CFO / Thuế', { skip }, async () => {
@@ -465,7 +465,7 @@ test('P5-T3: migration v13 → v14 — settings.retirement mặc định, giá t
     I.App.setPref('retire', { age: '20', retire: '40' }); const third = await I.App.migrateRetirePrefs('2026-12-19');
     return { schema: b.meta.schemaVersion, def: b.settings.retirement, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors, d, moved, after, prefLeft, again, third, keep: I.App.state.settings.retirement.retireAge };
   }, raw);
-  assert.equal(r.schema, 14);
+  assert.ok(r.schema >= 14, 'schema ≥ 14 (v1.38 lên 15)');
   assert.deepEqual(r.def, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: null, returnPostPct: null, spendPct: 80, pensionMonthly: 0 }, 'không có tuổi nghỉ mặc định ngầm');
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
   assert.deepEqual(r.d, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: 7.3, returnPostPct: null, spendPct: 80, pensionMonthly: 0 });
@@ -580,4 +580,99 @@ test('P5-T9: MoneyMask che cả ngoại tệ trong chữ tự viết', { skip },
     await new Promise(r => setTimeout(r, 0)); const out = [...box.querySelectorAll('.money')].map(x => x.textContent); box.remove(); return out;
   });
   assert.deepEqual(m, ['5.000 USD', '$1,200.50', '€300']);
+});
+
+test('P6-T2/T3: số đo kết quả — migration v14 → v15; "Đã làm" lưu số đo lúc đó, hoàn tác thì xóa; chốt 30/60 ngày đúng một lần; thẻ Kết quả hiện đủ', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const r = await p.evaluate(async raw => {
+    const I = FinPilot._internal; const AS = () => I.Model.advisorState(I.App.state.settings.advisorState).outcomes;
+    const v14 = JSON.parse(JSON.stringify(I.App.normalizeLoaded(raw))); v14.meta.schemaVersion = 14; delete v14.settings.advisorState.outcomes;
+    const b = I.App.normalizeLoaded(v14);
+    const bad = JSON.parse(JSON.stringify(b)); bad.settings.advisorState.outcomes = [{ id: 'x', at: 'hôm qua', key: 'lifeGap' }, { id: 'y', at: '2026-12-01', key: 'debt balance!' },
+      { id: 'z', at: '2026-12-01', key: 'lifeGap', before: 'nhiều', unit: 'usd', goal: { op: '!=', value: 1 } }, { id: 'z', at: '2026-11-01', key: 'lifeGap' }];
+    const d = I.App.normalizeLoaded(bad).settings.advisorState.outcomes;
+    I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {});
+    await I.Advice.mark('high_rate:debt_card', 'done'); const o1 = AS();
+    await I.Advice.mark('high_rate:debt_card', 'undo'); const o2 = AS();
+    await I.Advice.mark('policy_untyped', 'done'); const o3 = AS(); // việc không có chỉ số đo được → không lưu số đo
+    await I.App.commit('t', x => { const S = I.Model.advisorState(x.settings.advisorState);
+      S.outcomes = [I.Model.outcome({ id: 'high_rate:debt_card', title: 'Nợ lãi cao: Thẻ Visa', key: 'debtBalance', ref: 'debt_card', unit: 'money', better: 'down', goal: { op: '<=', value: 0 }, before: 9000000, at: '2026-10-31' }),
+        I.Model.outcome({ id: 'life_gap', title: 'Bảo vệ', key: 'lifeGap', unit: 'money', better: 'down', goal: { op: '<=', value: 0 }, before: 900000000, at: '2026-10-01' })]; x.settings.advisorState = S; });
+    const n1 = await I.Advice.recordCheckpoints('2026-12-19'); const n2 = await I.Advice.recordCheckpoints('2026-12-19'); const o4 = AS();
+    I.App.setPref('advTab', 'todo'); location.hash = '#/advisor'; I.App.render(); await new Promise(res => setTimeout(res, 50));
+    const card = [...document.querySelectorAll('.card')].find(c => (c.querySelector('h3.card-title') || {}).textContent === 'Kết quả việc đã làm');
+    const rows = card ? [...card.querySelectorAll('.oc-row')].map(x => ({ id: x.dataset.id, tags: [...x.querySelectorAll('.oc-tags .badge')].map(b => b.textContent) })) : null;
+    return { schema: b.meta.schemaVersion, def: b.settings.advisorState.outcomes, errs: I.Validation.integrity(b).errors, d, o1, o2, o3, n1, n2, o4, rows };
+  }, raw);
+  assert.ok(r.schema >= 15); assert.deepEqual(r.def, []); assert.deepEqual(r.errs, []);
+  assert.deepEqual(r.d, [{ id: 'z', title: '', key: 'lifeGap', ref: '', unit: 'money', better: 'up', goal: null, before: null, at: '2026-12-01', d30: null, d60: null }], 'mục sai kiểu bị bỏ; trùng id giữ 1');
+  assert.deepEqual(r.o1, [{ id: 'high_rate:debt_card', title: 'Nợ lãi cao: Thẻ Visa', key: 'debtBalance', ref: 'debt_card', unit: 'money', better: 'down', goal: { op: '<=', value: 0 }, before: 4500000, at: '2026-12-19', d30: null, d60: null }]);
+  assert.deepEqual([r.o2, r.o3], [[], []]);
+  assert.deepEqual([r.n1, r.n2], [2, 0], 'chốt đúng một lần');
+  const by = Object.fromEntries(r.o4.map(o => [o.id, o]));
+  assert.deepEqual([by['high_rate:debt_card'].d30, by['high_rate:debt_card'].d60], [{ value: 4500000, on: '2026-12-19' }, null], '49 ngày: chỉ mốc 30');
+  assert.deepEqual([by.life_gap.d30, by.life_gap.d60], [{ value: 864033081, on: '2026-12-19' }, { value: 864033081, on: '2026-12-19' }], 'mở app trễ: chốt cả hai mốc, ghi ngày chốt thật');
+  assert.deepEqual(r.rows, [{ id: 'high_rate:debt_card', tags: ['Tốt lên', 'Chưa đạt điều kiện'] }, { id: 'life_gap', tags: ['Tốt lên', 'Chưa đạt điều kiện'] }]);
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P6-T4: Họp CFO tự kiểm — việc đạt điều kiện theo dữ liệu được gợi ý "Có vẻ đã xong"; chỉ khi bấm xác nhận mới thành Đã làm', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => {
+    const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw);
+    const now = '2026-11-03T00:00:00.000Z';
+    I.App.state.decisions.push(I.Model.decision({ id: 'dec_cfo_t', date: '2026-11-03', kind: 'other', fromRef: 'cfo:2026-11', thesis: 'Họp CFO tháng 11/2026 — 3 việc', wrongIf: '', reviewDate: '2026-12-01', createdAt: now, updatedAt: now,
+      checks: [{ id: 'savings_rate', status: 'info', label: 'Tỷ lệ tiết kiệm — chưa đạt' }, { id: 'high_rate:debt_card', status: 'info', label: 'Nợ lãi cao: Thẻ Visa' }, { id: 'policy_untyped', status: 'info', label: '1 hợp đồng chưa chọn loại' }] }));
+    await I.App.commit('seed', () => {}); I.App.setPref('advTab', 'cfo'); location.hash = '#/advisor'; I.App.render();
+  }, raw);
+  const row = id => p.locator(`.rule-row[data-id="${id}"]`).first();
+  assert.match(await row('savings_rate').innerText(), /Có vẻ đã xong[\s\S]*Dữ liệu hiện tại — Tỷ lệ tiết kiệm: [\d,]+%[\s\S]*≥ 20%[\s\S]*đạt/);
+  assert.match(await row('high_rate:debt_card').innerText(), /Chưa làm[\s\S]*Dữ liệu hiện tại — Dư nợ[\s\S]*chưa đạt/);
+  assert.equal(await row('policy_untyped').locator('.cfo-data').count(), 0, 'việc không có chỉ số: không hiện dòng dữ liệu');
+  const before = await p.evaluate(() => FinPilot._internal.App.state.settings.advisorState.done.savings_rate || null);
+  assert.equal(before, null, 'chưa bấm thì chưa đánh dấu');
+  await row('savings_rate').locator('button:has-text("Xác nhận đã làm")').click();
+  await p.waitForFunction(() => !!FinPilot._internal.App.state.settings.advisorState.done.savings_rate, null, { timeout: 5000 });
+  const after = await p.evaluate(() => { const S = FinPilot._internal.Model.advisorState(FinPilot._internal.App.state.settings.advisorState); return { done: S.done.savings_rate, oc: S.outcomes.find(o => o.id === 'savings_rate') }; });
+  assert.equal(after.done, '2026-12-19');
+  assert.equal(after.oc.title, 'Tỷ lệ tiết kiệm — chưa đạt'); assert.equal(after.oc.key, 'savingsRate'); assert.ok(after.oc.before >= 20);
+  assert.match(await row('savings_rate').innerText(), /Đã làm/);
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P6-T5: nhắc từ hàng đợi cố vấn — khẩn nhắc ngay, quan trọng có hạn ≤ 30 ngày nhắc ở mốc 30/7/1, không số tiền trong thông báo, tắt được', { skip }, async () => {
+  const r = await app.page.evaluate(async raw => {
+    const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw);
+    const mk = (id, severity, dueDate) => ({ id, severity, dueDate, area: 'debt', title: 'Việc ' + id, evidence: [{ label: 'Dư nợ', value: 123456789, money: true }, { label: 'Từ ngày', value: '08/01/2027' }], action: { label: 'Mở', route: 'assets' } });
+    const orig = I.Advice.queue;
+    I.Advice.queue = () => ({ items: [], top: [mk('a', 'critical'), mk('b', 'important', '2027-01-08'), mk('c', 'important', '2027-02-20')], rest: [mk('d', 'info', '2026-12-22')] });
+    try {
+      const k = (t, c = {}) => I.Notify.items(I.App.state, t, 10, { ...I.Notify.cfg(), ...c }).filter(x => x.key.startsWith('adv:'));
+      const now = k('2026-12-19');
+      return { now: now.map(x => x.key), bodies: now.map(x => x.title + ' ' + x.body), later: k('2027-01-02').map(x => x.key), last: k('2027-01-08').map(x => x.key), off: k('2026-12-19', { advice: false }).length, type: !!I.Notify.TYPES.advice };
+    } finally { I.Advice.queue = orig; }
+  }, raw);
+  assert.deepEqual(r.now, ['adv:a:now', 'adv:b:30']);
+  assert.deepEqual(r.later, ['adv:a:now', 'adv:b:7']); assert.deepEqual(r.last, ['adv:a:now', 'adv:b:1']);
+  assert.ok(r.bodies.every(b => !/123[.,]?456/.test(b)), 'không đưa số tiền vào thông báo'); assert.match(r.bodies[1], /Còn 20 ngày \(hạn 08\/01\/2027\)/);
+  assert.equal(r.off, 0); assert.equal(r.type, true);
+});
+
+test('P6-T6: báo cáo quý "Cố vấn đã làm được gì" — số đo thuần trên dữ liệu mẫu; trả trước có lãi tránh được (ước tính); quý trước qua năm đúng', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const r = await p.evaluate(async raw => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); const pick = q => ({ label: q.label, from: q.from, to: q.to, partial: q.partial, liquid: q.liquid, debt: q.debt, principal: q.principal, interest: q.interest, prepaid: q.prepaid, nPrepay: q.nPrepay, nEst: q.nEst });
+    const q4 = pick(I.Advice.quarter(st, '2026-12-19', 0)); const wrap = pick(I.Advice.quarter(st, '2027-02-10', 1));
+    const st2 = JSON.parse(JSON.stringify(st)); st2.transactions.push(I.Model.transaction({ id: 'txn_prepay_q', type: 'debt_payment', date: '2026-11-20', amount: 200000000, principal: 200000000, interest: 0, accountId: 'acc_sav', debtId: 'debt_home', prepay: true, createdAt: '2026-11-20T00:00:00.000Z', updatedAt: '' }));
+    const s2 = I.App.normalizeLoaded(st2); const q = I.Advice.quarter(s2, '2026-12-19', 0); const R = I.FinInputs.prepay(s2, 'debt_home', 200000000, 'keepPayment', '2026-12-19');
+    I.App.state = s2; await I.App.commit('seed', () => {}); I.App.setPref('advTab', 'todo'); I.App.setPref('advQuarterBack', 0); location.hash = '#/advisor'; I.App.render();
+    const card = [...document.querySelectorAll('.card')].find(c => /^Cố vấn đã làm được gì — Quý 4\/2026$/.test((c.querySelector('h3.card-title') || {}).textContent || ''));
+    return { q4, wrap, prepaid: q.prepaid, nPrepay: q.nPrepay, nEst: q.nEst, avoided: q.avoided, expect: R ? R.interestSaved : null, card: !!card, kpis: card ? card.querySelectorAll('.kpi').length : 0 };
+  }, raw);
+  assert.deepEqual(r.q4, { label: 'Quý 4/2026', from: '2026-10-01', to: '2026-12-19', partial: true, liquid: { start: 222461892, end: 249533311 }, debt: { start: 1231424663, end: 1199036392 }, principal: 49888271, interest: 22590310, prepaid: 0, nPrepay: 0, nEst: 0 });
+  assert.deepEqual([r.wrap.label, r.wrap.from, r.wrap.to, r.wrap.partial], ['Quý 4/2026', '2026-10-01', '2026-12-31', false], 'quý trước của Q1/2027 là Q4/2026');
+  assert.deepEqual([r.prepaid, r.nPrepay, r.nEst], [200000000, 1, 1]);
+  assert.ok(r.avoided > 0 && r.avoided === Math.max(0, r.expect), 'lãi tránh được = FinEngine.prepayVsInvest trên dư nợ hiện tại');
+  assert.equal(r.card, true); assert.equal(r.kpis, 5);
+  assert.deepEqual(app.errors.slice(errs0), []);
 });

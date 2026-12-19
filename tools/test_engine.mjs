@@ -516,3 +516,22 @@ test('P5-T4 retirementPlan: FI và nghỉ hưu dùng chung một đường tích
   assert.equal(E.retirementPlan({ ...base, investable: 8e9 }).fi.yearsToFI, 0);
   assert.equal(E.retirementPlan({ ...base, monthlySavings: 0, returnPct: 4, investable: 1e8 }).fi.status, 'not_reached');
 });
+
+test('P6-T1 (engine): khép vòng cố vấn — điều kiện đạt, so trước/sau không quy công, mốc chốt số 30/60 ngày, mốc nhắc 30/7/1', () => {
+  assert.equal(E.metricMet(0, { op: '<=', value: 0 }), true); assert.equal(E.metricMet(5.9, { op: '>=', value: 6 }), false);
+  assert.equal(E.metricMet(null, { op: '>=', value: 6 }), null, 'thiếu số → không đoán'); assert.equal(E.metricMet(3, null), null); assert.equal(E.metricMet(3, { op: '==', value: 3 }), null);
+  assert.deepEqual(E.outcomeChange(4500000, 0, 'down'), { delta: -4500000, dir: 'better' });
+  assert.deepEqual(E.outcomeChange(2.9, 2.5, 'up'), { delta: -0.3999999999999999, dir: 'worse' });
+  assert.equal(E.outcomeChange(10, 10.02, 'up', 0.05).dir, 'same'); assert.equal(E.outcomeChange(null, 3, 'up'), null);
+  assert.deepEqual(E.dueCheckpoints('2026-11-19', '2026-12-18'), [], '29 ngày: chưa đến mốc');
+  assert.deepEqual(E.dueCheckpoints('2026-11-19', '2026-12-19'), ['d30']);
+  assert.deepEqual(E.dueCheckpoints('2026-10-01', '2026-12-19'), ['d30', 'd60'], 'mở app trễ: chốt cả hai mốc');
+  assert.deepEqual(E.dueCheckpoints('2026-10-01', '2026-12-19', { d30: { value: 1, on: '2026-11-01' } }), ['d60'], 'mốc đã chốt thì thôi');
+  assert.deepEqual(E.dueCheckpoints(undefined, '2026-12-19'), []);
+  const T = '2026-12-19';
+  assert.equal(E.adviceReminder({ severity: 'critical' }, T), 'now');
+  assert.equal(E.adviceReminder({ severity: 'important' }, T), null, 'việc quan trọng không có hạn: không nhắc');
+  assert.equal(E.adviceReminder({ severity: 'info', dueDate: '2026-12-20' }, T), null, '"nên biết" không nhắc');
+  assert.deepEqual(['2027-02-02', '2027-01-18', '2026-12-26', '2026-12-20', '2026-12-19', '2026-12-01'].map(d => E.adviceReminder({ severity: 'important', dueDate: d }, T)), [null, '30', '7', '1', '1', '1']);
+  assert.equal(E.adviceReminder({ severity: 'critical', dueDate: '2027-01-10' }, T), '30');
+});
