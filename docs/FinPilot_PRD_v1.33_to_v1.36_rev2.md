@@ -559,6 +559,8 @@ interface TaxRuleSet {
 > - Bỏ `Planner.pit` / `Planner.cover` cũ; mọi nơi dùng chung `FinEngine.vnPIT` / `protectionGap` qua `FinInputs` (một nguồn duy nhất).
 > - Sửa lỗi có từ trước: đường dẫn `debts` không tồn tại (FinCal/NLQuery bị đưa về Tổng quan), nay trỏ về `assets`.
 > - Giá cổ phiếu (dữ liệu công khai) vẫn có trong gói Claude khi tắt số tiền; khối lượng và giá trị nắm giữ thì ẩn.
+>
+> ✅ **v1.36.1:** sửa lỗi lộ số tiền khi bật chế độ ẩn số tiền. Trước đó hơn 100 chỗ trên 10 trang vẫn hiện số, cùng nhãn số trên biểu đồ. Nguyên nhân: số tiền bị ghép thẳng vào câu chữ thay vì đặt trong `.money`. Cách sửa là thêm lưới an toàn `MoneyMask` (MutationObserver), tự che mọi số tiền xuất hiện trong trang, kể cả thông báo nổi và hộp thoại. Số công khai (biểu thuế, mức bảo hiểm tiền gửi) gắn `.pub` nên vẫn đọc được. Có test hồi quy.
 
 ---
 

@@ -417,3 +417,29 @@ test('P4-T4/T5/T6: Hồ sơ Demo — dữ liệu mẫu, không đồng bộ/PIN,
     assert.deepEqual(A.errors, []);
   } finally { await A.close(); }
 });
+
+test('v1.36.1: ẩn số tiền — không còn số tiền lộ trong câu chữ hay nhãn biểu đồ; số công khai (.pub) và ô nhập giữ nguyên', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const unit = await p.evaluate(async () => {
+    const box = document.createElement('div'); box.innerHTML = '<p>còn 12 năm nếu giữ mức trả 24 tr/tháng, dư nợ 1.199.036.392 ₫ (−632k); 4 khoản trước 30%</p><p class="pub">Giảm trừ 15.500.000 ₫</p><textarea>5 tr</textarea>';
+    document.body.append(box); await new Promise(r => setTimeout(r, 0));
+    const m = [...box.querySelectorAll('.money')].map(x => x.textContent); const txt = box.querySelector('p').textContent; box.remove(); return { m, txt };
+  });
+  assert.deepEqual(unit.m, ['24 tr', '1.199.036.392 ₫', '−632k'], 'bọc đúng số tiền, không bọc "4 khoản"/"30%", bỏ qua .pub và textarea');
+  assert.equal(unit.txt, 'còn 12 năm nếu giữ mức trả 24 tr/tháng, dư nợ 1.199.036.392 ₫ (−632k); 4 khoản trước 30%', 'chữ hiển thị không đổi');
+  await p.evaluate(raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); I.App.setPref('privacyMode', true); I.App.applyPrivacy(); }, raw);
+  const RE = /\d{1,3}(\.\d{3})+\s?(₫|đ)|[+−-]?\d+([,.]\d+)?\s?(tr|triệu|tỷ|nghìn|k)(?![a-zà-ỹA-Z])/;
+  const leaks = {};
+  for (const [route, tab] of [['dashboard'], ['transactions'], ['accounts'], ['savings'], ['reports'], ['advisor', 'overview'], ['assets'], ['discipline'], ['layers'], ['health'], ['settings']]) {
+    await p.evaluate(([r, t]) => { const I = FinPilot._internal; if (t) I.App.setPref('advTab', t); location.hash = '#/' + r; I.App.render(); document.querySelectorAll('details').forEach(d => { d.open = true; }); }, [route, tab]);
+    await p.waitForTimeout(200);
+    const l = await p.evaluate(src => { const RE = new RegExp(src); const out = []; const w = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { const el = n.parentElement; if (!el || !RE.test(n.nodeValue) || el.closest('.money,.pub,script,style,textarea,option,select')) continue; out.push(n.nodeValue.trim().slice(0, 80)); } return out; }, RE.source);
+    if (l.length) leaks[route] = l;
+  }
+  assert.deepEqual(leaks, {}, 'không có số tiền nằm ngoài .money khi bật ẩn số tiền');
+  await p.evaluate(() => { FinPilot._internal.Toast.show('Đã ghi 5.000.000 ₫'); }); await p.waitForTimeout(100);
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('.money')].some(x => x.textContent === '5.000.000 ₫' && x.closest('.toast, #toast, [class*=toast]'))), 'thông báo nổi cũng được che');
+  await p.evaluate(() => { const I = FinPilot._internal; I.App.setPref('privacyMode', false); I.App.applyPrivacy(); I.App.setPref('advTab', 'todo'); });
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
