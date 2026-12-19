@@ -1,0 +1,15 @@
+# Công cụ phát triển FinPilot
+
+Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Kiểm thử mức app cần thêm Playwright + Chromium; máy không có thì phần đó tự bỏ qua.
+
+| Lệnh | Việc |
+|---|---|
+| `node --test "tools/test_*.mjs"` | Chạy toàn bộ kiểm thử (engine thuần + mức app) |
+| `node tools/check_release.mjs` | Kiểm tra trước khi phát hành (bản offline trùng khít, tên cache sw.js theo phiên bản, cú pháp script, khối engine) |
+| `node tools/fixtures/build_demo_v9.mjs` | Sinh lại dữ liệu mẫu tất định `tools/fixtures/demo_state_v9.json` |
+| `UPDATE_SNAPSHOTS=1 node --test tools/test_app.mjs` | Ghi lại snapshot tính toán, **chỉ** khi cố ý đổi cách tính (ghi rõ lý do trong commit) |
+
+## Quy ước
+- Công thức tài chính mới đặt trong khối `@@FINENGINE` của `index.html`, dưới dạng hàm thuần: không DOM, không biến ngoài khối, ngày truyền vào tường minh. `test_engine.mjs` chạy khối này trong sandbox trống để bảo đảm điều đó.
+- Mỗi lần phát hành: tăng `APP_VERSION`, đặt `CACHE = 'finpilot-shell-v<APP_VERSION>'` trong `sw.js`, chạy `cp index.html FinPilot_Offline.html`, rồi chạy 2 lệnh kiểm tra ở trên.
+- Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`.

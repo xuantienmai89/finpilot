@@ -939,7 +939,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.32.1';
+const APP_VERSION = '1.32.2';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 9; // v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -1009,6 +1009,91 @@ const EMOJIS = ['💼', '🎁', '🏪', '📈', '➕', '🍜', '🏠', '🚗', '
 class AppError extends Error {
   constructor(message, fields) { super(message); this.name = 'AppError'; this.fields = fields || null; }
 }
+
+/* @@FINENGINE:BEGIN — v1.32.2: ĐỘNG CƠ TÀI CHÍNH THUẦN.
+   Quy ước (được tools/test_engine.mjs kiểm tra tự động):
+   - Không dùng DOM, App, StorageService, Util, DateUtil hay bất kỳ biến nào ngoài khối này; không đọc giờ hệ thống
+     (ngày luôn truyền vào tường minh). Chỉ nhận số/chuỗi/mảng thuần, trả kết quả thuần.
+   - Không trả NaN/Infinity: không tính được thì trả null.
+   - Module bên ngoài (CapitalWaterfall, DebtPlan, Advisor…) chỉ đọc dữ liệu từ state rồi gọi vào đây. */
+const FinEngine = (() => {
+  'use strict';
+  const num = x => typeof x === 'number' && Number.isFinite(x);
+
+  /** Giá trị tương lai của khoản góp đều hằng tháng (cuối kỳ), lãi kép theo tháng. */
+  function fvAnnuity(monthly, ratePct, years) {
+    const i = ratePct / 100 / 12, n = Math.round(years * 12);
+    return i ? monthly * ((Math.pow(1 + i, n) - 1) / i) : monthly * n;
+  }
+
+  /** Tiền trả đều mỗi tháng (gốc + lãi) của khoản vay P, lãi năm annualRatePct %, n tháng. Làm tròn tới đồng. */
+  function pmt(principal, annualRatePct, months) {
+    const P = Math.max(0, Number(principal) || 0);
+    const n = Math.max(0, Math.round(Number(months) || 0));
+    if (P === 0 || n === 0) return 0;
+    const r = (Number(annualRatePct) || 0) / 100 / 12;
+    if (r <= 0) return Math.round(P / n);
+    const f = Math.pow(1 + r, n);
+    return Math.round((P * r * f) / (f - 1));
+  }
+
+  /**
+   * Số tháng để trả hết dư nợ nếu mỗi tháng trả đều `payment` (gốc + lãi), lãi = dư nợ × lãi suất/12,
+   * và mỗi tháng phát sinh thêm `newDebt`. null = không bao giờ hết (tiền trả không đủ lãi + nợ mới) hoặc > maxMonths.
+   */
+  function debtPayoffMonths({ balance, ratePct, payment, newDebt = 0, maxMonths = 600 }) {
+    if (!(payment > 0)) return null;
+    let b = balance; const r = ratePct / 100 / 12;
+    for (let n = 1; n <= maxMonths; n++) {
+      const princ = payment - b * r - newDebt;
+      if (princ <= 0) return null;
+      b -= princ;
+      if (b <= 0) return n;
+    }
+    return null;
+  }
+
+  /**
+   * Tháp ưu tiên dòng tiền (v1.21): Tầng 1 quỹ dự phòng → Tầng 2 nợ lãi cao (avalanche) → Tầng 3 DCA.
+   * debts: [{ bal, rate, hasRate, ...bất kỳ }] — trả lại đúng các object đó (đã lọc, sắp xếp) trong t2.debts.
+   */
+  function waterfallTiers({ enabled, availableCash, monthlyExpense, fund, minEmergencyMonths, debts, highInterestThreshold, plannedDca, overrideActive }) {
+    const monthly = num(monthlyExpense) ? monthlyExpense : 0;
+    const freeCashFlow = Math.max(0, availableCash);
+    // ---- Tầng 1
+    const target1 = Math.round(minEmergencyMonths * monthly);
+    const months1 = monthly > 0 ? fund / monthly : null;
+    const shortfall1 = monthly > 0 ? Math.max(0, target1 - fund) : 0;
+    const status1 = !monthly ? 'nodata' : shortfall1 > 0 ? 'active' : 'passed';
+    // ---- Tầng 2 (Debt Avalanche): lãi cao trước, cùng lãi thì dư nợ lớn trước
+    const high = (debts || []).filter(x => x.bal > 0 && x.hasRate && x.rate >= highInterestThreshold)
+      .sort((a, b) => b.rate - a.rate || b.bal - a.bal);
+    let shortfall2 = 0; for (const x of high) shortfall2 += x.bal;
+    const t1ok = status1 !== 'active';
+    const status2 = !high.length ? 'passed' : t1ok ? 'active' : 'waiting';
+    // ---- Tầng 3
+    const afterGates = Math.max(0, availableCash - shortfall1 - shortfall2);
+    const safeDca = Math.min(plannedDca, afterGates);
+    const gatesOpen = t1ok && status2 === 'passed';
+    const status3 = !enabled ? 'off' : gatesOpen ? 'unlocked' : overrideActive ? 'override' : 'locked';
+    // ---- Định tuyến dòng tiền nhàn rỗi theo thứ tự nghiêm ngặt
+    let rest = freeCashFlow;
+    const toTier1 = Math.min(rest, shortfall1); rest -= toTier1;
+    const toTier2 = t1ok ? Math.min(rest, shortfall2) : 0; rest -= toTier2;
+    const toTier3 = gatesOpen ? Math.min(rest, plannedDca) : 0; rest -= toTier3;
+    const priority = !enabled ? 0 : status1 === 'active' ? 1 : status2 === 'active' ? 2 : 3;
+    return {
+      freeCashFlow, gatesOpen, afterGates, priority,
+      t1: { status: status1, target: target1, months: months1, shortfall: shortfall1, monthly },
+      t2: { status: status2, debts: high, shortfall: shortfall2 },
+      t3: { status: status3, safeDcaAmount: gatesOpen ? safeDca : 0 },
+      route: { toTier1, toTier2, toTier3, leftover: rest }
+    };
+  }
+
+  return Object.freeze({ VERSION: 1, fvAnnuity, pmt, debtPayoffMonths, waterfallTiers });
+})();
+/* @@FINENGINE:END */
 
 const Util = {
   uid(prefix = 'id') {
@@ -1741,7 +1826,7 @@ const Advisor = {
     return { r: this.DEFAULT_RATE, src: 'giả định — đặt "mốc lợi suất" ở Quỹ & lớp tài sản để dùng số của bạn' };
   },
   /** Giá trị tương lai của khoản góp đều hằng tháng (cuối kỳ), lãi kép theo tháng. */
-  fv(monthly, ratePct, years) { const i = ratePct / 100 / 12, n = Math.round(years * 12); return i ? monthly * ((Math.pow(1 + i, n) - 1) / i) : monthly * n; },
+  fv(monthly, ratePct, years) { return FinEngine.fvAnnuity(monthly, ratePct, years); },
   catOf(st, id) { return st.categories.find(c => c.id === id) || null; },
   /** Thói quen = danh mục chi linh hoạt có ≥ 6 khoản trong 90 ngày gần nhất. Bình quân quy đổi theo số ngày thực có dữ liệu. */
   habit(st, catId, asOf = DateUtil.today()) {
@@ -3047,11 +3132,7 @@ const DebtPlan = {
     const noRate = debts.filter(x => x.d.interestRate === null || x.d.interestRate === undefined);
     const rate = Util.sum(debts, x => x.bal * (Number(x.d.interestRate) || 0)) / remaining; // %/năm, bình quân theo dư nợ
     // Mô phỏng: mỗi tháng trả đúng mức bình quân (gốc + lãi), lãi = dư nợ × lãi suất/12, gốc giảm phần còn lại trừ nợ mới phát sinh.
-    let months = null;
-    if (hist.length && pay > 0) {
-      let b = remaining; const r = rate / 100 / 12;
-      for (let n = 1; n <= 600; n++) { const princ = pay - b * r - newDebt; if (princ <= 0) break; b -= princ; if (b <= 0) { months = n; break; } }
-    }
+    const months = hist.length && pay > 0 ? FinEngine.debtPayoffMonths({ balance: remaining, ratePct: rate, payment: pay, newDebt }) : null;
     const paidAll = Util.sum(Array.from(Ledger.debtStats(st).values()), x => x.principalPaid);
     const top = debts.filter(x => Number(x.d.interestRate) > 0).sort((a, b) => b.d.interestRate - a.d.interestRate)[0] || null;
     // netDebtChange3M: biến động dư nợ ròng bình quân/tháng (âm = nợ giảm, dương = nợ tăng do vay mới > trả).
@@ -3104,34 +3185,20 @@ const CapitalWaterfall = {
       const sp = (typeof Discipline !== 'undefined' && Discipline.view(st).cfg) ? Discipline.spendable(st, today) : null;
       const availableCash = sp ? sp.available : cur.liquid;
       const freeCashFlow = Math.max(0, availableCash);
-      // ---- Tầng 1
+      // ---- Đọc dữ liệu từ state; phần tính tầng nằm trong FinEngine.waterfallTiers (hàm thuần, có kiểm thử).
       const exp = Insights.avgMonthlyExpense(st); const monthly = exp ? exp.avg : 0;
       const eg = st.goals.find(g => g.type === 'emergency' && g.status !== 'done' && g.status !== 'archived') || st.goals.find(g => g.type === 'emergency');
       const fund = eg ? Goals.progress(st, eg, today).saved : cur.liquid;
-      const target1 = Math.round(cfg.minEmergencyMonths * monthly);
-      const months1 = monthly > 0 ? fund / monthly : null;
-      const shortfall1 = monthly > 0 ? Math.max(0, target1 - fund) : 0;
-      const t1 = { status: !monthly ? 'nodata' : shortfall1 > 0 ? 'active' : 'passed', fund, target: target1, months: months1, minMonths: cfg.minEmergencyMonths, monthly, shortfall: shortfall1, source: eg ? 'goal' : 'liquid', goal: eg || null };
-      // ---- Tầng 2 (Debt Avalanche)
-      const debts = st.debts.map(d => ({ d, bal: Math.max(0, cur.debtBalances.get(d.id) || 0), rate: Number(d.interestRate) || 0 }))
-        .filter(x => x.bal > 0 && x.d.interestRate !== null && x.d.interestRate !== undefined && x.rate >= cfg.highInterestThreshold)
-        .sort((a, b) => b.rate - a.rate || b.bal - a.bal);
-      const shortfall2 = Util.sum(debts, x => x.bal);
-      const t1ok = t1.status !== 'active';
-      const t2 = { status: !debts.length ? 'passed' : t1ok ? 'active' : 'waiting', debts, shortfall: shortfall2, threshold: cfg.highInterestThreshold, target: debts[0] || null };
-      // ---- Tầng 3
+      const debtItems = st.debts.map(d => ({ d, bal: Math.max(0, cur.debtBalances.get(d.id) || 0), rate: Number(d.interestRate) || 0, hasRate: d.interestRate !== null && d.interestRate !== undefined }));
       const plan = this.dcaPlan(st);
-      const afterGates = Math.max(0, availableCash - shortfall1 - shortfall2);
-      const safeDcaAmount = Math.min(plan.amount, afterGates);
-      const gatesOpen = t1ok && t2.status === 'passed';
       const ov = cfg.override && plan.lines.length && plan.lines.some(o => cfg.override.refs.includes(this.lineRef(o))) ? cfg.override : null;
-      const t3 = { status: !cfg.enabled ? 'off' : gatesOpen ? 'unlocked' : ov ? 'override' : 'locked', plan, plannedDca: plan.amount, safeDcaAmount: gatesOpen ? safeDcaAmount : 0, override: ov };
-      // ---- định tuyến dòng tiền nhàn rỗi theo thứ tự nghiêm ngặt
-      let rest = freeCashFlow;
-      const toTier1 = Math.min(rest, shortfall1); rest -= toTier1;
-      const toTier2 = t1ok ? Math.min(rest, shortfall2) : 0; rest -= toTier2;
-      const toTier3 = gatesOpen ? Math.min(rest, plan.amount) : 0; rest -= toTier3;
-      const priority = !cfg.enabled ? 0 : t1.status === 'active' ? 1 : t2.status === 'active' ? 2 : 3;
+      const E = FinEngine.waterfallTiers({ enabled: cfg.enabled, availableCash, monthlyExpense: monthly, fund, minEmergencyMonths: cfg.minEmergencyMonths, debts: debtItems, highInterestThreshold: cfg.highInterestThreshold, plannedDca: plan.amount, overrideActive: !!ov });
+      const debts = E.t2.debts.map(({ d, bal, rate }) => ({ d, bal, rate }));
+      const t1 = { status: E.t1.status, fund, target: E.t1.target, months: E.t1.months, minMonths: cfg.minEmergencyMonths, monthly: E.t1.monthly, shortfall: E.t1.shortfall, source: eg ? 'goal' : 'liquid', goal: eg || null };
+      const t2 = { status: E.t2.status, debts, shortfall: E.t2.shortfall, threshold: cfg.highInterestThreshold, target: debts[0] || null };
+      const t3 = { status: E.t3.status, plan, plannedDca: plan.amount, safeDcaAmount: E.t3.safeDcaAmount, override: ov };
+      const gatesOpen = E.gatesOpen; const priority = E.priority;
+      const { toTier1, toTier2, toTier3, leftover: rest } = E.route;
       const reason = priority === 1 ? (t2.debts.length ? `Tạm khóa để ưu tiên Quỹ dự phòng & Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%` : 'Tạm khóa để ưu tiên Quỹ dự phòng') : priority === 2 ? `Tạm khóa để ưu tiên trả Nợ lãi ${t2.debts[0].rate.toLocaleString('vi-VN')}%/năm` : '';
       return { cfg, enabled: cfg.enabled, availableCash, freeCashFlow, t1, t2, t3, route: { toTier1, toTier2, toTier3, leftover: rest }, priority, reason,
         /** Lệnh DCA bị hoãn theo tháp (không tính các dòng đã được mở khóa thủ công). */

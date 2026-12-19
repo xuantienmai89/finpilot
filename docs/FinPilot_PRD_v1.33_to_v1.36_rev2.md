@@ -33,7 +33,7 @@
 | Thẻ tín dụng là **loại tài khoản** `credit_card` với `creditLimit/statementDay/dueDay` | Thẻ là **khoản nợ** `DEBT_TYPES.credit_card` với `stmtDay`, `dueDay`, `creditLimit` (`Model.cardCycle`), có sẵn kỳ sao kê, tỷ lệ dùng hạn mức (dòng ~12655), lịch hạn trả (v1.32). | **Bỏ.** Thêm loại tài khoản sẽ phá sổ cái (số dư âm, chuyển khoản trả thẻ bị đếm 2 lần). Chỉ thêm `includeInCardReserve`, `minPaymentPct` vào `debt`. |
 | 4 thẻ mới ở `#/health` (Runway, DTI, DSCR, Động cơ TS ròng) | `Pages.health` đã có: Tài sản ròng, Tỷ lệ tiết kiệm, Quỹ dự phòng riêng, **Thanh khoản (runway)**, **Trả nợ/thu nhập (DSR ≈ DTI)**, Nợ/tổng tài sản, Mã lớn nhất/TS ròng, Sinh dòng tiền, Thu nhập thụ động/chi tiêu, cùng danh sách "Việc tiếp theo". | **Nâng cấp thẻ hiện có, không thêm thẻ trùng.** Chỉ thêm DSCR và Động cơ TS ròng. |
 | `AssetLayerV11 { id, name, targetWeightPct, driftTolerancePct }` | Lớp tài sản là **6 khóa cố định** (`Layers.KEYS`: reserve, defensive, income, growth, risk, use). Mục tiêu nằm ở `settings.layerPlan.targets{}` và biên độ ở `layerPlan.band` (mặc định 5). | **Bỏ entity mới.** Engine tái cân bằng đọc trực tiếp `layerPlan`. |
-| `Holding.sector` + bảng mapping VN30 | Đã có `holding.sector`, collection `sectors` (v7), `holding.targetPct`. | Bảng mapping chỉ dùng để **gợi ý** khi `sector` còn trống, không ghi đè. |
+| `Holding.sector` + bảng mapping VN30 | Đã có `holding.sector`, nhưng đây là **id tham chiếu tới collection `sectors`** (hồ sơ ngành v7, `Validation` cảnh báo nếu id không tồn tại), không phải chữ tự do. Có thêm `holding.targetPct`. | Bảng mapping chỉ dùng để **gợi ý**: khi người dùng bấm áp dụng, tạo (hoặc dùng lại) hồ sơ ngành tương ứng rồi gắn id. Không ghi đè. |
 | Collection mới `PortfolioCashflow` cho XIRR | `holding.trades[]` (ngày, mua/bán, KL, giá, **phí + thuế `f`**), giao dịch `type:'investment'` (`direction` in/out) và giao dịch cổ tức (`isDividendCat`). | **Không tạo collection.** Dòng tiền XIRR được **suy ra** từ dữ liệu sẵn có. Nhập tay riêng sẽ lệch với sổ lệnh. |
 | `safeDCA` mới có khấu trừ thẻ | `CapitalWaterfall.compute()` đã có Tầng 1–2–3, `safeDcaAmount`, `availableCash = Discipline.spendable().available` (đã trừ **chi cố định sắp tới** từ `recurring`, gồm cả `debt_payment`). | Sửa công thức trong `CapitalWaterfall`, không viết hàm song song. Xem lỗi đếm trùng ở A3.1. |
 | `Debt.interestMode` fixed / floating | Đã có `debt.rateType` (`fixed`/`floating`) và nguyên tắc `noFloatingDebt` trong `layerPlan`. | Mở rộng `rateType`, không tạo trường song song. |
@@ -47,6 +47,12 @@
 Dư nợ thẻ (lãi ~25–36%/năm) đã nằm trong **Tầng 2** (`shortfall2`) khi `interestRate ≥ highInterestThreshold`. Nếu người dùng tạo giao dịch định kỳ trả thẻ, khoản đó cũng đã bị trừ trong `spendable.fixed`. Công thức PRD (`availableCash − cardReserve − tier1 − tier2`) trừ thêm lần nữa.
 *Ví dụ:* tiền khả dụng 30tr, thẻ nợ 12tr lãi 30%, Tầng 1 thiếu 5tr. PRD ra `safeDCA = 1tr`, đúng phải là **13tr**.
 → `cardReserve` chỉ gồm phần dư nợ thẻ **chưa** nằm trong Tầng 2 và **chưa** có lịch trả định kỳ trong kỳ (test P1-T6, P1-T7).
+
+**A3.1b — (phát hiện khi làm Phase 0, đã tái hiện trên fixture) Thẻ trả đủ mỗi tháng vẫn khóa DCA.**
+Tầng 2 hiện coi **toàn bộ** dư nợ thẻ là "nợ lãi cao 30%", kể cả chi tiêu *trong kỳ*, chưa đến hạn và không chịu lãi. Người dùng trả đủ sao kê mỗi tháng gần như **không bao giờ** mở được Tầng 3 (fixture: 4,5tr quẹt thẻ trong tháng 12 khóa lệnh DCA 8tr).
+→ Tầng 2 chỉ tính phần thẻ **đang chịu lãi**: dư nợ sao kê đã quá `dueDay` chưa trả hết (revolving). Phần trong kỳ và phần sao kê chưa đến hạn đi vào `cardReserve`. Sửa cách này giải quyết cả đếm trùng (A3.1) lẫn khóa nhầm (test P1-T6b).
+
+> **Ngữ nghĩa `safeDcaAmount` của app:** chỉ khác 0 khi **cả** Tầng 1 và Tầng 2 đã đạt (`gatesOpen`). Số "tiền còn lại sau các tầng" mà PRD gốc gọi là `safeDCA` tương ứng với `afterGates` trong `FinEngine.waterfallTiers`. Các test P1-T4/T6 bên dưới dùng `afterGates`.
 
 **A3.2 — Runway "sinh tồn" bỏ quên nghĩa vụ trả nợ.**
 Khi mất thu nhập, khoản vay nhà vẫn phải trả. Với Hồ sơ Demo (sinh tồn 18tr, trả nợ 16tr), PRD báo runway gấp gần **2 lần** thực tế. Bản thân Stress-Test của PRD lại cộng nợ vào (`mandatoryOutflow`), nên hai con số mâu thuẫn nhau.
@@ -186,7 +192,7 @@ Mở rộng "Tổng kết cuối tháng" (v1.32) thành biên bản: 5 chỉ s�
 ### C0. Guardrails bắt buộc (thay mục 0 của PRD gốc)
 
 **C0.1 — Kiến trúc engine trong file đơn.**
-Toàn bộ công thức mới nằm trong **một khối** ở `index.html`, đặt trước `const Pages = {}`:
+Toàn bộ công thức mới nằm trong **một khối** ở `index.html`, đặt **ngay sau `class AppError`, trước `const Util`** (để mọi module dùng được; đã làm ở v1.32.2):
 ```js
 /* @@FINENGINE:BEGIN — pure functions: không DOM, không App/StorageService, không Date.now() ngầm */
 const FinEngine = (() => {
@@ -196,8 +202,10 @@ const FinEngine = (() => {
 /* @@FINENGINE:END */
 ```
 - Code UI gọi `FinEngine.*`. Hàm adapter (đọc `st` → input thuần) đặt **ngoài** khối, ví dụ `FinInputs.burn(st, today)`.
-- `tools/test_engine.mjs` (Node ≥ 18, **không cài thư viện**, dùng `node:test` + `node:assert`): đọc `index.html`, cắt đoạn giữa 2 marker, `new Function(code + '; return FinEngine;')()`, rồi chạy Golden Tests. Lệnh: `node --test tools/`.
-- Thêm `tools/check_release.mjs`: (a) `index.html` và `FinPilot_Offline.html` giống nhau byte-for-byte, (b) `APP_VERSION` khớp tag phát hành, (c) `sw.js` đã đổi `CACHE`, (d) chạy được `node --check` trên script đã cắt.
+- `tools/test_engine.mjs` (Node ≥ 18, **không cài thư viện**, dùng `node:test` + `node:assert`): đọc `index.html`, cắt đoạn giữa 2 marker, chạy trong **sandbox `vm` trống** (engine lỡ tham chiếu `App`/`Util`… sẽ ném lỗi), quét tham chiếu cấm, chạy Golden Tests và so ngẫu nhiên với bản sao nguyên văn của mã cũ.
+- `tools/test_app.mjs` (cần Playwright; **tự bỏ qua** nếu máy không có): chạy app thật trong Chromium với đồng hồ cố định 19/12/2026 và chặn mạng ngoài, nạp `tools/fixtures/demo_state_v9.json`, rồi kiểm tra toàn vẹn, chuẩn hóa idempotent, snapshot tính toán (`tools/fixtures/snapshots/app_calc.json`, ghi lại bằng `UPDATE_SNAPSHOTS=1` khi **cố ý** đổi cách tính) và render 17 trang không lỗi/NaN.
+- Lệnh chạy tất cả: `node --test "tools/test_*.mjs"` (Node 22 không nhận `node --test tools/`).
+- `tools/check_release.mjs`: (a) `index.html` ≡ `FinPilot_Offline.html`, (b) đọc được `APP_VERSION`/`SCHEMA_VERSION`, (c) `sw.js` có `CACHE = 'finpilot-shell-v<APP_VERSION>'`, (d) script chính biên dịch được, (e) khối engine có đúng 1 lần, (f) tài nguyên trong `sw.js` tồn tại.
 
 **C0.2 — Migration mềm, idempotent.**
 - Thêm trường bằng cách mở rộng `Model.*()`, luôn có giá trị mặc định an toàn khi thiếu. **Không bao giờ** xóa hoặc đổi tên trường cũ.
@@ -219,7 +227,7 @@ Số tiền tuyệt đối bọc class `money` (cơ chế `privacyMode` sẵn c�
 Engine trả `status` thuần (`below`/`within`/`above`/`no_data`) so với **ngưỡng truyền vào**. UI chỉ tô màu đỏ/vàng khi người dùng đã ký ngưỡng trong IPS; nếu chưa ký thì hiện "Chưa đặt ngưỡng · đặt ngay".
 
 **C0.7 — Kiểm chứng cuối mỗi Phase.**
-`node --test tools/` pass 100%, `node tools/check_release.mjs` pass, nạp backup v9 không lỗi, kiểm tra thủ công giao diện 375px và 1280px ở chế độ sáng/tối và chế độ ẩn số tiền.
+`node --test "tools/test_*.mjs"` pass 100%, `node tools/check_release.mjs` pass, nạp backup v9 không lỗi, kiểm tra thủ công giao diện 375px và 1280px ở chế độ sáng/tối và chế độ ẩn số tiền.
 
 ---
 
@@ -229,6 +237,8 @@ Engine trả `status` thuần (`below`/`within`/`above`/`no_data`) so với **ng
 3. Thêm `fixtures/demo_state_v9.json` (sinh tất định từ `today = 2026-12-19`) làm dữ liệu test chung.
 
 **Hoàn thành khi:** có ≥ 15 test xanh và kết quả trên UI không đổi.
+
+> ✅ **Đã hoàn thành ở v1.32.2:** 20/20 test xanh (16 engine + 4 mức app), snapshot 6 biến thể khớp mã gốc, đã thử cố ý gây lỗi để chắc snapshot bắt được sai lệch.
 
 ---
 
@@ -294,6 +304,7 @@ Migration: `ips` thiếu thì dùng mặc định với các ngưỡng `null`; `
 *E. `cardReserve({ cards, tier2DebtIds, scheduledDebtIds, cycle })`*
 - Chỉ tính các thẻ có `includeInCardReserve !== false` mà `id ∉ tier2DebtIds` và `id ∉ scheduledDebtIds`.
 - Số giữ lại = dư nợ **đã chốt sao kê chưa trả** (lấy từ hàm kỳ thẻ hiện có, `stmtBal − paid`), cộng tùy chọn chi tiêu kỳ hiện tại (`settings.cardReserveMode: 'statement'|'all'`, mặc định `statement`).
+- **Đồng thời sửa Tầng 2 (A3.1b):** với thẻ, `bal` truyền vào `waterfallTiers` chỉ là phần đang chịu lãi (sao kê quá hạn chưa trả). Phần còn lại thuộc `cardReserve`.
 - Kết quả đi vào `CapitalWaterfall` như một khoản trừ của `availableCash`, hiển thị bằng câu: *"Khả dụng = Tiền tự do − Chi cố định sắp tới − Dự phòng trả thẻ (chưa nằm trong Tầng 2) = X"*.
 
 *F. `forecast90({ startLiquid, events, today })`* (B3)
@@ -327,7 +338,7 @@ interface SettingsV11 extends SettingsV10 {
     maxSingleStockPctNW: number | null;   // gợi ý 15 — tính trên TÀI SẢN RÒNG (đã có trên Health)
   }
 }
-// holding: không thêm trường. sector trống → gợi ý từ SECTOR_HINTS (bảng VN30 của PRD gốc), chỉ điền khi người dùng bấm "Áp dụng gợi ý".
+// holding: không thêm trường. sector (id hồ sơ ngành) trống → gợi ý từ SECTOR_HINTS (bảng VN30 của PRD gốc); bấm "Áp dụng gợi ý" thì tạo/dùng lại bản ghi `sectors` rồi gắn id.
 ```
 
 **2.2. Engine (`FinEngine.portfolio`)**
@@ -523,8 +534,9 @@ interface TaxRuleSet {
 | 🆕 P1-T2b | như P1-T2 nhưng `ips` chưa ký (ngưỡng null) | `dtiStatus = null`, `dscrStatus = null` (UI không tô màu) |
 | ✅ P1-T3 | netIncome 40tr, không nợ | `dtiPct = 0`, `dscr = null` |
 | 🆕 P1-T3b | netIncome 0, debtService 5tr | `dtiPct = null`, `dtiStatus = 'no_income'`, không NaN/Infinity |
-| ✏️ P1-T4 | available 30tr, thẻ 12tr **lãi null** (không vào Tầng 2), tier1 thiếu 5tr, tier2 0, planned 15tr | `cardReserve = 12tr`, `effective = 18tr`, `safeDCA = 13tr` |
-| 🆕 P1-T6 | **chống đếm trùng:** như P1-T4 nhưng thẻ lãi 30% ≥ ngưỡng 10 nên vào Tầng 2 (shortfall2 = 12tr) | `cardReserve = 0`, `safeDCA = min(15, 30−5−12) = 13tr` (PRD gốc ra 1tr ❌) |
+| ✏️ P1-T4 | available 30tr, thẻ 12tr **lãi null** (không vào Tầng 2), tier1 thiếu 5tr, tier2 0, planned 15tr | `cardReserve = 12tr`, `effective = 18tr`, `afterGates = 13tr`, `safeDcaAmount = 0` (Tầng 1 chưa đạt) |
+| 🆕 P1-T6 | **chống đếm trùng:** như P1-T4 nhưng 12tr là dư nợ sao kê quá hạn, lãi 30% ≥ ngưỡng 10 nên vào Tầng 2 | `cardReserve = 0`, `afterGates = 30−5−12 = 13tr` (PRD gốc ra 1tr ❌) |
+| 🆕 P1-T6b | **không khóa nhầm:** fixture demo (thẻ 4,5tr chi trong kỳ, chưa đến hạn, trả đủ mỗi tháng) | Thẻ **không** có trong `t2.debts`; 4,5tr vào `cardReserve`; Tầng 3 mở khi Tầng 1 đạt |
 | 🆕 P1-T7 | thẻ lãi null nhưng đã có `recurring` trả thẻ 12tr trong kỳ | `cardReserve = 0` |
 | ✅ P1-T5 | nwStart 1 tỷ, nwEnd 1,01 tỷ, thu 50tr, chi 25tr, market −15tr | `savings = +25tr`, `market = −15tr`, `unexplained = 0` |
 | 🆕 P1-T5b | như trên nhưng market = −5tr | `unexplained = −10tr`, có gợi ý đối chiếu số dư |
@@ -587,7 +599,7 @@ Lưu file này vào `docs/` của repo. Chạy lần lượt từng lệnh; ki�
 1. Tạo khối /* @@FINENGINE:BEGIN */ const FinEngine = (...)() /* @@FINENGINE:END */ trong index.html.
 2. Tạo tools/test_engine.mjs (node:test, không cài gói nào) cắt khối engine ra để test; tạo tools/check_release.mjs.
 3. Chuyển nguyên trạng phần thuần của Advisor.fv, CapitalWaterfall, DebtPlan vào FinEngine, viết characterization tests P0-T1..T3.
-4. Chạy `node --test tools/` và `node tools/check_release.mjs`, đồng bộ FinPilot_Offline.html, bump APP_VERSION 1.32.2 và CACHE trong sw.js. Báo cáo kết quả.
+4. Chạy `node --test "tools/test_*.mjs"` và `node tools/check_release.mjs`, đồng bộ FinPilot_Offline.html, bump APP_VERSION 1.32.2 và CACHE trong sw.js. Báo cáo kết quả.
 ```
 
 ### Lệnh PHASE 1 (v1.33 · schema v10)
