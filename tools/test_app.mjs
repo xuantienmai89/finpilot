@@ -750,3 +750,70 @@ test('P7-T7: Cài đặt → Thuế có quy tắc lương hưu BHXH sửa đư�
   assert.equal(await p.evaluate(() => FinPilot._internal.FinInputs.bhxhRules(FinPilot._internal.App.state).age.m.capMonths), 744);
   assert.deepEqual(app.errors.slice(errs0), []);
 });
+
+/* ---------------- v1.40 — Nhập liệu & hộ gia đình ---------------- */
+test('P8-T1: đọc tin nhắn ngân hàng — 40/40 mẫu ẩn danh đúng số tiền, chiều, ngày (v1.39 đọc đúng 36/40); dán cả loạt cho cùng kết quả; tin OTP/khuyến mãi không thành giao dịch', { skip }, async () => {
+  const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/sms_samples.json'), 'utf8'));
+  const r = await app.page.evaluate(C => {
+    const P = FinPilot._internal.SmsParse;
+    const one = C.samples.map(s => { const p = P.parse(s.text, C.today); return { n: p.length, amount: p[0].amount, date: p[0].dateGuess ? null : p[0].date, acct: p[0].acct, desc: p[0].desc }; });
+    const all = P.parse(C.samples.map(s => s.text).join('\n\n'), C.today).map(x => x.amount);
+    return { one, all, neg: C.negatives.map(s => P.parse(s.text, C.today)[0].amount) };
+  }, C);
+  const bad = C.samples.map((s, i) => [s, r.one[i]]).filter(([s, x]) => x.n !== 1 || x.amount !== s.amount || x.date !== s.date).map(([s, x]) => `${s.bank}: ${JSON.stringify(x)}`);
+  assert.deepEqual(bad, [], 'mọi mẫu đọc đúng');
+  assert.deepEqual(r.all, C.samples.map(s => s.amount), 'dán cả loạt (cách nhau dòng trống) tách đúng từng tin');
+  assert.ok(C.samples.every((s, i) => !s.acct || r.one[i].acct), 'tin có số tài khoản thì nhận ra đuôi tài khoản');
+  assert.deepEqual(r.neg, C.negatives.map(() => null));
+  assert.deepEqual(r.one.filter(x => /[\/:]\s*$|\d{1,2}\/\d{1,2}/.test(x.desc)).map(x => x.desc), [], 'nội dung không còn sót ngày giờ / dấu treo');
+  assert.equal(r.one[28].desc, 'Bạn đã thanh toán thành công cho GRAB');
+});
+
+test('P8-T3: hộp duyệt — dán 3 tin: 1 khớp kỳ định kỳ chưa ghi, 1 trùng trong lần dán (bỏ chọn sẵn); nhập xong kỳ đó được tính là đã ghi', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => { const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw);
+    st.transactions = st.transactions.filter(t => !(t.recurringId === 'rec_bill' && t.recurringDate === '2026-12-03'));
+    I.App.state = I.App.normalizeLoaded(st); await I.App.commit('seed', () => {}); I.Pages.stmtImport({ sms: true }); }, raw);
+  await p.waitForTimeout(200);
+  const due0 = await p.evaluate(() => FinPilot._internal.Recurring.due(FinPilot._internal.App.state, '2026-12-19').map(o => o.rule.id + '@' + o.date));
+  assert.deepEqual(due0, ['rec_bill@2026-12-03']);
+  const msg = 'TK 0123xxx456|GD: -3,450,000VND 04/12/26 10:15|SD: 12,000,000VND|ND: THANH TOAN DIEN NUOC INTERNET T12';
+  await p.selectOption('select[name=stmt_target]', 'a:acc_bank');
+  await p.fill('textarea[name=stmt_paste]', [msg, msg, 'TK 0123xxx456|GD: -45,000VND 04/12/26 12:00|SD: 11,955,000VND|ND: CAFE'].join('\n\n'));
+  await p.click('.modal button:has-text("Đọc dữ liệu")'); await p.waitForTimeout(300);
+  const txt = await p.locator('.modal .stmt-table').innerText();
+  assert.match(txt, /khớp định kỳ: Điện nước internet · kỳ 03\/12\/2026 · tiền lệch/); assert.match(txt, /trùng dòng 2 trong lần dán/);
+  assert.match(await p.locator('.modal').innerText(), /2\/3 dòng được chọn[\s\S]*1 dòng khớp khoản định kỳ/);
+  await p.click('.modal button:has-text("Nhập 2 giao dịch")'); await p.waitForTimeout(500);
+  const r = await p.evaluate(() => { const I = FinPilot._internal; const st = I.App.state; const t = st.transactions.find(x => x.recurringId === 'rec_bill' && x.recurringDate === '2026-12-03');
+    const rule = st.recurring.find(x => x.id === 'rec_bill');
+    return { t: t && { amount: t.amount, date: t.date, cat: t.categoryId === rule.template.categoryId, tag: t.tags }, due: I.Recurring.due(st, '2026-12-19').length, n: st.transactions.filter(x => x.date === '2026-12-04' && x.tags.includes('tin-nhan')).length }; });
+  assert.deepEqual(r, { t: { amount: 3450000, date: '2026-12-04', cat: true, tag: ['tin-nhan'] }, due: 0, n: 2 });
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P8-T4: xem chung hộ gia đình — mở file sao lưu của người kia (thường và mã hóa), cộng đúng, chỉ đọc: dữ liệu của bạn không đổi, tải lại là mất', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  const prep = await p.evaluate(async raw => { const I = FinPilot._internal; I.Pages.household = null; I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {});
+    const other = I.App.normalizeLoaded(raw); other.settings.currencySymbol = '₫'; const plain = JSON.stringify(I.ImportExport.buildBackup(other));
+    const enc = await I.BackupCrypto.encrypt(plain, 'matkhau-chung-123');
+    I.App.setPref('advTab', 'overview'); location.hash = '#/advisor'; I.App.render();
+    const me = I.FinInputs.member(I.App.state, '2026-12-19'); const them = I.FinInputs.member(I.App.normalizeLoaded(other), '2026-12-19');
+    return { plain, enc, before: JSON.stringify(I.App.state), sum: I.FinEngine.householdSum([me, them]) }; }, raw);
+  await p.waitForTimeout(300);
+  const card = p.locator('.card:has(h3.card-title:text-is("Xem chung hộ gia đình"))');
+  assert.match(await card.innerText(), /Mở file sao lưu của người kia/);
+  await card.locator('input[name=hh_file]').setInputFiles({ name: 'vo_backup.json', mimeType: 'application/json', buffer: Buffer.from(prep.plain) }); await p.waitForTimeout(600);
+  let txt = await card.innerText();
+  assert.match(txt, /Tài sản ròng cả nhà/); assert.match(txt, /Bạn\s+Người kia\s+Cả nhà/); assert.match(txt, /vo_backup\.json/);
+  const got = await p.evaluate(() => { const I = FinPilot._internal; return { part: I.Pages.household.part, me: I.FinInputs.member(I.App.state, '2026-12-19'), state: JSON.stringify(I.App.state), pref: JSON.stringify(I.App.prefs).includes('vo_backup') }; });
+  assert.equal(I_sum(got), prep.sum.netWorth); assert.equal(got.state, prep.before, 'dữ liệu của bạn không đổi'); assert.equal(got.pref, false, 'không lưu vào tùy chọn');
+  // File mã hóa: hỏi mật khẩu.
+  await card.locator('input[name=hh_file]').setInputFiles({ name: 'vo_mahoa.json', mimeType: 'application/json', buffer: Buffer.from(prep.enc) }); await p.waitForTimeout(400);
+  await p.fill('.modal input[type=password]', 'matkhau-chung-123'); await p.locator('.modal .btn-primary').last().click(); await p.waitForTimeout(2500);
+  txt = await card.innerText(); assert.match(txt, /vo_mahoa\.json/);
+  await card.locator('button:has-text("Bỏ dữ liệu người kia")').click(); await p.waitForTimeout(300);
+  assert.match(await card.innerText(), /Mở file sao lưu của người kia/);
+  assert.deepEqual(app.errors.slice(errs0), []);
+  function I_sum(g) { return g.me.netWorth + g.part.netWorth; }
+});

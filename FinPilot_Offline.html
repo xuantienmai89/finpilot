@@ -947,7 +947,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.39.0';
+const APP_VERSION = '1.40.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 16; // v16 (1.39): settings.retirement thêm gender / birthMonth / contribYears / avgSalary / contribOngoing (ước tính lương hưu BHXH); settings.bhxhRules (quy tắc lương hưu sửa được); settings.ips.returnVolPct (độ biến động lợi suất cho dải P10/P50/P90). v15 (1.38): settings.advisorState.outcomes (số đo trước/sau của việc cố vấn đã làm: chỉ số, giá trị lúc bấm "Đã làm", chốt số sau 30 và 60 ngày). v14 (1.37): settings.retirement (giả định nghỉ hưu & tự do tài chính — chuyển từ tùy chọn thiết bị prefs.retire vào dữ liệu: đồng bộ, sao lưu được; tuổi nghỉ không còn mặc định ngầm). v13 (1.36): settings.docs (bảo hiểm) thêm coverage / policyKind / insured; settings.ips thêm dependents / coverageYears / maxPremiumToIncomePct / swrPct; settings.taxRules (bộ quy tắc thuế TNCN theo ngày hiệu lực); settings.advisorState (việc cố vấn đã làm / tạm ẩn). v12 (1.35): khoản vay thêm rateType 'promo_then_floating', promoRate / promoEndDate / refRate / margin, prepayPenaltySteps, purpose; settings.ips.prepayRiskPremiumPct. v11 (1.34): settings.ips thêm benchmarkSavingsRate / benchmarkTargetReturn / maxSingleStockPct / maxSingleSectorPct / maxSingleStockPctNW (ngưỡng danh mục do người dùng ký). v10 (1.33): khoản nợ thêm minPaymentPct / includeInCardReserve / contractualPayment, giao dịch trả nợ thêm cờ prepay (trả trước hạn), settings.ips (ngưỡng do người dùng ký). v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -1793,12 +1793,57 @@ const FinEngine = (() => {
     for (const c of cols) { c.sort(); p10.push(at(c, 0.1)); p50.push(at(c, 0.5)); p90.push(at(c, 0.9)); }
     return { paths: P, seed: num(seed) ? Math.floor(seed) : 1, years, p10, p50, p90 };
   }
-  return Object.freeze({ VERSION: 8, fvAnnuity, pmt, debtPayoffMonths, waterfallTiers,
+  /* ================= v1.40 — HỘP DUYỆT GIAO DỊCH ================= */
+  /** Trùng TRONG cùng một lần dán (dán một tin hai lần, hoặc SMS và thông báo đẩy của cùng giao dịch): cùng ngày, cùng chiều, cùng số tiền
+   *  và cùng khóa nội dung (hoặc một bên trống). items: [{ date, amount, type, key }] → mảng chỉ số của dòng đầu tiên mà dòng đó trùng (−1 nếu không). */
+  function batchDupes(items = []) {
+    const out = []; const seen = new Map();
+    items.forEach((x, i) => {
+      if (!x || !num(x.amount) || typeof x.date !== 'string') { out.push(-1); return; }
+      const k = `${x.date}|${x.type}|${x.amount}`; const prev = seen.get(k) || [];
+      const hit = prev.find(j => { const a = items[j].key || '', b = x.key || ''; return !a || !b || a === b; });
+      out.push(hit === undefined ? -1 : hit); if (hit === undefined) seen.set(k, prev.concat(i));
+    });
+    return out;
+  }
+  /** Khớp giao dịch dán vào với kỳ định kỳ CHƯA ghi. items: [{ date, amount, type, acct }], occ: [{ ruleId, date, amount, type, acct }].
+   *  Điều kiện: cùng chiều, cùng tài khoản (nếu kỳ có ghi tài khoản), số tiền lệch ≤ tolPct%, ngày giao dịch trong [kỳ − before, kỳ + after].
+   *  Mỗi kỳ và mỗi giao dịch dùng tối đa một lần; ghép theo cặp gần nhất (ngày rồi tiền). → mảng { occ: chỉ số kỳ, days, exact } | null theo từng item. */
+  function matchRecurring(items = [], occ = [], { tolPct = 5, before = 7, after = 10 } = {}) {
+    const pairs = [];
+    items.forEach((x, i) => {
+      if (!x || !num(x.amount) || x.amount <= 0 || typeof x.date !== 'string') return;
+      occ.forEach((o, j) => {
+        if (!o || o.type !== x.type || !num(o.amount) || o.amount <= 0 || typeof o.date !== 'string') return;
+        if (o.acct && x.acct && o.acct !== x.acct) return;
+        const days = isoToDays(x.date) - isoToDays(o.date); if (!Number.isFinite(days) || days < -before || days > after) return;
+        const diff = Math.abs(x.amount - o.amount) / o.amount * 100; if (diff > tolPct + 1e-9) return;
+        pairs.push({ i, j, days, diff });
+      });
+    });
+    pairs.sort((a, b) => Math.abs(a.days) - Math.abs(b.days) || a.diff - b.diff || a.i - b.i || a.j - b.j);
+    const out = items.map(() => null); const used = new Set();
+    for (const p of pairs) if (out[p.i] === null && !used.has(p.j)) { out[p.i] = { occ: p.j, days: p.days, exact: p.diff === 0 }; used.add(p.j); }
+    return out;
+  }
+  /* ================= v1.40 — XEM CHUNG HỘ GIA ĐÌNH (chỉ đọc) ================= */
+  /** Cộng số liệu của các thành viên. parts: [{ netWorth, totalAssets, liabilities, liquid, income, spend, debtService, ok }]. Thành viên chưa đủ dữ liệu dòng tiền
+   *  (ok = false) vẫn cộng tài sản/nợ nhưng không cộng thu chi, và kết quả ghi flowComplete = false. Tỷ lệ tính trên tổng, không lấy trung bình tỷ lệ. */
+  function householdSum(parts = []) {
+    const P = parts.filter(Boolean); const add = k => P.reduce((a, x) => a + nz(x[k]), 0); const flow = P.filter(x => x.ok !== false);
+    const addF = k => flow.reduce((a, x) => a + nz(x[k]), 0);
+    const income = addF('income'), spend = addF('spend'), debtService = addF('debtService');
+    return { members: P.length, netWorth: round0(add('netWorth')), totalAssets: round0(add('totalAssets')), liabilities: round0(add('liabilities')), liquid: round0(add('liquid')),
+      income: round0(income), spend: round0(spend), debtService: round0(debtService), surplus: round0(income - spend - debtService), flowComplete: flow.length === P.length,
+      savingsRatePct: income > 0 ? round1((income - spend - debtService) / income * 100) : null, dtiPct: income > 0 ? round1(debtService / income * 100) : null,
+      runwayMonths: spend > 0 ? round1(add('liquid') / spend) : null };
+  }
+  return Object.freeze({ VERSION: 9, fvAnnuity, pmt, debtPayoffMonths, waterfallTiers,
     isoToDays, daysToIso, sinkingMonthly, burnRates, debtService, healthRatios, netWorthAttribution, cardSplit, cardReserve, forecast90,
     xirr, counterfactual, totalReturn, rebalanceWithNewCash, concentration,
     monthsBetween, amortize, ratePath, incomeShock, rateReset, rateShock, marketCrash, combined, bigPurchase, penaltyAt, prepayVsInvest,
     protectionGap, pickTaxRules, vnPIT, pitLevers, fiNumber, retirementPlan, sanitizeFreeText, rankAdvice,
-    metricMet, outcomeChange, dueCheckpoints, adviceReminder, vnRetireAge, bhxhRateYears, bhxhPension, prng, simulate });
+    metricMet, outcomeChange, dueCheckpoints, adviceReminder, vnRetireAge, bhxhRateYears, bhxhPension, prng, simulate, batchDupes, matchRecurring, householdSum });
 })();
 /* @@FINENGINE:END */
 
@@ -4333,6 +4378,12 @@ const FinInputs = {
     });
   },
   bhxhRules(st) { return Model.bhxhRules(st.settings && st.settings.bhxhRules); },
+  /** v1.40 — Số liệu một thành viên cho Xem chung hộ gia đình: tài sản ròng hôm nay + thu chi bình quân các tháng trọn gần nhất (cùng cửa sổ với Khám sức khỏe). */
+  member(st, today = DateUtil.today()) {
+    const cur = Ledger.current(st); const B = this.burn(st, today); const ok = B.status === 'ok';
+    return { netWorth: cur.netWorth, totalAssets: cur.totalAssets, liabilities: cur.liabilities, liquid: Math.round(this.liquid(st, today)), ok,
+      income: ok ? Math.round(B.window.income) : 0, spend: ok ? B.essentialAvg + B.flexibleAvg + B.financialAvg : 0, debtService: ok ? B.ds.total : 0 };
+  },
   /** v1.39 — Ước tính lương hưu BHXH từ settings.retirement. Số năm đóng lúc hưởng = đã đóng + (nếu còn đóng) phần còn lại đến lúc thôi việc
    *  (tuổi dự định nghỉ, chưa đặt thì tuổi nghỉ theo luật). Thôi việc trước tuổi luật → chờ đến tháng hưởng theo luật (bắc cầu); sau tuổi luật → hưởng
    *  từ tháng sau khi thôi việc. Chưa nhập tháng sinh: giả định tháng 12 (tuổi hưởng muộn nhất trong năm — phía an toàn). */
@@ -11011,6 +11062,52 @@ Pages.retireCard = function (st, today = DateUtil.today(), { cls = 'span-12' } =
   }
   return C.card('Dự phóng nghỉ hưu', body, { cls, sub: 'Cùng mô hình với Tự do tài chính · giả định lưu trong dữ liệu của bạn (đồng bộ, sao lưu được)' });
 };
+/** v1.40 — Xem chung hộ gia đình (chỉ đọc). Dữ liệu người kia lấy từ file sao lưu của họ (kể cả file mã hóa), chỉ nằm trong bộ nhớ của tab:
+ *  không ghi vào dữ liệu của bạn, không đồng bộ, tải lại trang là mất. */
+Pages.household = null;
+Pages.householdLoad = function (file) {
+  if (!file) return; if (file.size > 60 * 1024 * 1024) return Toast.show('File quá lớn — không phải file sao lưu hợp lệ.', { type: 'error' });
+  const reader = new FileReader();
+  reader.onerror = () => Toast.show('Không đọc được file.', { type: 'error' });
+  reader.onload = async () => {
+    let text = String(reader.result); const enc = BackupCrypto.sniff(text);
+    if (enc) { const pw = await Pages.askBackupPassword({ confirm: false, title: 'File sao lưu đã mã hóa' }); if (pw === null) return;
+      try { text = await BackupCrypto.decrypt(enc, pw); } catch (e) { return Toast.show(e.message || String(e), { type: 'error' }); } }
+    const res = ImportExport.parse(text); if (!res.ok) return Toast.show('File không hợp lệ: ' + (res.errors[0] || ''), { type: 'error', timeout: 8000 });
+    try { Pages.household = Pages.householdFrom(res.dataset, file.name, res.exportedAt); } catch (e) { return Toast.show(e.message || String(e), { type: 'error' }); }
+    Toast.show('Đã mở dữ liệu người kia — chỉ xem, không lưu vào dữ liệu của bạn.', { type: 'success' }); App.render();
+  };
+  reader.readAsText(file, 'utf-8');
+};
+Pages.householdFrom = function (dataset, name, exportedAt) {
+  const st = App.normalizeLoaded({ meta: { schemaVersion: SCHEMA_VERSION }, ...Util.clone(dataset) });
+  return { name: String(name || 'file').slice(0, 60), exportedAt: exportedAt || '', asOf: DateUtil.today(), part: FinInputs.member(st, DateUtil.today()), counts: { txns: st.transactions.length } };
+};
+Pages.householdCard = function (st, today = DateUtil.today(), { cls = 'span-12' } = {}) {
+  const X = Pages.household; const file = h('input', { type: 'file', accept: '.json,application/json', name: 'hh_file', style: { display: 'none' }, onchange: e => Pages.householdLoad(e.target.files && e.target.files[0]) });
+  const pick = C.btn(X ? 'Đổi file' : 'Mở file sao lưu của người kia', () => file.click(), { icon: 'upload', cls: X ? 'btn-sm btn-ghost' : 'btn-sm btn-primary' });
+  if (!X) return C.card('Xem chung hộ gia đình', h('div', {},
+    h('p', { class: 'small' }, 'Gộp tài sản ròng và dòng tiền của bạn với vợ/chồng để xem bức tranh cả nhà. Người kia xuất file sao lưu (Cài đặt → Sao lưu, có thể mã hóa) rồi gửi cho bạn.'),
+    h('ul', { class: 'pol-list small muted' }, h('li', {}, 'Chỉ xem: không ghi vào dữ liệu của bạn, không đồng bộ, tải lại trang là mất.'), h('li', {}, 'File đọc ngay trên máy này, không gửi đi đâu.')),
+    h('div', { class: 'btn-group mt-8' }, pick), file), { cls, sub: 'Chỉ đọc · dữ liệu người kia nằm trong bộ nhớ, không lưu' });
+  const me = FinInputs.member(st, today); const S = FinEngine.householdSum([me, X.part]); const Mc = v => C.money(Math.round(v)); const pc = v => (v === null ? '—' : pctVN(v));
+  const row = (label, k, fmt = Mc) => h('tr', {}, h('td', {}, label), h('td', { class: 'num' }, fmt(me[k] ?? null)), h('td', { class: 'num' }, fmt(X.part[k] ?? null)), h('td', { class: 'num' }, h('b', {}, fmt(S[k]))));
+  const flowNote = !S.flowComplete ? C.callout('info', `${!me.ok ? 'Bạn' : 'Người kia'} chưa có đủ 1 tháng trọn dữ liệu thu chi — dòng tiền cả nhà mới tính phần đã có.`, 'info') : '';
+  const body = h('div', {},
+    h('div', { class: 'kpi-grid mb-12' },
+      C.kpi({ label: 'Tài sản ròng cả nhà', value: Mc(S.netWorth), featured: true, sub: h('span', {}, 'tài sản ', Mc(S.totalAssets), ' · nợ ', Mc(S.liabilities)) }),
+      C.kpi({ label: 'Dư mỗi tháng', value: Mc(S.surplus), tone: S.surplus >= 0 ? 'green' : 'red', sub: `tỷ lệ để dành ${pc(S.savingsRatePct)}` }),
+      C.kpi({ label: 'Trả nợ / thu nhập', value: pc(S.dtiPct), sub: h('span', {}, 'trả nợ ', Mc(S.debtService), '/tháng') }),
+      C.kpi({ label: 'Tiền mặt đủ chi', value: S.runwayMonths === null ? '—' : `${String(S.runwayMonths).replace('.', ',')} tháng`, sub: h('span', {}, 'thanh khoản ', Mc(S.liquid)) })),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
+      h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { class: 'num' }, 'Bạn'), h('th', { class: 'num' }, 'Người kia'), h('th', { class: 'num' }, 'Cả nhà'))),
+      h('tbody', {}, row('Tài sản ròng', 'netWorth'), row('Tổng tài sản', 'totalAssets'), row('Tổng nợ', 'liabilities'), row('Thanh khoản', 'liquid'),
+        row('Thu nhập/tháng', 'income'), row('Chi sinh hoạt/tháng', 'spend'), row('Trả nợ/tháng', 'debtService')))),
+    flowNote,
+    h('p', { class: 'tiny muted mt-8' }, `File: ${X.name}${X.exportedAt ? ` · xuất lúc ${DateUtil.dateTimeVN(X.exportedAt)}` : ''}. Thu chi bình quân các tháng trọn gần nhất của mỗi người. Tiền hai người chuyển cho nhau bị tính ở cả thu (người nhận) và chi (người gửi) — app chưa nhận ra; khoản chung ghi ở "Quỹ chung" vẫn tính riêng theo ai trả. Tài sản đứng tên chung mà cả hai cùng ghi sẽ bị cộng hai lần.`),
+    h('div', { class: 'btn-group mt-8' }, pick, C.btn('Bỏ dữ liệu người kia', () => { Pages.household = null; App.render(); }, { cls: 'btn-sm btn-ghost', icon: 'trash' })), file);
+  return C.card('Xem chung hộ gia đình', body, { cls, sub: 'Chỉ đọc · dữ liệu người kia nằm trong bộ nhớ, không lưu' });
+};
 /** v1.36 — Máy tính thuế TNCN từ lương theo bộ quy tắc hiệu lực từng tháng (Cài đặt → Thuế sửa được). */
 Pages.LEVER = { dependent: 'Đăng ký thêm 1 người phụ thuộc', pension: 'Đóng hưu trí tự nguyện / bảo hiểm hưu trí (tối đa 1 tr/tháng được trừ)', settlement: 'Tự quyết toán cuối năm (giảm trừ chưa dùng hết bù cho thu nhập vãng lai đã khấu trừ 10%)' };
 Pages.taxCalc = function (st, { cls = 'span-6', title = 'Thuế TNCN từ lương' } = {}) {
@@ -11308,6 +11405,9 @@ Pages.advisor = function (view) {
 
   /* ---- 5b. Dự phóng nghỉ hưu — v1.37: cùng mô hình với thẻ Tự do tài chính, giả định lưu trong dữ liệu ---- */
   grid.append(Pages.retireCard(st, today));
+
+  /* ---- 5c. v1.40 — Xem chung hộ gia đình: đọc file sao lưu của người kia, chỉ giữ trong bộ nhớ ---- */
+  grid.append(Pages.householdCard(st, today));
 
   /* ---- 6–7. v1.36: thuế theo bộ quy tắc từng tháng; bảo hiểm theo Lá chắn bảo vệ ---- */
   grid.append(Pages.taxCalc(st));
@@ -13844,7 +13944,7 @@ Pages.stmtImport = function (opt = {}) {
       if (cs) { cs.classList.add('stmt-cat'); cs.addEventListener('change', () => { it.categoryId = cs.value; it.src = 'user'; }); }
       return h('tr', { class: it.err ? 'stmt-err' : it.dup ? 'stmt-dup' : '' },
         h('td', {}, cb), h('td', { class: 'small nowrap' }, it.date ? DateUtil.toVN(it.date) : '—'),
-        h('td', { class: 'small stmt-desc', title: it.desc }, it.desc || h('span', { class: 'muted' }, '(trống)'), it.dup ? h('div', {}, C.badge('có thể đã có', 'amber')) : null, it.err ? h('div', { class: 'tiny neg', text: it.err }) : null),
+        h('td', { class: 'small stmt-desc', title: it.desc }, it.desc || h('span', { class: 'muted' }, '(trống)'), it.dup ? h('div', {}, C.badge(it.dupBatch ? `trùng dòng ${it.dupBatch} trong lần dán` : 'có thể đã có', 'amber')) : null, it.rec ? h('div', {}, C.badge(`khớp định kỳ: ${it.rec.name} · kỳ ${DateUtil.toVN(it.rec.date)}${it.rec.exact ? '' : ' · tiền lệch'}`, 'blue')) : null, it.err ? h('div', { class: 'tiny neg', text: it.err }) : null),
         h('td', { class: 'num small ' + (it.type === 'income' ? 'pos' : 'neg') }, it.amount ? (it.type === 'income' ? '+' : '−') + M(it.amount) : '—'),
         h('td', {}, cs || ''));
     };
@@ -13856,9 +13956,9 @@ Pages.stmtImport = function (opt = {}) {
   };
   const updSum = () => {
     const s = items.filter(i => i.sel && !i.err); const inc = Util.sum(s.filter(i => i.type === 'income'), i => i.amount), exp = Util.sum(s.filter(i => i.type === 'expense'), i => i.amount);
-    const dup = items.filter(i => i.dup).length, bad = items.filter(i => i.err).length, other = s.filter(i => i.src === 'other').length;
+    const dup = items.filter(i => i.dup).length, bad = items.filter(i => i.err).length, other = s.filter(i => i.src === 'other').length, rec = s.filter(i => i.rec).length;
     sumEl.replaceChildren(h('b', {}, `${s.length}/${items.length} dòng được chọn`), ` · thu ${M(inc)} · chi ${M(exp)}`,
-      dup ? h('span', { class: 'warn-text' }, ` · ${dup} dòng có vẻ đã ghi (bỏ chọn sẵn)`) : '', bad ? h('span', { class: 'muted' }, ` · ${bad} dòng lỗi bị bỏ qua`) : '',
+      dup ? h('span', { class: 'warn-text' }, ` · ${dup} dòng có vẻ đã ghi hoặc trùng (bỏ chọn sẵn)`) : '', rec ? h('span', {}, ` · ${rec} dòng khớp khoản định kỳ (sẽ đánh dấu kỳ đó đã ghi)`) : '', bad ? h('span', { class: 'muted' }, ` · ${bad} dòng lỗi bị bỏ qua`) : '',
       other ? h('div', { class: 'tiny muted' }, `${other} dòng chưa đoán được danh mục (đang để "Khác") — sửa trực tiếp trong bảng.`) : '');
     goBtn.disabled = !s.length; goBtn.textContent = s.length ? `Nhập ${s.length} giao dịch` : 'Nhập';
   };
@@ -14890,6 +14990,9 @@ const SmsParse = {
     m = /\b(tang|giam|ghi co|ghi no|nhan|tru)\s*[:：]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/.exec(n); if (m) return { sign: /tang|ghi co|nhan/.test(m[1]) ? '+' : '-', v: this.num(m[2]) };
     m = /(?:so tien|\bgd\b|\bst\b)\s*[:：]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})/.exec(n);
     if (m) { const sign = this.INC_WORD.test(n) ? '+' : this.EXP_WORD.test(n) ? '-' : null; if (sign) return { sign, v: this.num(m[1]) }; }
+    // v1.40 — ví điện tử / thẻ: "đã thanh toán 150.000đ", "vừa nhận được 500.000đ", "đã chi tiêu 150,000 VND". Chỉ xét từ khóa ĐỨNG TRƯỚC số tiền (không đọc phần nội dung phía sau).
+    m = /(\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:vnd|vnđ|đ|d)(?![a-z])/.exec(n);
+    if (m && !/%|uu dai|khuyen mai|\btoi da\b|\botp\b|\bma xac thuc\b/.test(n)) { const pre = n.slice(0, m.index); const sign = /(nhan duoc|vua nhan|duoc cong|ghi co|\btang\b)/.test(pre) ? '+' : /(thanh toan|chi tieu|\bda chi\b|\btru\b|\bgiam\b|ghi no|chuyen di|\brut\b)/.test(pre) ? '-' : null; if (sign) return { sign, v: this.num(m[1]) }; }
     return null;
   },
   date(raw, today) {
@@ -14901,11 +15004,14 @@ const SmsParse = {
   },
   desc(raw) {
     const m = /(?:\bND\s*GD\b|\bND\b|N[ộo]i\s*dung(?:\s*giao\s*d[ịi]ch|\s*GD)?|\bGD\s*:(?=\s*[A-Za-zÀ-ỹ])|\bRef\b|M[ôo]\s*t[ảa]|\bDesc(?:ription)?\b|\bGhi\s*ch[úu]\b)\s*[:.]?\s*([\s\S]+)/i.exec(raw);
-    let d = m ? m[1] : raw.replace(/[+-]?\s?\d[\d.,]*\s*(VND|VNĐ|đ)?/gi, ' ');
+    // v1.40 — tin không có nhãn nội dung (ví điện tử): bỏ ngày giờ trước khi bỏ số tiền, rồi bỏ chữ "lúc/vào/ngày" còn treo ở cuối.
+    // Không có nhãn nội dung nhưng có chữ đứng SAU số dư (Techcombank một dòng: "… So du:5,320,000 GRAB*FOOD 15/12/2026") → lấy phần đó.
+    const tail = m ? null : /(?:\bSD\b|S[ốo] d[ưu])\s*[:：]?\s*[\d.,]+\s*(?:VND|VNĐ|đ)?[\s.|,;]*([A-Za-zÀ-ỹ*][\s\S]*)$/i.exec(raw);
+    let d = m ? m[1] : tail ? tail[1] : raw.replace(/\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?/g, ' ').replace(/\d{1,2}[:h]\d{2}(?::\d{2})?p?/gi, ' ').replace(/[+-]?\s?\d[\d.,]*\s*(VND|VNĐ|đ|d(?![a-zà-ỹ]))?/gi, ' ').replace(/\s+(?:l[úu]c|v[àa]o|ng[àa]y|thành công|thanh cong)?[\s:.,;\/]*$/i, '').replace(/\s+/g, ' ');
     d = d.replace(/\|?\s*(?:SD|Số dư|So du)\s*[:：]?.*$/i, '').replace(/\s*(?:l[úu]c\s*)?\d{1,2}[:h]\d{2}(?::\d{2})?\s*$/i, '').replace(/\s*\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?(?:\s+\d{1,2}:\d{2}(?::\d{2})?)?\s*$/, '').replace(/^[\s|:.\-]+|[\s|.]+$/g, '').replace(/\s+/g, ' ');
     return d.slice(0, 300);
   },
-  acct(raw) { const m = /(?:\bTK\b|T[àa]i kho[ảa]n(?:\s+thanh to[áa]n)?|\bAcc(?:ount)?\b|\bSTK\b)\s*[:]?\s*([*xX.\d]*\d{3,})(?=\D|$)/i.exec(raw); return m ? m[1].replace(/\D/g, '').slice(-4) : ''; },
+  acct(raw) { const m = /(?:\bTK|T[àa]i kho[ảa]n(?:\s+thanh to[áa]n)?|\bAcc(?:ount)?\b|\bSTK\b|\bTh[ẻe](?:\s+(?:VISA|Master(?:card)?|JCB|Napas|t[íi]n d[ụu]ng|ghi n[ợo]))?)\s*[:]?\s*(?:[A-Z]{2,10}\s+)?([*xX.\d][*xX.\d ]*\d{3,})(?=\D|$)/i.exec(raw); return m ? m[1].replace(/\D/g, '').slice(-4) : ''; },
   /** → [{ raw, date, desc, amount (± theo thu/chi), acct, err }] */
   parse(text, today = DateUtil.today()) {
     return this.split(text).map(raw => {
@@ -16484,11 +16590,26 @@ const StmtImport = {
       if (it.err) it.sel = false;
       out.push(it);
     }
-    return out;
+    return this.review(out, st, target);
+  },
+  /** v1.40 — Hộp duyệt: (1) trùng trong cùng lần dán → bỏ chọn sẵn; (2) khớp kỳ định kỳ chưa ghi (cùng chiều, cùng tài khoản, lệch ≤ 5% tiền,
+   *  trong 7 ngày trước đến 10 ngày sau kỳ) → gắn recurringId/recurringDate để kỳ đó được tính là đã ghi, danh mục lấy theo khoản định kỳ. */
+  review(items, st, target) {
+    const ok = items.map(it => (!it.err && !it.dup ? it : null));
+    const dd = FinEngine.batchDupes(ok.map(it => (it ? { date: it.date, amount: it.amount, type: it.type, key: this.key(it.desc) } : null)));
+    dd.forEach((j, i) => { if (j >= 0) { const it = items[i]; it.dup = true; it.dupBatch = items[j].row; it.sel = false; ok[i] = null; } });
+    const dates = ok.filter(Boolean).map(it => it.date).sort(); if (!dates.length) return items;
+    const acct = target.debtId ? 'd:' + target.debtId : 'a:' + target.accountId; const until = DateUtil.addDays(dates[dates.length - 1], 7);
+    const occ = Recurring.due(st, until).filter(o => (o.rule.template.type === 'expense' || o.rule.template.type === 'income') && o.date >= DateUtil.addDays(dates[0], -10))
+      .map(o => { const t = o.rule.template; return { ruleId: o.rule.id, name: o.rule.name, date: o.date, amount: Recurring.amount(t), type: t.type, acct: t.debtId ? 'd:' + t.debtId : t.accountId ? 'a:' + t.accountId : '', categoryId: t.categoryId }; });
+    if (!occ.length) return items;
+    const M = FinEngine.matchRecurring(ok.map(it => (it ? { date: it.date, amount: it.amount, type: it.type, acct } : null)), occ);
+    M.forEach((m, i) => { if (!m) return; const o = occ[m.occ]; const it = items[i]; it.rec = { ruleId: o.ruleId, date: o.date, name: o.name, exact: m.exact, days: m.days }; if (o.categoryId) { it.categoryId = o.categoryId; it.src = 'rule'; } });
+    return items;
   },
   draft(it, target) {
     const now = Util.nowISO(); const payee = it.rename ? it.rename : it.desc.length > 80 ? it.desc.slice(0, 80).replace(/\s+\S*$/, '') + '…' : it.desc;
-    return Model.transaction({ id: Util.uid('txn'), type: it.type, date: it.date, amount: it.amount, accountId: target.debtId ? '' : target.accountId, debtId: target.debtId || '', categoryId: it.categoryId || '', payee, note: it.desc.length > 80 ? it.desc.slice(0, 500) : '', tags: [it.tag || 'sao-ke'], createdAt: now, updatedAt: now });
+    return Model.transaction({ id: Util.uid('txn'), type: it.type, date: it.date, amount: it.amount, accountId: target.debtId ? '' : target.accountId, debtId: target.debtId || '', categoryId: it.categoryId || '', payee, note: it.desc.length > 80 ? it.desc.slice(0, 500) : '', tags: [it.tag || 'sao-ke'], recurringId: it.rec ? it.rec.ruleId : '', recurringDate: it.rec ? it.rec.date : '', createdAt: now, updatedAt: now });
   }
 };
 

@@ -621,3 +621,41 @@ test('P7-T5 (engine): Monte Carlo có seed — tái lập, phân vị có thứ 
   assert.ok(A.p50[plan.years] < plan.rows[plan.years].balance);
   assert.equal(E.simulate({ ...q, volPct: null }), null); assert.equal(E.simulate({ ...q, meanPcts: null, volPct: 10 }), null, 'thiếu lợi suất kỳ vọng → không chạy');
 });
+
+/* ---------------- v1.40 — Hộp duyệt giao dịch & xem chung hộ gia đình ---------------- */
+test('P8-T2 (engine): hộp duyệt — trùng trong lần dán, khớp kỳ định kỳ gần nhất, mỗi kỳ dùng một lần', () => {
+  const I = [
+    { date: '2026-12-05', amount: 6500000, type: 'expense', key: 'ck tien nha' },
+    { date: '2026-12-05', amount: 6500000, type: 'expense', key: 'ck tien nha' },   // dán lại cùng tin
+    { date: '2026-12-05', amount: 6500000, type: 'expense', key: '' },              // thông báo đẩy không có nội dung
+    { date: '2026-12-05', amount: 45000, type: 'expense', key: 'cafe' },
+    { date: '2026-12-05', amount: 45000, type: 'expense', key: 'gui xe' },          // cùng tiền, khác nội dung → không trùng
+    { date: '2026-12-05', amount: 6500000, type: 'income', key: 'ck tien nha' },    // khác chiều
+    null];
+  assert.deepEqual(E.batchDupes(I), [-1, 0, 0, -1, -1, -1, -1]);
+  const occ = [
+    { ruleId: 'rent', date: '2026-12-05', amount: 6500000, type: 'expense', acct: 'a:bank' },
+    { ruleId: 'net', date: '2026-12-10', amount: 220000, type: 'expense', acct: 'a:bank' },
+    { ruleId: 'sal', date: '2026-12-05', amount: 25000000, type: 'income', acct: 'a:bank' },
+    { ruleId: 'rent2', date: '2027-01-05', amount: 6500000, type: 'expense', acct: 'a:bank' }];
+  const items = [
+    { date: '2026-12-06', amount: 6500000, type: 'expense', acct: 'a:bank' },
+    { date: '2026-12-03', amount: 6500000, type: 'expense', acct: 'a:bank' },   // cũng hợp, nhưng xa kỳ hơn → không lấy lại kỳ tháng 12
+    { date: '2026-12-12', amount: 228000, type: 'expense', acct: 'a:bank' },    // lệch 3,6% ≤ 5%
+    { date: '2026-12-05', amount: 25000000, type: 'income', acct: 'a:other' },  // khác tài khoản
+    { date: '2026-12-25', amount: 220000, type: 'expense', acct: 'a:bank' },    // quá 10 ngày sau kỳ
+    { date: '2026-12-29', amount: 6500000, type: 'expense', acct: 'a:bank' }];  // 7 ngày trước kỳ tháng 1 → khớp kỳ tháng 1
+  assert.deepEqual(E.matchRecurring(items, occ), [{ occ: 0, days: 1, exact: true }, null, { occ: 1, days: 2, exact: false }, null, null, { occ: 3, days: -7, exact: true }]);
+  assert.deepEqual(E.matchRecurring([{ date: '2026-12-10', amount: 240000, type: 'expense', acct: 'a:bank' }], occ), [null], 'lệch 9% > 5% → không khớp');
+  assert.deepEqual(E.matchRecurring([{ date: '2026-12-10', amount: 240000, type: 'expense' }], occ, { tolPct: 10 }), [{ occ: 1, days: 0, exact: false }], 'tin không có tài khoản vẫn khớp được');
+});
+
+test('P8-T5 (engine): xem chung hộ gia đình — cộng tổng, tỷ lệ tính trên tổng, thiếu dòng tiền thì ghi rõ', () => {
+  const a = { netWorth: 1e9, totalAssets: 1.5e9, liabilities: 5e8, liquid: 2e8, income: 40e6, spend: 20e6, debtService: 8e6, ok: true };
+  const b = { netWorth: 3e8, totalAssets: 3e8, liabilities: 0, liquid: 1e8, income: 20e6, spend: 12e6, debtService: 0, ok: true };
+  const S = E.householdSum([a, b]);
+  assert.deepEqual(S, { members: 2, netWorth: 1.3e9, totalAssets: 1.8e9, liabilities: 5e8, liquid: 3e8, income: 60e6, spend: 32e6, debtService: 8e6, surplus: 20e6, flowComplete: true, savingsRatePct: 33.3, dtiPct: 13.3, runwayMonths: 9.4 });
+  const T = E.householdSum([a, { ...b, ok: false }]);
+  assert.equal(T.flowComplete, false); assert.equal(T.income, 40e6); assert.equal(T.netWorth, 1.3e9, 'tài sản vẫn cộng đủ');
+  assert.equal(E.householdSum([]).savingsRatePct, null);
+});
