@@ -146,3 +146,119 @@ test('tương đương mã cũ: waterfallTiers (2.000 bộ ngẫu nhiên)', () =
     assert.deepEqual({ t1: { status: got.t1.status, target: got.t1.target, months: got.t1.months, shortfall: got.t1.shortfall }, t2: { status: got.t2.status, ids: got.t2.debts.map(x => x.id), shortfall: got.t2.shortfall }, t3: got.t3, route: got.route, priority: got.priority }, want, `bộ #${k}`);
   }
 });
+
+/* ======================= v1.33 — Phase 1: dòng tiền (Golden Tests phần D) ======================= */
+const TR = 1e6; // 1 triệu
+const flat = (e, f, fin = 0) => [{ essential: e, flexible: f, financial: fin }, { essential: e, flexible: f, financial: fin }, { essential: e, flexible: f, financial: fin }];
+
+test('P1-T1 · runway sinh tồn 8,0 / sinh hoạt 4,8', () => {
+  const r = E.burnRates({ months: flat(15 * TR, 10 * TR), liquid: 120 * TR, debtService: 0, sinkingMonthly: 0 });
+  assert.equal(r.survivalRunwayMonths, 8.0); assert.equal(r.livingRunwayMonths, 4.8);
+});
+test('P1-T1b · nghĩa vụ trả nợ 10tr kéo runway sinh tồn xuống 4,8', () => {
+  const r = E.burnRates({ months: flat(15 * TR, 10 * TR), liquid: 120 * TR, debtService: 10 * TR });
+  assert.equal(r.survivalRunwayMonths, 4.8); assert.equal(r.livingRunwayMonths, 4.8); assert.equal(r.survivalBurn, 25 * TR);
+});
+test('P1-T1c · phí bảo hiểm 24tr/năm thành chi chìm 2tr/tháng', () => {
+  const sink = E.sinkingMonthly({ docs: [{ amount: 24 * TR, repeat: 12 }, { amount: 5 * TR, repeat: 0 }] });
+  assert.equal(sink, 2 * TR);
+  const r = E.burnRates({ months: flat(15 * TR, 10 * TR), liquid: 120 * TR, sinkingMonthly: sink });
+  assert.equal(r.survivalRunwayMonths, 7.1); assert.equal(r.livingRunwayMonths, 4.4);
+  assert.equal(E.sinkingMonthly({ docs: [], oneOffTotal: 12 * TR, oneOffMonths: 12 }), TR);
+});
+test('burnRates: chưa có tháng nào → null, không NaN', () => {
+  const r = E.burnRates({ months: [], liquid: 50 * TR, debtService: 5 * TR });
+  assert.equal(r.status, 'no_data'); assert.equal(r.survivalRunwayMonths, null); assert.equal(r.livingRunwayMonths, null);
+  assert.equal(E.burnRates({ months: flat(0, 0), liquid: 10, debtService: 5e6, sinkingMonthly: 1e6 }).status, 'no_data'); // không có khoản chi nào → chưa đủ dữ liệu
+  assert.equal(E.burnRates({ months: flat(10, 0), liquid: -500 }).survivalRunwayMonths, 0); // thanh khoản âm → 0 tháng
+});
+
+test('P1-T2 · DTI 30,0 · DSCR 2,33', () => {
+  const r = E.healthRatios({ netIncome: 50 * TR, essential: 15 * TR, debtService: 15 * TR, thresholds: { maxDtiPct: 30, minDscr: 1.5 } });
+  assert.equal(r.dtiPct, 30.0); assert.equal(r.dscr, 2.33); assert.equal(r.dtiStatus, 'within'); assert.equal(r.dscrStatus, 'within');
+  assert.equal(E.healthRatios({ netIncome: 50 * TR, essential: 15 * TR, debtService: 15 * TR, thresholds: { maxDtiPct: 25, minDscr: 3 } }).dtiStatus, 'above');
+});
+test('P1-T2b · chưa ký IPS → không có trạng thái', () => {
+  const r = E.healthRatios({ netIncome: 50 * TR, essential: 15 * TR, debtService: 15 * TR, thresholds: { maxDtiPct: null, minDscr: null } });
+  assert.equal(r.dtiStatus, null); assert.equal(r.dscrStatus, null); assert.equal(r.dtiPct, 30.0);
+});
+test('P1-T3 / T3b · không nợ; không thu nhập', () => {
+  const a = E.healthRatios({ netIncome: 40 * TR, essential: 10 * TR, debtService: 0 });
+  assert.equal(a.dtiPct, 0); assert.equal(a.dscr, null);
+  const b = E.healthRatios({ netIncome: 0, essential: 10 * TR, debtService: 5 * TR, thresholds: { maxDtiPct: 35 } });
+  assert.equal(b.dtiPct, null); assert.equal(b.dtiStatus, 'no_income');
+  for (const v of Object.values(b)) assert.ok(v === null || typeof v !== 'number' || Number.isFinite(v));
+});
+
+test('P1-T4 · thẻ lãi null không vào Tầng 2 → giữ 12tr trả thẻ', () => {
+  const split = E.cardSplit({ balance: 12 * TR, cycleKnown: false });
+  const cr = E.cardReserve({ cards: [{ id: 'c', include: true, ...split }], tier2DebtIds: [], scheduledDebtIds: [] });
+  assert.equal(cr.total, 12 * TR);
+  const effective = 30 * TR - cr.total; assert.equal(effective, 18 * TR);
+  const w = E.waterfallTiers({ enabled: true, availableCash: effective, monthlyExpense: 10 * TR, fund: 10 * TR, minEmergencyMonths: 1.5, debts: [{ id: 'c', bal: split.interestBearing, rate: 0, hasRate: false }], highInterestThreshold: 10, plannedDca: 15 * TR, overrideActive: false });
+  assert.equal(w.t1.shortfall, 5 * TR); assert.equal(w.t2.shortfall, 0); assert.equal(w.afterGates, 13 * TR); assert.equal(w.t3.safeDcaAmount, 0);
+});
+test('P1-T6 · chống đếm trùng: thẻ quá hạn 30% đã ở Tầng 2 thì không giữ thêm', () => {
+  const split = E.cardSplit({ balance: 12 * TR, cycleKnown: true, overdueRemaining: 12 * TR });
+  assert.deepEqual(split, { interestBearing: 12 * TR, notYetDue: 0, cycleKnown: true });
+  const w = E.waterfallTiers({ enabled: true, availableCash: 30 * TR, monthlyExpense: 10 * TR, fund: 10 * TR, minEmergencyMonths: 1.5, debts: [{ id: 'c', bal: split.interestBearing, rate: 30, hasRate: true }], highInterestThreshold: 10, plannedDca: 15 * TR, overrideActive: false });
+  const cr = E.cardReserve({ cards: [{ id: 'c', include: true, ...split }], tier2DebtIds: w.t2.debts.map(x => x.id) });
+  assert.equal(cr.total, 0); assert.equal(w.afterGates, 13 * TR);
+});
+test('P1-T6b (engine) · thẻ trả đủ: chi trong kỳ không vào Tầng 2 mà vào dự phòng trả thẻ', () => {
+  const split = E.cardSplit({ balance: 4.5 * TR, cycleKnown: true, overdueRemaining: 0 });
+  assert.equal(split.interestBearing, 0); assert.equal(split.notYetDue, 4.5 * TR);
+  const w = E.waterfallTiers({ enabled: true, availableCash: 100 * TR, monthlyExpense: 10 * TR, fund: 50 * TR, minEmergencyMonths: 1.5, debts: [{ id: 'c', bal: split.interestBearing, rate: 30, hasRate: true }], highInterestThreshold: 10, plannedDca: 8 * TR, overrideActive: false });
+  assert.equal(w.t2.debts.length, 0); assert.equal(w.t3.status, 'unlocked');
+  assert.equal(E.cardReserve({ cards: [{ id: 'c', ...split }] }).total, 4.5 * TR);
+});
+test('P1-T7 · thẻ đã có lịch trả định kỳ → không giữ thêm; bỏ chọn → không giữ', () => {
+  const split = E.cardSplit({ balance: 12 * TR, cycleKnown: false });
+  assert.equal(E.cardReserve({ cards: [{ id: 'c', include: true, ...split }], scheduledDebtIds: ['c'] }).total, 0);
+  const x = E.cardReserve({ cards: [{ id: 'c', include: false, ...split }] });
+  assert.equal(x.total, 0); assert.equal(x.items[0].reason, 'excluded');
+});
+
+test('P1-T5 / T5b · động cơ tài sản ròng', () => {
+  assert.deepEqual(E.netWorthAttribution({ nwStart: 1000 * TR, nwEnd: 1010 * TR, income: 50 * TR, expense: 25 * TR, marketDelta: -15 * TR }),
+    { delta: 10 * TR, savings: 25 * TR, market: -15 * TR, unexplained: 0, needsReconcile: false });
+  const b = E.netWorthAttribution({ nwStart: 1000 * TR, nwEnd: 1010 * TR, income: 50 * TR, expense: 25 * TR, marketDelta: -5 * TR });
+  assert.equal(b.unexplained, -10 * TR); assert.equal(b.needsReconcile, true);
+  assert.equal(E.netWorthAttribution({ nwStart: null, nwEnd: 1 }), null);
+});
+
+test('P1-T8 · nghĩa vụ trả nợ theo hợp đồng = PMT khi chưa nhập số hợp đồng', () => {
+  const r = E.debtService({ debts: [{ id: 'home', balance: 1.2e9, interestRate: 7.5, termMonths: 144, monthsElapsed: 0 }] });
+  assert.equal(r.items[0].amount, 12662716); assert.equal(r.items[0].source, 'pmt');
+  const c = E.debtService({ debts: [{ id: 'home', balance: 1.2e9, interestRate: 7.5, termMonths: 144, monthsElapsed: 0, contractualPayment: 13e6 }] });
+  assert.deepEqual(c.items[0], { debtId: 'home', amount: 13e6, source: 'contract' });
+  const card = E.debtService({ debts: [{ id: 'cc', isCard: true, balance: 20e6, minPaymentPct: 5 }, { id: 'cc2', isCard: true, balance: 9e6, historyTotal: 27e6, historyMonths: 3 }] });
+  assert.deepEqual(card.items, [{ debtId: 'cc', amount: 1e6, source: 'card_min' }, { debtId: 'cc2', amount: 0, source: 'unknown' }]);
+  assert.equal(card.unknown, 1);
+  const hist = E.debtService({ debts: [{ id: 'p', balance: 50e6, historyTotal: 9e6, historyMonths: 3 }, { id: 'z', balance: 0, historyTotal: 9e6, historyMonths: 3 }] });
+  assert.deepEqual(hist, { total: 3e6, items: [{ debtId: 'p', amount: 3e6, source: 'history' }], unknown: 0 });
+});
+test('P1-T9 · trả trước hạn không làm đổi nghĩa vụ (adapter loại prepay khỏi historyTotal; PMT không phụ thuộc lịch sử)', () => {
+  const base = { id: 'p', balance: 300e6, historyTotal: 15e6, historyMonths: 3 };
+  assert.equal(E.debtService({ debts: [base] }).total, 5e6);
+  const pmtA = E.debtService({ debts: [{ id: 'h', balance: 1e9, interestRate: 8, termMonths: 120, monthsElapsed: 12 }] }).total;
+  assert.ok(pmtA > 0);
+});
+
+test('P1-T10 · dự báo 90 ngày: điểm thấp nhất 04/01/2027 còn 3,6tr', () => {
+  const ev = [];
+  for (const m of ['2027-01', '2027-02', '2027-03']) { ev.push({ date: m + '-01', amount: -10 * TR }, { date: m + '-05', amount: 55 * TR }, { date: m + '-10', amount: -18 * TR }); }
+  ev.push({ date: '2026-12-10', amount: -999 * TR }); // trước hôm nay → bỏ qua
+  const f = E.forecast90({ startLiquid: 20 * TR, today: '2026-12-28', events: ev, dailyOut: 0.8 * TR, days: 90, livingBurn: 25 * TR });
+  assert.deepEqual({ date: f.minPoint.date, balance: f.minPoint.balance }, { date: '2027-01-04', balance: 3600000 });
+  assert.equal(f.negativeFrom, null); assert.equal(f.days.length, 90);
+  assert.equal(f.days[0].date, '2026-12-28'); assert.equal(f.days[89].date, '2027-03-27'); assert.equal(f.minPoint.months, 0.1);
+  const g = E.forecast90({ startLiquid: 1 * TR, today: '2026-12-28', events: [], dailyOut: 0.5 * TR, days: 5 });
+  assert.equal(g.negativeFrom, '2026-12-30'); // 1tr − 0,5 − 0,5 = 0 (chưa âm) → âm từ ngày thứ 3
+  assert.equal(E.forecast90({ today: 'x' }), null);
+});
+test('ngày ISO thuần: khứ hồi 1900–2100 khớp Date UTC', () => {
+  let z = E.isoToDays('1900-01-01');
+  for (let i = 0; i < 73415; i += 7) { const iso = E.daysToIso(z + i); assert.equal(E.isoToDays(iso), z + i); assert.equal(new Date((z + i) * 864e5).toISOString().slice(0, 10), iso); }
+  assert.equal(E.daysToIso(E.isoToDays('2028-02-28') + 1), '2028-02-29');
+});

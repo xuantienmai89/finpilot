@@ -8,15 +8,50 @@
     "override": null
    },
    "enabled": true,
-   "availableCash": 249533311,
-   "freeCashFlow": 249533311,
+   "availableCash": 245033311,
+   "rawAvailable": 249533311,
+   "cardReserve": {
+    "total": 4500000,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 4500000,
+      "reason": "held",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": 30,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 4500000,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
+   "freeCashFlow": 245033311,
    "t1": {
     "status": "passed",
     "fund": 101250000,
-    "target": 51242945,
-    "months": 2.963823,
+    "target": 47239290,
+    "months": 3.215014,
     "minMonths": 1.5,
-    "monthly": 34161963,
+    "monthly": 31492860,
+    "basis": "survival",
     "shortfall": 0,
     "source": "goal",
     "goal": {
@@ -37,60 +72,14 @@
     }
    },
    "t2": {
-    "status": "active",
-    "debts": [
-     {
-      "d": {
-       "id": "debt_card",
-       "name": "Thẻ Visa",
-       "type": "credit_card",
-       "initialBalance": 0,
-       "interestRate": 30,
-       "startDate": "2026-06-01",
-       "dueDate": "",
-       "termMonths": null,
-       "note": "",
-       "active": true,
-       "rateType": "",
-       "adjustments": [],
-       "stmtDay": 25,
-       "dueDay": 10,
-       "creditLimit": 100000000,
-       "createdAt": "2026-12-19T03:00:00.000Z",
-       "updatedAt": "2026-12-19T03:00:00.000Z"
-      },
-      "bal": 4500000,
-      "rate": 30
-     }
-    ],
-    "shortfall": 4500000,
+    "status": "passed",
+    "debts": [],
+    "shortfall": 0,
     "threshold": 10,
-    "target": {
-     "d": {
-      "id": "debt_card",
-      "name": "Thẻ Visa",
-      "type": "credit_card",
-      "initialBalance": 0,
-      "interestRate": 30,
-      "startDate": "2026-06-01",
-      "dueDate": "",
-      "termMonths": null,
-      "note": "",
-      "active": true,
-      "rateType": "",
-      "adjustments": [],
-      "stmtDay": 25,
-      "dueDay": 10,
-      "creditLimit": 100000000,
-      "createdAt": "2026-12-19T03:00:00.000Z",
-      "updatedAt": "2026-12-19T03:00:00.000Z"
-     },
-     "bal": 4500000,
-     "rate": 30
-    }
+    "target": null
    },
    "t3": {
-    "status": "locked",
+    "status": "unlocked",
     "plan": {
      "source": "recurring",
      "lines": [],
@@ -126,17 +115,17 @@
      ]
     },
     "plannedDca": 8000000,
-    "safeDcaAmount": 0,
+    "safeDcaAmount": 8000000,
     "override": null
    },
    "route": {
     "toTier1": 0,
-    "toTier2": 4500000,
-    "toTier3": 0,
-    "leftover": 245033311
+    "toTier2": 0,
+    "toTier3": 8000000,
+    "leftover": 237033311
    },
-   "priority": 2,
-   "reason": "Tạm khóa để ưu tiên trả Nợ lãi 30%/năm"
+   "priority": 3,
+   "reason": ""
   },
   "debtPlan": {
    "remaining": 1199036392,
@@ -242,6 +231,53 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": 22.8,
+    "status": null,
+    "debtService": 12659527,
+    "netIncome": 55416667,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 12659527,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     },
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "source": "unknown",
+      "name": "Thẻ Visa",
+      "isCard": true
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 3.07,
+    "status": null,
+    "essential": 16500000,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 27119830,
+    "savings": 27119830,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": {
     "value": 101250000,
     "spend": 34161963,
@@ -254,8 +290,14 @@
     "liquid": 249533311,
     "avg": 34161963,
     "principal": 5097564,
-    "months": 7.30442,
+    "months": 7.9,
     "withDebt": 6.355994,
+    "survival": 7.9,
+    "living": 8.6,
+    "survivalBurn": 31492860,
+    "livingBurn": 28933333,
+    "basis": "survival",
+    "partial": false,
     "target": 6,
     "status": "ok"
    },
@@ -334,9 +376,9 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "ok",
-     "detail": "Đủ 7,3 tháng · tính cả trả gốc vay: 6,4 tháng",
+     "detail": "Đủ 7,9 tháng · sinh hoạt (không tính trả nợ): 8,6 tháng",
      "route": "accounts"
     },
     {
@@ -459,15 +501,50 @@
     "override": null
    },
    "enabled": true,
-   "availableCash": 249533311,
-   "freeCashFlow": 249533311,
+   "availableCash": 245033311,
+   "rawAvailable": 249533311,
+   "cardReserve": {
+    "total": 4500000,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 4500000,
+      "reason": "held",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": 30,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 4500000,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
+   "freeCashFlow": 245033311,
    "t1": {
     "status": "passed",
     "fund": 101250000,
-    "target": 51242945,
-    "months": 2.963823,
+    "target": 47239290,
+    "months": 3.215014,
     "minMonths": 1.5,
-    "monthly": 34161963,
+    "monthly": 31492860,
+    "basis": "survival",
     "shortfall": 0,
     "source": "goal",
     "goal": {
@@ -488,60 +565,14 @@
     }
    },
    "t2": {
-    "status": "active",
-    "debts": [
-     {
-      "d": {
-       "id": "debt_card",
-       "name": "Thẻ Visa",
-       "type": "credit_card",
-       "initialBalance": 0,
-       "interestRate": 30,
-       "startDate": "2026-06-01",
-       "dueDate": "",
-       "termMonths": null,
-       "note": "",
-       "active": true,
-       "rateType": "",
-       "adjustments": [],
-       "stmtDay": 25,
-       "dueDay": 10,
-       "creditLimit": 100000000,
-       "createdAt": "2026-12-19T03:00:00.000Z",
-       "updatedAt": "2026-12-19T03:00:00.000Z"
-      },
-      "bal": 4500000,
-      "rate": 30
-     }
-    ],
-    "shortfall": 4500000,
+    "status": "passed",
+    "debts": [],
+    "shortfall": 0,
     "threshold": 10,
-    "target": {
-     "d": {
-      "id": "debt_card",
-      "name": "Thẻ Visa",
-      "type": "credit_card",
-      "initialBalance": 0,
-      "interestRate": 30,
-      "startDate": "2026-06-01",
-      "dueDate": "",
-      "termMonths": null,
-      "note": "",
-      "active": true,
-      "rateType": "",
-      "adjustments": [],
-      "stmtDay": 25,
-      "dueDay": 10,
-      "creditLimit": 100000000,
-      "createdAt": "2026-12-19T03:00:00.000Z",
-      "updatedAt": "2026-12-19T03:00:00.000Z"
-     },
-     "bal": 4500000,
-     "rate": 30
-    }
+    "target": null
    },
    "t3": {
-    "status": "locked",
+    "status": "unlocked",
     "plan": {
      "source": "recurring",
      "lines": [],
@@ -577,17 +608,17 @@
      ]
     },
     "plannedDca": 8000000,
-    "safeDcaAmount": 0,
+    "safeDcaAmount": 8000000,
     "override": null
    },
    "route": {
     "toTier1": 0,
-    "toTier2": 4500000,
-    "toTier3": 0,
-    "leftover": 245033311
+    "toTier2": 0,
+    "toTier3": 8000000,
+    "leftover": 237033311
    },
-   "priority": 2,
-   "reason": "Tạm khóa để ưu tiên trả Nợ lãi 30%/năm"
+   "priority": 3,
+   "reason": ""
   },
   "debtPlan": {
    "remaining": 1199036392,
@@ -693,6 +724,53 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": 22.8,
+    "status": null,
+    "debtService": 12659527,
+    "netIncome": 55416667,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 12659527,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     },
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "source": "unknown",
+      "name": "Thẻ Visa",
+      "isCard": true
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 3.07,
+    "status": null,
+    "essential": 16500000,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 27119830,
+    "savings": 27119830,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": {
     "value": 101250000,
     "spend": 34161963,
@@ -705,8 +783,14 @@
     "liquid": 249533311,
     "avg": 34161963,
     "principal": 5097564,
-    "months": 7.30442,
+    "months": 7.9,
     "withDebt": 6.355994,
+    "survival": 7.9,
+    "living": 8.6,
+    "survivalBurn": 31492860,
+    "livingBurn": 28933333,
+    "basis": "survival",
+    "partial": false,
     "target": 6,
     "status": "ok"
    },
@@ -785,9 +869,9 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "ok",
-     "detail": "Đủ 7,3 tháng · tính cả trả gốc vay: 6,4 tháng",
+     "detail": "Đủ 7,9 tháng · sinh hoạt (không tính trả nợ): 8,6 tháng",
      "route": "accounts"
     },
     {
@@ -910,15 +994,50 @@
     "override": null
    },
    "enabled": true,
-   "availableCash": 249533311,
-   "freeCashFlow": 249533311,
+   "availableCash": 245033311,
+   "rawAvailable": 249533311,
+   "cardReserve": {
+    "total": 4500000,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 4500000,
+      "reason": "held",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": null,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 4500000,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
+   "freeCashFlow": 245033311,
    "t1": {
     "status": "passed",
     "fund": 249533311,
-    "target": 51242945,
-    "months": 7.30442,
+    "target": 47239290,
+    "months": 7.923488,
     "minMonths": 1.5,
-    "monthly": 34161963,
+    "monthly": 31492860,
+    "basis": "survival",
     "shortfall": 0,
     "source": "liquid",
     "goal": null
@@ -974,7 +1093,7 @@
     "toTier1": 0,
     "toTier2": 0,
     "toTier3": 8000000,
-    "leftover": 241533311
+    "leftover": 237033311
    },
    "priority": 3,
    "reason": ""
@@ -1103,6 +1222,53 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": 22.8,
+    "status": null,
+    "debtService": 12659527,
+    "netIncome": 55416667,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 12659527,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     },
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "source": "unknown",
+      "name": "Thẻ Visa",
+      "isCard": true
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 3.07,
+    "status": null,
+    "essential": 16500000,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 27119830,
+    "savings": 27119830,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": {
     "value": 101250000,
     "spend": 34161963,
@@ -1115,8 +1281,14 @@
     "liquid": 249533311,
     "avg": 34161963,
     "principal": 5097564,
-    "months": 7.30442,
+    "months": 7.9,
     "withDebt": 6.355994,
+    "survival": 7.9,
+    "living": 8.6,
+    "survivalBurn": 31492860,
+    "livingBurn": 28933333,
+    "basis": "survival",
+    "partial": false,
     "target": 6,
     "status": "ok"
    },
@@ -1195,9 +1367,9 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "ok",
-     "detail": "Đủ 7,3 tháng · tính cả trả gốc vay: 6,4 tháng",
+     "detail": "Đủ 7,9 tháng · sinh hoạt (không tính trả nợ): 8,6 tháng",
      "route": "accounts"
     },
     {
@@ -1320,15 +1492,50 @@
     "override": null
    },
    "enabled": false,
-   "availableCash": 249533311,
-   "freeCashFlow": 249533311,
+   "availableCash": 245033311,
+   "rawAvailable": 249533311,
+   "cardReserve": {
+    "total": 4500000,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 4500000,
+      "reason": "held",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": 30,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 4500000,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
+   "freeCashFlow": 245033311,
    "t1": {
     "status": "passed",
     "fund": 101250000,
-    "target": 51242945,
-    "months": 2.963823,
+    "target": 47239290,
+    "months": 3.215014,
     "minMonths": 1.5,
-    "monthly": 34161963,
+    "monthly": 31492860,
+    "basis": "survival",
     "shortfall": 0,
     "source": "goal",
     "goal": {
@@ -1349,57 +1556,11 @@
     }
    },
    "t2": {
-    "status": "active",
-    "debts": [
-     {
-      "d": {
-       "id": "debt_card",
-       "name": "Thẻ Visa",
-       "type": "credit_card",
-       "initialBalance": 0,
-       "interestRate": 30,
-       "startDate": "2026-06-01",
-       "dueDate": "",
-       "termMonths": null,
-       "note": "",
-       "active": true,
-       "rateType": "",
-       "adjustments": [],
-       "stmtDay": 25,
-       "dueDay": 10,
-       "creditLimit": 100000000,
-       "createdAt": "2026-12-19T03:00:00.000Z",
-       "updatedAt": "2026-12-19T03:00:00.000Z"
-      },
-      "bal": 4500000,
-      "rate": 30
-     }
-    ],
-    "shortfall": 4500000,
+    "status": "passed",
+    "debts": [],
+    "shortfall": 0,
     "threshold": 10,
-    "target": {
-     "d": {
-      "id": "debt_card",
-      "name": "Thẻ Visa",
-      "type": "credit_card",
-      "initialBalance": 0,
-      "interestRate": 30,
-      "startDate": "2026-06-01",
-      "dueDate": "",
-      "termMonths": null,
-      "note": "",
-      "active": true,
-      "rateType": "",
-      "adjustments": [],
-      "stmtDay": 25,
-      "dueDay": 10,
-      "creditLimit": 100000000,
-      "createdAt": "2026-12-19T03:00:00.000Z",
-      "updatedAt": "2026-12-19T03:00:00.000Z"
-     },
-     "bal": 4500000,
-     "rate": 30
-    }
+    "target": null
    },
    "t3": {
     "status": "off",
@@ -1438,14 +1599,14 @@
      ]
     },
     "plannedDca": 8000000,
-    "safeDcaAmount": 0,
+    "safeDcaAmount": 8000000,
     "override": null
    },
    "route": {
     "toTier1": 0,
-    "toTier2": 4500000,
-    "toTier3": 0,
-    "leftover": 245033311
+    "toTier2": 0,
+    "toTier3": 8000000,
+    "leftover": 237033311
    },
    "priority": 0,
    "reason": ""
@@ -1554,6 +1715,53 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": 22.8,
+    "status": null,
+    "debtService": 12659527,
+    "netIncome": 55416667,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 12659527,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     },
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "source": "unknown",
+      "name": "Thẻ Visa",
+      "isCard": true
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 3.07,
+    "status": null,
+    "essential": 16500000,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 27119830,
+    "savings": 27119830,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": {
     "value": 101250000,
     "spend": 34161963,
@@ -1566,8 +1774,14 @@
     "liquid": 249533311,
     "avg": 34161963,
     "principal": 5097564,
-    "months": 7.30442,
+    "months": 7.9,
     "withDebt": 6.355994,
+    "survival": 7.9,
+    "living": 8.6,
+    "survivalBurn": 31492860,
+    "livingBurn": 28933333,
+    "basis": "survival",
+    "partial": false,
     "target": 6,
     "status": "ok"
    },
@@ -1646,9 +1860,9 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "ok",
-     "detail": "Đủ 7,3 tháng · tính cả trả gốc vay: 6,4 tháng",
+     "detail": "Đủ 7,9 tháng · sinh hoạt (không tính trả nợ): 8,6 tháng",
      "route": "accounts"
     },
     {
@@ -1771,15 +1985,50 @@
     "override": null
    },
    "enabled": true,
-   "availableCash": 249533311,
-   "freeCashFlow": 249533311,
+   "availableCash": 245033311,
+   "rawAvailable": 249533311,
+   "cardReserve": {
+    "total": 4500000,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 4500000,
+      "reason": "held",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": 30,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 4500000,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
+   "freeCashFlow": 245033311,
    "t1": {
     "status": "passed",
     "fund": 101250000,
-    "target": 51242945,
-    "months": 2.963823,
+    "target": 47239290,
+    "months": 3.215014,
     "minMonths": 1.5,
-    "monthly": 34161963,
+    "monthly": 31492860,
+    "basis": "survival",
     "shortfall": 0,
     "source": "goal",
     "goal": {
@@ -1850,7 +2099,7 @@
     "toTier1": 0,
     "toTier2": 0,
     "toTier3": 8000000,
-    "leftover": 241533311
+    "leftover": 237033311
    },
    "priority": 3,
    "reason": ""
@@ -1959,6 +2208,53 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": 22.8,
+    "status": null,
+    "debtService": 12659527,
+    "netIncome": 55416667,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 12659527,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     },
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "source": "unknown",
+      "name": "Thẻ Visa",
+      "isCard": true
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 3.07,
+    "status": null,
+    "essential": 16500000,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 27119830,
+    "savings": 27119830,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": {
     "value": 101250000,
     "spend": 34161963,
@@ -1971,8 +2267,14 @@
     "liquid": 249533311,
     "avg": 34161963,
     "principal": 5097564,
-    "months": 7.30442,
+    "months": 7.9,
     "withDebt": 6.355994,
+    "survival": 7.9,
+    "living": 8.6,
+    "survivalBurn": 31492860,
+    "livingBurn": 28933333,
+    "basis": "survival",
+    "partial": false,
     "target": 6,
     "status": "ok"
    },
@@ -2051,9 +2353,9 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "ok",
-     "detail": "Đủ 7,3 tháng · tính cả trả gốc vay: 6,4 tháng",
+     "detail": "Đủ 7,9 tháng · sinh hoạt (không tính trả nợ): 8,6 tháng",
      "route": "accounts"
     },
     {
@@ -2177,6 +2479,40 @@
    },
    "enabled": true,
    "availableCash": 165000000,
+   "rawAvailable": 165000000,
+   "cardReserve": {
+    "total": 0,
+    "items": [
+     {
+      "debtId": "debt_card",
+      "amount": 0,
+      "reason": "none",
+      "inTier2": false,
+      "d": {
+       "id": "debt_card",
+       "name": "Thẻ Visa",
+       "type": "credit_card",
+       "initialBalance": 0,
+       "interestRate": 30,
+       "startDate": "2026-06-01",
+       "dueDate": "",
+       "termMonths": null,
+       "note": "",
+       "active": true,
+       "rateType": "",
+       "adjustments": [],
+       "stmtDay": 25,
+       "dueDay": 10,
+       "creditLimit": 100000000,
+       "createdAt": "2026-12-19T03:00:00.000Z",
+       "updatedAt": "2026-12-19T03:00:00.000Z"
+      },
+      "balance": 0,
+      "cycleKnown": true
+     }
+    ]
+   },
+   "spendable": null,
    "freeCashFlow": 165000000,
    "t1": {
     "status": "nodata",
@@ -2185,6 +2521,7 @@
     "months": null,
     "minMonths": 1.5,
     "monthly": 0,
+    "basis": "survival",
     "shortfall": 0,
     "source": "goal",
     "goal": {
@@ -2327,6 +2664,46 @@
      "2026-11"
     ]
    },
+   "dti": {
+    "pct": null,
+    "status": "no_income",
+    "debtService": 13035365,
+    "netIncome": 0,
+    "items": [
+     {
+      "debtId": "debt_home",
+      "amount": 13035365,
+      "source": "pmt",
+      "name": "Vay mua nhà",
+      "isCard": false
+     }
+    ],
+    "threshold": null
+   },
+   "dscr": {
+    "value": 0,
+    "status": null,
+    "essential": 0,
+    "threshold": null
+   },
+   "nwLast": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "partial": false,
+    "delta": 0,
+    "savings": 0,
+    "market": 0,
+    "unexplained": 0,
+    "needsReconcile": false
+   },
+   "ips": {
+    "signedAt": null,
+    "emergencyBasis": "survival",
+    "maxDtiPct": null,
+    "minDscr": null,
+    "inflationPct": 4
+   },
    "reserve": null,
    "runway": null,
    "cashflow": {
@@ -2399,7 +2776,7 @@
     },
     {
      "id": "runway",
-     "label": "Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "label": "Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "status": "nodata",
      "detail": "Cần ít nhất 1 tháng trọn vẹn có chi tiêu.",
      "route": "accounts"
@@ -2499,7 +2876,7 @@
     },
     {
      "tone": "amber",
-     "text": "Thiếu dữ liệu: Thanh khoản đủ ≥ 6 tháng chi tiêu (mục tiêu trong Cài đặt)",
+     "text": "Thiếu dữ liệu: Thanh khoản đủ ≥ 6 tháng chi sinh tồn (gồm trả nợ) (mục tiêu trong Cài đặt)",
      "detail": "Cần ít nhất 1 tháng trọn vẹn có chi tiêu.",
      "route": "accounts"
     }

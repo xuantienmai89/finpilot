@@ -323,6 +323,19 @@ Migration: `ips` thiếu thì dùng mặc định với các ngưỡng `null`; `
 - `#/dashboard`: thẻ nhỏ **"90 ngày tới"** với điểm thấp nhất, bấm vào mở biểu đồ đường ở `#/reports`.
 - `#/reports → Bảng cân đối`: biểu đồ cột 3 thành phần ΔNW trong 6 tháng (theo skill dataviz: không dùng pie chart cho số âm).
 
+> ✅ **Đã hoàn thành ở v1.33.0 (schema v10):** 40/40 test xanh (32 engine + 8 mức app), `check_release` đạt, đã thử form thẻ đầu-cuối và giao diện 390px / 1280px, sáng / tối, ẩn số tiền.
+>
+> **Điều chỉnh so với đặc tả trên khi triển khai** (đã cân nhắc, ghi lại để các Phase sau theo):
+> 1. **Bỏ `settings.cardReserveMode`.** Dự phòng trả thẻ luôn = dư nợ thẻ **trừ** phần đã nằm ở Tầng 2 (tức gồm cả chi trong kỳ). Lý do: test P1-T6b yêu cầu 4,5tr chi trong kỳ vào `cardReserve`; khoản này chắc chắn phải trả nên giữ lại là đúng tinh thần thận trọng. Ít cài đặt hơn, ít trường schema hơn.
+> 2. **Thẻ chưa đặt kỳ sao kê:** không tách được phần quá hạn → coi cả dư nợ là đang chịu lãi (giữ cách tính cũ ở Tầng 2) và giao diện ghi rõ "chưa đặt kỳ sao kê". Phần quá hạn gồm cả sao kê kỳ trước còn treo (`CardCycle.overdue`).
+> 3. **Kỳ còn lại của khoản vay:** có `dueDate` thì tính theo số tháng tới ngày đến hạn (đúng cả khi chỉ bắt đầu theo dõi giữa chừng); không có thì `termMonths − số tháng từ startDate`.
+> 4. **Chi chìm:** gồm phí định kỳ trong `settings.docs` (repeat > 0) và chi thiết yếu `isOneOff` trong 12 tháng trước cửa sổ bình quân. **Chưa** gồm mục tiêu loại `annual` (tránh đếm trùng với Giấy tờ & hạn; xem lại ở Phase 4).
+> 5. **Không có khoản chi nào trong cửa sổ** → `burnRates.status = 'no_data'` (không suy runway chỉ từ chi chìm và trả nợ).
+> 6. **Thị trường trong Động cơ TS ròng:** cổ phiếu quá khứ định giá theo khối lượng suy từ sổ lệnh × giá khớp gần nhất (chưa có lệnh thì giá vốn); hôm nay theo giá hiện tại → phần chênh tới giá hiện tại dồn vào tháng này (có ghi chú trên giao diện). Định giá lại tài sản chỉ tính cho tài sản đã có giá trị ở đầu tháng; tài sản mới ghi vào "chưa giải thích được". Trên fixture, phần chưa giải thích = 0 ở cả 6 tháng (đã có test).
+> 7. **"90 ngày tới"** đặt trên Tổng quan (toàn chiều ngang) kèm biểu đồ đường và danh sách khoản đã biết; tiền tự do = thanh khoản trừ mọi tài khoản đang gắn mục tiêu. Món quẹt thẻ tương lai tính như chi tiền ngay (thận trọng); trả thẻ bằng lịch định kỳ bị bỏ qua để không đếm trùng với dư nợ hiện có.
+> 8. **IPS tối thiểu** có ô ký ở Cài đặt (DTI tối đa, DSCR tối thiểu, lạm phát). Nới lỏng ngưỡng đã ký phải xác nhận và được ghi vào Nhật ký quyết định. DTI/DSCR chỉ tô màu và vào bảng đối chiếu khi đã ký.
+> 9. Thẻ "Tiền dự phòng đủ sống" ở Tổng quan dùng cùng số với Khám sức khỏe (theo cơ sở trong IPS).
+
 ---
 
 ### PHASE 2 (v1.34 · schema v11): Quản lý danh mục như một quỹ
