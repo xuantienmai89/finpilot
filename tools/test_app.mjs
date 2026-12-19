@@ -136,7 +136,7 @@ test('P1: migration v9 → v10 mềm, idempotent; trường mới giữ được
     return { schema: a.meta.schemaVersion, ips: a.settings.ips, card, bad, loan, pay: pay.prepay, exp: 'prepay' in exp, ips2: b.settings.ips, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors };
   }, raw);
   assert.ok(r.schema >= 10);
-  const P2 = { benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4 }; // trường v11–v12, mặc định
+  const P2 = { benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4, returnVolPct: null }; // trường v11–v12, mặc định
   assert.deepEqual(r.ips, { signedAt: null, emergencyBasis: 'survival', maxDtiPct: null, minDscr: null, inflationPct: 4, ...P2 });
   assert.equal(r.card.minPaymentPct, 5); assert.equal(r.card.includeInCardReserve, false); assert.equal('contractualPayment' in r.card, false);
   assert.equal('minPaymentPct' in r.bad, false); assert.equal('includeInCardReserve' in r.bad, false);
@@ -179,7 +179,7 @@ test('P2: migration v10 → v11 mềm — ngưỡng danh mục mặc định nul
     return { schema: b.meta.schemaVersion, b: b.settings.ips, c: c.settings.ips, idem: JSON.stringify(c) === JSON.stringify(d), bad, errs: I.Validation.integrity(c).errors };
   }, raw);
   assert.ok(r.schema >= 11);
-  assert.deepEqual(r.b, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4 });
+  assert.deepEqual(r.b, { signedAt: '2026-12-01T00:00:00.000Z', emergencyBasis: 'survival', maxDtiPct: 35, minDscr: null, inflationPct: 4, benchmarkSavingsRate: 5.5, benchmarkTargetReturn: null, maxSingleStockPct: null, maxSingleSectorPct: null, maxSingleStockPctNW: null, prepayRiskPremiumPct: null, dependents: 0, coverageYears: 5, maxPremiumToIncomePct: null, swrPct: 4, returnVolPct: null });
   assert.deepEqual([r.c.benchmarkSavingsRate, r.c.benchmarkTargetReturn, r.c.maxSingleStockPct, r.c.maxSingleSectorPct, r.c.maxSingleStockPctNW], [6.1, 12, 25, 40, 15]);
   assert.deepEqual([r.bad.benchmarkSavingsRate, r.bad.benchmarkTargetReturn, r.bad.maxSingleStockPct, r.bad.maxSingleSectorPct, r.bad.maxSingleStockPctNW], [5.5, null, null, null, null]);
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
@@ -466,11 +466,11 @@ test('P5-T3: migration v13 → v14 — settings.retirement mặc định, giá t
     return { schema: b.meta.schemaVersion, def: b.settings.retirement, idem: JSON.stringify(b) === JSON.stringify(c), errs: I.Validation.integrity(b).errors, d, moved, after, prefLeft, again, third, keep: I.App.state.settings.retirement.retireAge };
   }, raw);
   assert.ok(r.schema >= 14, 'schema ≥ 14 (v1.38 lên 15)');
-  assert.deepEqual(r.def, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: null, returnPostPct: null, spendPct: 80, pensionMonthly: 0 }, 'không có tuổi nghỉ mặc định ngầm');
+  assert.deepEqual(r.def, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: null, returnPostPct: null, spendPct: 80, pensionMonthly: 0, gender: null, birthMonth: null, contribYears: null, avgSalary: null, contribOngoing: true }, 'không có tuổi nghỉ mặc định ngầm');
   assert.equal(r.idem, true); assert.deepEqual(r.errs, []);
-  assert.deepEqual(r.d, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: 7.3, returnPostPct: null, spendPct: 80, pensionMonthly: 0 });
+  assert.deepEqual(r.d, { birthYear: null, retireAge: null, lifeAge: 85, raisePct: null, returnPct: 7.3, returnPostPct: null, spendPct: 80, pensionMonthly: 0, gender: null, birthMonth: null, contribYears: null, avgSalary: null, contribOngoing: true });
   assert.equal(r.moved, true);
-  assert.deepEqual(r.after, { birthYear: 1990, retireAge: 58, lifeAge: 85, raisePct: 6, returnPct: 9, returnPostPct: 6, spendPct: 75, pensionMonthly: 4000000 });
+  assert.deepEqual(r.after, { birthYear: 1990, retireAge: 58, lifeAge: 85, raisePct: 6, returnPct: 9, returnPostPct: 6, spendPct: 75, pensionMonthly: 4000000, gender: null, birthMonth: null, contribYears: null, avgSalary: null, contribOngoing: true });
   assert.equal(r.prefLeft, false, 'đã xóa khỏi tùy chọn thiết bị');
   assert.deepEqual([r.again, r.third, r.keep], [false, false, 58], 'không ghi đè giả định đã có trong dữ liệu');
   assert.deepEqual(app.errors.slice(errs0), []);
@@ -674,5 +674,79 @@ test('P6-T6: báo cáo quý "Cố vấn đã làm được gì" — số đo thu
   assert.deepEqual([r.prepaid, r.nPrepay, r.nEst], [200000000, 1, 1]);
   assert.ok(r.avoided > 0 && r.avoided === Math.max(0, r.expect), 'lãi tránh được = FinEngine.prepayVsInvest trên dư nợ hiện tại');
   assert.equal(r.card, true); assert.equal(r.kpis, 5);
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+/* ---------------- v1.39 — Nghỉ hưu kiểu Việt Nam & dải rủi ro ---------------- */
+test('P7-T3: schema v16 — quy tắc BHXH mặc định cho số vàng; trường mới mặc định, sai bị bỏ; quy tắc hỏng về mặc định', { skip }, async () => {
+  const r = await app.page.evaluate(raw => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw); const R = st.settings.bhxhRules; const E = I.FinEngine;
+    const bad = JSON.parse(JSON.stringify(raw)); bad.settings.retirement = { gender: 'x', birthMonth: 13, contribYears: 99, avgSalary: -5, contribOngoing: 'no' };
+    bad.settings.ips = { returnVolPct: 0.5 }; bad.settings.bhxhRules = { ...R, rate: { m: { baseYears: 'x' } } };
+    const b = I.App.normalizeLoaded(bad); const ok = JSON.parse(JSON.stringify(raw)); ok.settings.retirement = { gender: 'f', birthMonth: 4, contribYears: 8.456, avgSalary: 15000000, contribOngoing: false }; ok.settings.ips = { returnVolPct: 14.44 };
+    const o = I.App.normalizeLoaded(ok);
+    return { schema: st.meta.schemaVersion, id: R.id, errs: I.Validation.integrity(st).errors,
+      ages: [['m', '1961-10'], ['f', '1970-09'], ['f', '1975-05']].map(([g, b]) => E.vnRetireAge({ gender: g, birthYM: b, rules: R })).map(x => [x.years, x.months, x.pensionYM]),
+      rates: [['m', 17], ['m', 35], ['f', 15], ['f', 30]].map(([g, y]) => E.bhxhPension({ gender: g, birthYM: '1990-01', contribYears: y, avgSalary: 1e7, rules: R }).ratePct),
+      badRet: b.settings.retirement, badVol: b.settings.ips.returnVolPct, badRules: JSON.stringify(b.settings.bhxhRules) === JSON.stringify(st.settings.bhxhRules),
+      okRet: o.settings.retirement, okVol: o.settings.ips.returnVolPct };
+  }, raw);
+  assert.equal(r.schema, 16); assert.equal(r.id, 'vn_bhxh_2025'); assert.deepEqual(r.errs, []);
+  assert.deepEqual(r.ages, [[60, 6, '2022-05'], [57, 8, '2028-06'], [60, 0, '2035-06']], 'khớp Phụ lục I NĐ 135/2020');
+  assert.deepEqual(r.rates, [42, 75, 45, 75], 'Điều 66 khoản 1');
+  assert.deepEqual([r.badRet.gender, r.badRet.birthMonth, r.badRet.contribYears, r.badRet.avgSalary, r.badRet.contribOngoing], [null, null, null, null, true]);
+  assert.equal(r.badVol, null); assert.equal(r.badRules, true, 'quy tắc hỏng → về mặc định, không đoán');
+  assert.deepEqual([r.okRet.gender, r.okRet.birthMonth, r.okRet.contribYears, r.okRet.avgSalary, r.okRet.contribOngoing, r.okVol], ['f', 4, 8.46, 15000000, false, 14.4]);
+});
+
+test('P7-T6: thẻ Dự phóng nghỉ hưu — ước tính BHXH, bắc cầu trước lương hưu, dải P10/P50/P90 tái lập; chưa có độ biến động thì không chạy', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => {
+    const I = FinPilot._internal; const st = I.App.normalizeLoaded(raw);
+    st.settings.retirement = I.Model.retirement({ birthYear: 1986, birthMonth: 3, retireAge: 55, gender: 'm', contribYears: 12, avgSalary: 20000000, contribOngoing: true });
+    st.settings.ips = I.Model.ips({ ...st.settings.ips, benchmarkTargetReturn: 10 });
+    I.App.state = st; await I.App.commit('seed', () => {}); I.App.setPref('advTab', 'overview'); location.hash = '#/advisor'; I.App.render();
+  }, raw);
+  await p.waitForTimeout(300);
+  const card = p.locator('.card:has(h3.card-title:text-is("Dự phóng nghỉ hưu"))');
+  const s = await p.evaluate(() => { const I = FinPilot._internal; const X = I.FinInputs.retirement(I.App.state, '2026-12-19'); return { b: X.bhxh, r: X.retire, band: I.FinInputs.retirementBand(I.App.state, '2026-12-19').status }; });
+  // Nam 3/1986: tuổi nghỉ 62 (sau lộ trình), hưởng từ 4/2048. Đóng 12 năm + (55 − 40,75) năm ≈ 26,3 năm → tỷ lệ 45% + 2% × 6,5 = 58%.
+  assert.deepEqual([s.b.retireAgeLegal.years, s.b.pensionYM, s.b.contribAtPension, s.b.ratePct, s.b.monthly], [62, '2048-04', 26.3, 58, 11600000]);
+  assert.equal(s.r.bridge.fromAge, 55); assert.equal(s.r.bridge.toAge, 62.08); assert.ok(s.r.bridge.need > 0);
+  assert.equal(s.band, 'no_vol', 'chưa có độ biến động trong IPS → không chạy Monte Carlo');
+  let txt = await card.innerText();
+  assert.match(txt, /Ước tính — đối chiếu sổ BHXH và văn bản hiện hành/); assert.match(txt, /Bắc cầu 7,1 năm/); assert.match(txt, /hưởng từ tháng 04\/2048/);
+  assert.match(txt, /đặt lợi suất mục tiêu và độ biến động/); assert.doesNotMatch(txt, /xác suất thành công \d|\d+% (đạt|thành công)/);
+  await p.evaluate(async () => { const I = FinPilot._internal; await I.App.commit('vol', d => { d.settings.ips = I.Model.ips({ ...d.settings.ips, returnVolPct: 15 }); }); });
+  await p.waitForTimeout(300);
+  const t = await p.evaluate(() => { const I = FinPilot._internal; const a = I.FinInputs.retirementBand(I.App.state, '2026-12-19'); const st2 = JSON.parse(JSON.stringify(I.App.state)); const b = I.FinInputs.retirementBand(st2, '2026-12-19');
+    return { status: a.status, same: JSON.stringify([a.p10, a.p50, a.p90]) === JSON.stringify([b.p10, b.p50, b.p90]), ordered: a.p10.every((v, i) => v <= a.p50[i] && a.p50[i] <= a.p90[i]), paths: a.paths }; });
+  assert.deepEqual([t.status, t.same, t.ordered, t.paths], ['ok', true, true, 1000], 'seed cố định → mở lại cho cùng dải');
+  txt = await card.innerText(); assert.match(txt, /Dải kết quả/); assert.match(txt, /P10[\s\S]*P50[\s\S]*P90/); assert.match(txt, /không phải xác suất thành công/);
+  // Chưa đủ 15 năm: báo rõ, không có lương hưu, không có bắc cầu.
+  await p.evaluate(async () => { const I = FinPilot._internal; await I.App.commit('short', d => { d.settings.retirement = I.Model.retirement({ ...d.settings.retirement, contribYears: 2, contribOngoing: false }); }); });
+  await p.waitForTimeout(300);
+  txt = await card.innerText(); assert.match(txt, /Chưa đủ 15 năm đóng/); assert.doesNotMatch(txt, /Bắc cầu/); assert.doesNotMatch(txt, /^null$/m, 'không in chữ null');
+  await card.screenshot({ path: '/tmp/p7_retire.png' }).catch(() => {});
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P7-T7: Cài đặt → Thuế có quy tắc lương hưu BHXH sửa được; sửa tuổi gốc thì ước tính đổi theo; khôi phục mặc định', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => { const I = FinPilot._internal; I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); location.hash = '#/settings'; I.App.render(); }, raw);
+  await p.waitForTimeout(300);
+  const tab = p.locator('button:text-is("Thuế")'); if (await tab.count()) { await tab.first().click(); await p.waitForTimeout(200); }
+  const card = p.locator('#sec-bhxh'); assert.equal(await card.count(), 1);
+  assert.match(await card.innerText(), /Tuổi nghỉ nam: 60 tuổi 3 tháng năm 2021, \+3 tháng\/năm đến 62 tuổi/);
+  await card.locator('button:has-text("Sửa")').click(); await p.waitForTimeout(200);
+  await p.fill('input[name=m_cap]', '63-0'); await p.click('.modal button:text-is("Lưu")'); await p.waitForTimeout(400);
+  const a = await p.evaluate(() => { const I = FinPilot._internal; const R = I.FinInputs.bhxhRules(I.App.state); return [R.age.m.capMonths, I.FinEngine.vnRetireAge({ gender: 'm', birthYM: '1990-06', rules: R }).years]; });
+  assert.deepEqual(a, [756, 63]);
+  await card.locator('button:has-text("Sửa")').click(); await p.waitForTimeout(200);
+  await p.fill('input[name=f_basePct]', '150'); await p.click('.modal button:text-is("Lưu")'); await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => FinPilot._internal.FinInputs.bhxhRules(FinPilot._internal.App.state).rate.f.basePct), 45, 'tỷ lệ ngoài 0–100% bị từ chối, giữ nguyên');
+  await p.click('.modal button:text-is("Hủy")'); await p.waitForTimeout(200);
+  await p.evaluate(async () => { const I = FinPilot._internal; await I.App.commit('reset', d => { d.settings.bhxhRules = I.Model.bhxhRules(null); }); });
+  assert.equal(await p.evaluate(() => FinPilot._internal.FinInputs.bhxhRules(FinPilot._internal.App.state).age.m.capMonths), 744);
   assert.deepEqual(app.errors.slice(errs0), []);
 });

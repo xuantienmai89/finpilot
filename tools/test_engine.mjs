@@ -535,3 +535,89 @@ test('P6-T1 (engine): khép vòng cố vấn — điều kiện đạt, so trư�
   assert.deepEqual(['2027-02-02', '2027-01-18', '2026-12-26', '2026-12-20', '2026-12-19', '2026-12-01'].map(d => E.adviceReminder({ severity: 'important', dueDate: d }, T)), [null, '30', '7', '1', '1', '1']);
   assert.equal(E.adviceReminder({ severity: 'critical', dueDate: '2027-01-10' }, T), '30');
 });
+
+/* ---------------- v1.39 — Nghỉ hưu kiểu Việt Nam & dải rủi ro ---------------- */
+// Bản chép BHXH_RULES_DEFAULT (index.html) — test app P7-T3 kiểm bản trong app cho cùng kết quả.
+const BHXH = { id: 'vn_bhxh_2025', source: 'Luật BHXH 41/2024/QH15', reviewedAt: '2026-12-19',
+  age: { m: { baseYear: 2021, preMonths: 720, baseMonths: 723, stepMonths: 3, capMonths: 744 }, f: { baseYear: 2021, preMonths: 660, baseMonths: 664, stepMonths: 4, capMonths: 720 } },
+  minYears: 15, rate: { m: { baseYears: 20, basePct: 45, stepPct: 2, maxPct: 75, lowYears: 15, lowBasePct: 40, lowStepPct: 1 }, f: { baseYears: 15, basePct: 45, stepPct: 2, maxPct: 75 } },
+  lumpSum: { m: 35, f: 30, factor: 0.5, factorAfter: 2 }, salaryCap: 50600000 };
+
+test('P7-T1 (engine): tuổi nghỉ hưu theo lộ trình — khớp bảng Phụ lục I NĐ 135/2020/NĐ-CP', () => {
+  // [giới, tháng sinh, tuổi nghỉ (năm, tháng), tháng bắt đầu hưởng lương hưu] — chép từ Phụ lục I.
+  const cases = [
+    ['m', '1961-01', 60, 3, '2021-05'], ['m', '1961-09', 60, 3, '2022-01'], ['m', '1961-10', 60, 6, '2022-05'], ['m', '1965-07', 61, 9, '2027-05'],
+    ['f', '1966-01', 55, 4, '2021-06'], ['f', '1966-08', 55, 4, '2022-01'], ['f', '1966-09', 55, 8, '2022-06'], ['f', '1970-01', 57, 4, '2027-06'],
+    ['f', '1970-09', 57, 8, '2028-06'], ['f', '1975-04', 59, 8, '2035-01'], ['f', '1975-05', 60, 0, '2035-06']];
+  for (const [g, b, y, mo, pym] of cases) {
+    const r = E.vnRetireAge({ gender: g, birthYM: b, rules: BHXH });
+    assert.deepEqual([r.years, r.months, r.pensionYM], [y, mo, pym], `${g} ${b}`);
+  }
+  // Sau lộ trình: nam 62, nữ 60 tròn; trước 2021: 60 / 55.
+  assert.deepEqual(E.vnRetireAge({ gender: 'm', birthYM: '1990-06', rules: BHXH }), { ageMonths: 744, years: 62, months: 0, retireYM: '2052-06', pensionYM: '2052-07' });
+  assert.equal(E.vnRetireAge({ gender: 'f', birthYM: '1992-12', rules: BHXH }).pensionYM, '2053-01');
+  assert.equal(E.vnRetireAge({ gender: 'm', birthYM: '1959-03', rules: BHXH }).years, 60);
+  assert.equal(E.vnRetireAge({ gender: 'x', birthYM: '1990-01', rules: BHXH }), null);
+  assert.equal(E.vnRetireAge({ gender: 'm', birthYM: '1990-13', rules: BHXH }), null);
+  assert.equal(E.vnRetireAge({ gender: 'm', birthYM: '1990-01', rules: { age: { m: { baseYear: 2021 } } } }), null, 'quy tắc hỏng → null, không đoán');
+});
+
+test('P7-T2 (engine): lương hưu BHXH — Điều 64, 66 khoản 1, 68 và tháng lẻ (Điều 5 khoản 6)', () => {
+  const P = (g, y, s = 20e6, extra = {}) => E.bhxhPension({ gender: g, birthYM: '1990-06', contribYears: y, avgSalary: s, rules: BHXH, ...extra });
+  // Nữ: 45% ứng 15 năm, +2%/năm, tối đa 75% ở 30 năm.
+  assert.deepEqual([15, 20, 30, 35].map(y => P('f', y).ratePct), [45, 55, 75, 75]);
+  // Nam: 45% ứng 20 năm, +2%/năm, tối đa 75% ở 35 năm; 15–<20 năm: 40% + 1%/năm.
+  assert.deepEqual([15, 17, 19, 20, 25, 35, 40].map(y => P('m', y).ratePct), [40, 42, 44, 45, 55, 75, 75]);
+  // Tháng lẻ: 1–6 tháng = nửa năm, 7–11 tháng = một năm.
+  assert.deepEqual([20 + 1 / 12, 20.5, 20 + 7 / 12].map(E.bhxhRateYears), [20.5, 20.5, 21]);
+  assert.equal(P('m', 20 + 3 / 12).ratePct, 46); assert.equal(P('f', 15 + 8 / 12).ratePct, 47);
+  // Dưới 15 năm tròn (14 năm 11 tháng): chưa đủ điều kiện, không làm tròn lên.
+  const s = P('f', 14 + 11 / 12); assert.equal(s.eligible, false); assert.equal(s.monthly, 0); assert.equal(s.yearsShort, 1); assert.equal(s.reason, 'min_years');
+  // Mức hưởng = tỷ lệ × bình quân; trần 20 lần mức tham chiếu.
+  const a = P('m', 30, 20e6); assert.equal(a.monthly, 13000000); assert.equal(a.lumpSum, 0);
+  const c = P('m', 30, 80e6); assert.equal(c.capped, true); assert.equal(c.avgUsed, 50600000); assert.equal(c.monthly, Math.round(50600000 * 0.65));
+  // Trợ cấp một lần: nam 38 năm → 3 năm vượt × 0,5 = 1,5 tháng lương; nữ 33,5 năm → 3,5 × 0,5.
+  assert.equal(P('m', 38).lumpSum, 30000000); assert.equal(P('f', 33.5).lumpSum, 35000000);
+  // Đóng tiếp 2 năm sau tuổi nghỉ (đã vượt ngưỡng): 2 năm đó tính ×2.
+  assert.equal(P('m', 38, 20e6, { yearsAfterLegal: 2 }).lumpSum, 20e6 * (1 * 0.5 + 2 * 2));
+  assert.equal(a.pensionYM, '2052-07'); assert.deepEqual(a.retireAgeLegal, { years: 62, months: 0 }); assert.equal(a.pensionAgeExact, 62.08);
+  assert.equal(P('m', -1), null); assert.equal(P('m', 20, null), null);
+});
+
+test('P7-T4 (engine): retirementPlan ba giai đoạn — bắc cầu trước lương hưu, không đổi khi không có lương hưu', () => {
+  const base = { investable: 2e9, monthlySavings: 15e6, annualSpend: 300e6, inflationPct: 4, returnPct: 8, returnPostPct: 6, age: 40, retireAge: 55, lifeAge: 85, spendPct: 100 };
+  const a = E.retirementPlan(base).retire;
+  const z = E.retirementPlan({ ...base, pension: { startAge: 62.08, monthly: 0, lumpSum: 0 } }).retire;
+  assert.deepEqual(z.rows, a.rows, 'lương hưu 0 → giống hệt bản cũ'); assert.equal(z.bridge, null);
+  const b = E.retirementPlan({ ...base, pension: { startAge: 62.08, monthly: 10e6, lumpSum: 0 } }).retire;
+  assert.equal(b.bridge.years, 7.1); assert.equal(b.bridge.fromAge, 55); assert.equal(b.pensionStartAge, 62.08);
+  // Năm 55–61: rút đủ 300tr; năm 62 (bắt đầu hưởng ở 62,08): lương hưu tính 0,92 năm; từ 63: rút 300tr − 120tr.
+  assert.equal(b.flows[15], -300e6); assert.equal(b.flows[21], -300e6); assert.equal(b.flows[22], -Math.round(300e6 - 120e6 * 0.92)); assert.equal(b.flows[23], -180e6);
+  const rp = 1.06 / 1.04 - 1; let need = 0; for (let j = 0; j < 7; j++) need += 300e6 / Math.pow(1 + rp, j); need += (300e6 - 120e6 * 0.92) / Math.pow(1 + rp, 7);
+  assert.ok(Math.abs(b.bridge.need - need) <= 1, 'bắc cầu = hiện giá các khoản rút trước khi có lương hưu');
+  assert.ok(b.nest < a.nest && b.nest > b.bridge.need, 'lương hưu giảm số cần có nhưng không giảm phần bắc cầu');
+  assert.deepEqual(b.rows.slice(0, 16), a.rows.slice(0, 16), 'giai đoạn tích lũy không đổi');
+  // Nghỉ đúng/ sau tuổi hưởng: không có bắc cầu.
+  assert.equal(E.retirementPlan({ ...base, retireAge: 63, pension: { startAge: 62.08, monthly: 10e6 } }).retire.bridge, null);
+  // Trợ cấp một lần cộng vào năm bắt đầu hưởng.
+  const l = E.retirementPlan({ ...base, pension: { startAge: 62.08, monthly: 10e6, lumpSum: 50e6 } }).retire;
+  assert.equal(l.flows[22], b.flows[22] + 50e6);
+});
+
+test('P7-T5 (engine): Monte Carlo có seed — tái lập, phân vị có thứ tự, độ biến động 0 trùng đường tất định', () => {
+  const r1 = E.prng(42), r2 = E.prng(42); const s1 = Array.from({ length: 5 }, r1), s2 = Array.from({ length: 5 }, r2);
+  assert.deepEqual(s1, s2); assert.ok(s1.every(x => x >= 0 && x < 1)); assert.notDeepEqual(Array.from({ length: 5 }, E.prng(43)), s1);
+  const plan = E.retirementPlan({ investable: 2e9, monthlySavings: 15e6, annualSpend: 300e6, inflationPct: 4, returnPct: 8, returnPostPct: 6, age: 40, retireAge: 55, lifeAge: 85, spendPct: 100 }).retire;
+  const means = plan.flows.map((_, k) => (k < plan.years ? 8 : 6));
+  const q = { start: 2e9, years: plan.flows.length, meanPcts: means, inflationPct: 4, flows: plan.flows, paths: 1000, seed: 7 };
+  const A = E.simulate({ ...q, volPct: 15 }), B = E.simulate({ ...q, volPct: 15 });
+  assert.deepEqual(A, B, 'cùng seed → cùng kết quả'); assert.notDeepEqual(E.simulate({ ...q, volPct: 15, seed: 8 }).p50, A.p50);
+  assert.equal(A.p10.length, plan.rows.length); assert.ok(A.p10.every((v, i) => v <= A.p50[i] && A.p50[i] <= A.p90[i]));
+  assert.ok(A.p90[plan.years] - A.p10[plan.years] > 0, 'có biến động thì có dải');
+  assert.ok(!('success' in A) && !('probability' in A), 'không trả "xác suất thành công"');
+  const Z = E.simulate({ ...q, volPct: 0, paths: 10 });
+  plan.rows.forEach((r, i) => assert.ok(Math.abs(Z.p50[i] - r.balance) <= 5 && Z.p10[i] === Z.p90[i], `tuổi ${r.age}`));
+  // (lệch ≤ 5 đồng do exp/log dấu phẩy động.) Trung vị log-normal thấp hơn đường tất định (lợi suất trung bình cộng) — biến động làm giảm tăng trưởng gộp.
+  assert.ok(A.p50[plan.years] < plan.rows[plan.years].balance);
+  assert.equal(E.simulate({ ...q, volPct: null }), null); assert.equal(E.simulate({ ...q, meanPcts: null, volPct: 10 }), null, 'thiếu lợi suất kỳ vọng → không chạy');
+});
