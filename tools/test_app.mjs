@@ -817,3 +817,74 @@ test('P8-T4: xem chung hộ gia đình — mở file sao lưu của người kia
   assert.deepEqual(app.errors.slice(errs0), []);
   function I_sum(g) { return g.me.netWorth + g.part.netWorth; }
 });
+
+/* ---------------- v1.43 — Giọng nói & Nhập nhanh nhiều khoản ---------------- */
+test('P9-T1: đọc câu nói — mọi câu mẫu đúng loại, số tiền, tài khoản, ngày; câu mơ hồ có nhắc; thiếu số tiền thì báo lỗi', { skip }, async () => {
+  const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/fixtures/voice_samples.json'), 'utf8'));
+  const r = await app.page.evaluate(({ C, raw }) => {
+    const I = FinPilot._internal, st = I.App.normalizeLoaded(raw);
+    const Q = t => I.QuickAdd.parseMany(t, st, C.today).map(P => ({ type: P.type, amount: P.amount, cat: P.cat && P.cat.id, src: (P.card || P.acc || {}).id, to: P.to && P.to.id, debt: P.debt && P.debt.id, interest: P.interest, date: P.date, payee: P.payee, notes: P.notes, error: P.error,
+      invalid: P.draft ? Object.values(I.Validation.transaction(P.draft, st)) : [], auto: !!P.draft }));
+    return { s: C.samples.map(x => Q(x.text)), u: C.unsure.map(x => Q(x.text)), n: C.noAmount.map(Q) };
+  }, { C, raw });
+  const bad = C.samples.filter((s, i) => { const g = r.s[i]; return g.length !== s.items.length || g.some(x => x.error || x.invalid.length) || !s.items.every((e, j) => Object.entries(e).every(([k, v]) => g[j][k] === v)); }).map(s => s.text);
+  assert.deepEqual(bad, []);
+  assert.ok(r.s.flat().filter(x => x.type === 'debt_payment').every(x => !x.auto), 'trả nợ không bao giờ có bản nháp để tự lưu');
+  assert.deepEqual(C.unsure.filter((s, i) => !r.u[i].some(x => x.notes.join(' ').includes(s.note))).map(s => s.text), []);
+  assert.deepEqual(C.noAmount.filter((s, i) => !r.n[i].some(x => x.error)), []);
+});
+
+/** SpeechRecognition giả: mỗi lần start() phát một câu trong window.__say rồi tự kết thúc, như trình duyệt ngắt sau mỗi câu. */
+const fakeSpeech = p => p.evaluate(() => {
+  window.__say = []; window.__starts = 0;
+  window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.__starts++; const t = window.__say.shift(); this.live = true; if (t) this.tm = setTimeout(() => { this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.stop(); }, 30); } stop() { if (!this.live) return; this.live = false; setTimeout(() => this.onend(), 10); } };
+  FinPilot._internal.App.setPref('voiceOk', true);
+});
+
+test('P9-T2: nói nhiều khoản — nghe qua nhiều lần ngắt câu, sửa/bỏ dòng, lưu một lần, hoàn tác một bước; trả nợ mở form chứ không tự ghi', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length; await fakeSpeech(p);
+  await p.evaluate(async raw => { const I = FinPilot._internal; I.Modal.closeAll(); I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); window.__n0 = I.App.state.transactions.length;
+    window.__say = ['cà phê', 'hai mươi lăm nghìn', 'đổ xăng một trăm nghìn thẻ visa', 'gửi xe năm nghìn', 'trả nợ thẻ visa hai triệu']; I.Pages.voiceAdd(); }, raw);
+  await p.waitForFunction(() => document.querySelectorAll('.voice-row').length === 4, null, { timeout: 5000 });
+  assert.ok(await p.evaluate(() => window.__starts >= 5), 'tự nối lại sau mỗi lần trình duyệt ngắt câu');
+  assert.ok(await p.locator('.voice-mic.on').count(), 'vẫn đang nghe tới khi người dùng dừng');
+  await p.click('.voice-mic'); await p.waitForFunction(() => !document.querySelector('.voice-mic.on'));
+  // nói thêm lượt hai: các dòng cũ giữ nguyên phần đã sửa
+  await p.locator('.voice-row').nth(0).locator('input[name=v_amount]').fill('30k');
+  await p.evaluate(() => { window.__say = ['hôm qua ăn trưa 60 nghìn']; }); await p.click('.voice-mic');
+  await p.waitForFunction(() => document.querySelectorAll('.voice-row').length === 5);
+  await p.click('.voice-mic'); await p.waitForFunction(() => !document.querySelector('.voice-mic.on'));
+  await p.locator('.voice-row').nth(2).locator('button[aria-label="Bỏ khoản này"]').click();
+  await p.locator('.voice-row').nth(0).locator('input[name=v_amount]').fill(''); assert.ok(await p.locator('.modal-foot .btn-primary').isDisabled(), 'thiếu số tiền thì không cho lưu');
+  await p.locator('.voice-row').nth(0).locator('input[name=v_amount]').fill('30k');
+  assert.equal(await p.locator('.modal-foot .btn-primary').innerText(), 'Lưu 3 khoản & mở form trả nợ');
+  await p.click('.modal-foot .btn-primary'); await p.waitForSelector('#txn-form');
+  const r = await p.evaluate(() => { const I = FinPilot._internal; const t = I.App.state.transactions; const f = document.querySelector('#txn-form').elements;
+    return { n: t.length - window.__n0, last: t.slice(-3).map(x => [x.type, x.amount, x.accountId || x.debtId, x.date]).sort((a, b) => a[1] - b[1]), debt: f.debtId.value, principal: f.principal.value, voice: document.querySelectorAll('.voice-row').length }; });
+  assert.deepEqual(r, { n: 3, last: [['expense', 30000, 'acc_bank', TODAY], ['expense', 60000, 'acc_bank', '2026-12-18'], ['expense', 100000, 'debt_card', TODAY]], debt: 'debt_card', principal: '2.000.000', voice: 0 });
+  await p.evaluate(async () => { FinPilot._internal.Modal.closeAll(); await FinPilot._internal.App.undo(); });
+  assert.equal(await p.evaluate(() => FinPilot._internal.App.state.transactions.length - window.__n0), 0, 'hoàn tác một bước bỏ cả 3 khoản, khoản trả nợ chưa hề được ghi');
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('P9-T3: Nhập nhanh gõ nhiều khoản — xem trước từng khoản, Enter lưu tất cả; có khoản thiếu số tiền thì không lưu gì', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => { const I = FinPilot._internal; I.Modal.closeAll(); I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); window.__n0 = I.App.state.transactions.length; location.hash = '#/transactions'; I.App.render(); }, raw);
+  const inp = p.locator('.qa-bar .qa-input'); await inp.fill('ăn trưa 60k và gửi xe'); await inp.press('Enter');
+  const n = () => p.evaluate(() => FinPilot._internal.App.state.transactions.length - window.__n0);
+  assert.equal(await n(), 0); assert.match(await p.locator('.qa-bar .qa-prev').innerText(), /Chưa thấy số tiền/);
+  await inp.fill('cf 20k, chuyển 2 triệu từ ngân hàng sang tiền mặt'); assert.equal(await p.locator('.qa-bar .qa-item').count(), 2); await inp.press('Enter');
+  await p.waitForFunction(() => FinPilot._internal.App.state.transactions.length - window.__n0 === 2);
+  assert.deepEqual(await p.evaluate(() => { const t = FinPilot._internal.App.state.transactions.find(x => x.type === 'transfer' && x.amount === 2000000 && x.date === '2026-12-19'); return [t.accountId, t.toAccountId]; }), ['acc_bank', 'acc_cash']);
+  assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('v1.43: nút Hoàn tác sau Ghi nhanh thật sự bỏ giao dịch vừa ghi', { skip }, async () => {
+  const p = app.page; const errs0 = app.errors.length;
+  await p.evaluate(async raw => { const I = FinPilot._internal; I.Modal.closeAll(); I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); window.__n0 = I.App.state.transactions.length; I.Forms.quickTxn(); }, raw);
+  const n = () => p.evaluate(() => FinPilot._internal.App.state.transactions.length - window.__n0);
+  await p.locator('#qt-form input.money-input, #qt-form input[name=amount]').first().fill('33k'); await p.locator('#qt-form .qt-cats button').first().click();
+  await p.click('.modal-foot .btn-primary'); await p.waitForFunction(() => FinPilot._internal.App.state.transactions.length - window.__n0 === 1);
+  await p.locator('.toast-action:has-text("Hoàn tác")').last().click(); await p.waitForFunction(() => FinPilot._internal.App.state.transactions.length === window.__n0);
+  assert.equal(await n(), 0); assert.deepEqual(app.errors.slice(errs0), []);
+});

@@ -1,0 +1,1397 @@
+{
+ "today": "2026-12-19",
+ "samples": [
+  {
+   "text": "cà phê hai mươi lăm nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa 85 nghìn thẻ visa",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 85000,
+     "cat": "cat_exp_food",
+     "src": "debt_card",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "cộng 5 triệu thưởng",
+   "items": [
+    {
+     "type": "income",
+     "amount": 5000000,
+     "cat": "cat_inc_bonus",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "đổ xăng một trăm rưỡi",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 150000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Đổ xăng"
+    }
+   ]
+  },
+  {
+   "text": "mua sữa 1 triệu 2",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1200000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "ăn sáng ba lăm nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 35000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "hôm qua đi siêu thị bốn trăm năm mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 450000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "text": "lương tháng này hai mươi lăm triệu",
+   "items": [
+    {
+     "type": "income",
+     "amount": 25000000,
+     "cat": "cat_inc_salary",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25.000 đồng",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25.000₫",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    }
+   ]
+  },
+  {
+   "text": "mua điện thoại mười hai triệu năm trăm nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 12500000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua điện thoại"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa 60",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua áo hai trăm",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 200000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua hai ly cà phê 50 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua hai ly cà phê"
+    }
+   ]
+  },
+  {
+   "text": "mua 2 ly cà phê 50 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua 2 ly cà phê"
+    }
+   ]
+  },
+  {
+   "text": "nhậu một triệu rưỡi",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1500000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "taxi trăm hai",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 120000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Taxi"
+    }
+   ]
+  },
+  {
+   "text": "taxi trăm hai lăm",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 125000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "ăn tối triệu hai",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1200000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "sửa xe nửa triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 500000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "vé số chục rưỡi",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 15000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "gửi xe một trăm lẻ năm nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 105000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "ăn phở năm chục",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn phở"
+    }
+   ]
+  },
+  {
+   "text": "mua cá năm mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua cá"
+    }
+   ]
+  },
+  {
+   "text": "trả Linh 50 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Trả Linh"
+    }
+   ]
+  },
+  {
+   "text": "mua sách ba trăm hai mươi mốt nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 321000,
+     "cat": "cat_exp_education",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "ờ thì ăn trưa hết 60 nghìn nhé",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa với Nam 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa với Nam"
+    }
+   ]
+  },
+  {
+   "text": "ngày 15 đóng tiền điện 700 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 700000,
+     "cat": "cat_exp_services",
+     "src": "acc_bank",
+     "date": "2026-12-15",
+     "payee": "Đóng tiền điện"
+    }
+   ]
+  },
+  {
+   "text": "ngày 15 tháng 12 đóng học phí 3 triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 3000000,
+     "cat": "cat_exp_education",
+     "src": "acc_bank",
+     "date": "2026-12-15",
+     "payee": "Đóng học phí"
+    }
+   ]
+  },
+  {
+   "text": "ngày mười lăm tháng mười một đóng học phí ba triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 3000000,
+     "cat": "cat_exp_education",
+     "src": "acc_bank",
+     "date": "2026-11-15"
+    }
+   ]
+  },
+  {
+   "text": "ngày 25 mua thuốc 80 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 80000,
+     "cat": "cat_exp_health",
+     "src": "acc_bank",
+     "date": "2026-11-25"
+    }
+   ]
+  },
+  {
+   "text": "thứ hai ăn tối 200 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 200000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-14",
+     "payee": "Ăn tối"
+    }
+   ]
+  },
+  {
+   "text": "thứ năm ăn tối năm mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-17"
+    }
+   ]
+  },
+  {
+   "text": "thứ 6 tuần trước đổ xăng 100 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 100000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-11",
+     "payee": "Đổ xăng"
+    }
+   ]
+  },
+  {
+   "text": "chủ nhật đi chợ 300 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 300000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-13"
+    }
+   ]
+  },
+  {
+   "text": "hôm kia mua thuốc 80 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 80000,
+     "cat": "cat_exp_health",
+     "src": "acc_bank",
+     "date": "2026-12-17",
+     "payee": "Mua thuốc"
+    }
+   ]
+  },
+  {
+   "text": "hai ngày trước mua thuốc 80 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 80000,
+     "cat": "cat_exp_health",
+     "src": "acc_bank",
+     "date": "2026-12-17"
+    }
+   ]
+  },
+  {
+   "text": "tối qua ăn lẩu 450 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 450000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-18",
+     "payee": "Ăn lẩu"
+    }
+   ]
+  },
+  {
+   "text": "tiền điện tháng 11 bảy trăm nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 700000,
+     "cat": "cat_exp_services",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "tiền điện tháng mười một 700 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 700000,
+     "cat": "cat_exp_services",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cà phê cả ngày 20 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "nhận lương 25 triệu",
+   "items": [
+    {
+     "type": "income",
+     "amount": 25000000,
+     "cat": "cat_inc_salary",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "được mẹ cho 500 nghìn",
+   "items": [
+    {
+     "type": "income",
+     "amount": 500000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "bán đồ cũ được 300 nghìn",
+   "items": [
+    {
+     "type": "income",
+     "amount": 300000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "được lì xì 200 nghìn",
+   "items": [
+    {
+     "type": "income",
+     "amount": 200000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "trả lương giúp việc 5 triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 5000000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cơm thường 50 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua sữa cho bé 300 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 300000,
+     "cat": "cat_exp_other",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "nhận hàng shopee 200 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 200000,
+     "cat": "cat_exp_shopping",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "chuyển 2 triệu từ ngân hàng sang tiền mặt",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 2000000,
+     "src": "acc_bank",
+     "to": "acc_cash",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "chuyển khoản hai triệu từ ngân hàng sang quỹ dự phòng",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 2000000,
+     "src": "acc_bank",
+     "to": "acc_sav",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "hôm qua rút tiền mặt 1 triệu",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 1000000,
+     "src": "acc_bank",
+     "to": "acc_cash",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "text": "gửi tiết kiệm 5 triệu",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 5000000,
+     "src": "acc_bank",
+     "to": "acc_sav",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "nạp điện thoại 100 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 100000,
+     "cat": "cat_exp_services",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "gửi xe 5 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 5000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "tiền nhà 5 triệu chuyển khoản",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 5000000,
+     "cat": "cat_exp_housing",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "trả nợ thẻ visa 2 triệu",
+   "items": [
+    {
+     "type": "debt_payment",
+     "amount": 2000000,
+     "debt": "debt_card",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "trả nợ vay mua nhà 12 triệu",
+   "items": [
+    {
+     "type": "debt_payment",
+     "amount": 12000000,
+     "debt": "debt_home",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "trả lãi vay nhà 7 triệu rưỡi",
+   "items": [
+    {
+     "type": "debt_payment",
+     "amount": 7500000,
+     "debt": "debt_home",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "interest": 7500000
+    }
+   ]
+  },
+  {
+   "text": "trả lại tiền cho Nam 200 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 200000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa 60 nghìn trả thẻ visa",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "debt_card",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25 nghìn ăn trưa 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25 nghìn và đổ xăng 100 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    },
+    {
+     "type": "expense",
+     "amount": 100000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Đổ xăng"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa 60 nghìn rồi gửi xe 5 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    },
+    {
+     "type": "expense",
+     "amount": 5000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Gửi xe"
+    }
+   ]
+  },
+  {
+   "text": "hôm qua cà phê 25 nghìn, ăn trưa 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-18"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25 nghìn thẻ visa ăn trưa 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "debt_card",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "mua bánh và sữa 50 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua bánh và sữa"
+    }
+   ]
+  },
+  {
+   "text": "ăn phở năm chục taxi trăm hai",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 120000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua áo hai trăm và mua giày 1 triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 200000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 1000000,
+     "cat": "cat_exp_shopping",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "25 nghìn cà phê 60 nghìn ăn trưa",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "nhận lương 25 triệu rồi rút tiền mặt 2 triệu rồi cà phê 30 nghìn",
+   "items": [
+    {
+     "type": "income",
+     "amount": 25000000,
+     "cat": "cat_inc_salary",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "transfer",
+     "amount": 2000000,
+     "src": "acc_bank",
+     "to": "acc_cash",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 30000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cà phê hai mươi lăm nghìn năm chục nghìn gửi xe",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 50000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cf 20k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cà phê"
+    }
+   ]
+  },
+  {
+   "text": "ăn trưa 85k visa",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 85000,
+     "cat": "cat_exp_food",
+     "src": "debt_card",
+     "date": "2026-12-19",
+     "payee": "Ăn trưa"
+    }
+   ]
+  },
+  {
+   "text": "+5tr thưởng",
+   "items": [
+    {
+     "type": "income",
+     "amount": 5000000,
+     "cat": "cat_inc_bonus",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cf 20",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "1tr5 giày",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1500000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "12/11 grab 45k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 45000,
+     "cat": "cat_exp_transport",
+     "src": "acc_bank",
+     "date": "2026-11-12"
+    }
+   ]
+  },
+  {
+   "text": "ăn sáng 1.500.000",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1500000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "hqua an trua 60k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "text": "cf 20k, ăn trưa 60k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "muoi 10k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 10000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "an sau rieng 90k",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 90000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "đi chợ mua rau hai mươi nghìn thịt một trăm nghìn cá tám mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 100000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Thịt"
+    },
+    {
+     "type": "expense",
+     "amount": 80000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cá"
+    }
+   ]
+  },
+  {
+   "text": "đóng bảo hiểm năm 2026 mười hai triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 12000000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Đóng bảo hiểm năm 2026"
+    }
+   ]
+  },
+  {
+   "text": "đóng bảo hiểm năm 2026 12 triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 12000000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua thẻ cào 100 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 100000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua thẻ cào"
+    }
+   ]
+  },
+  {
+   "text": "khách trả tiền hàng năm triệu",
+   "items": [
+    {
+     "type": "income",
+     "amount": 5000000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cắt tóc sau đó ăn kem 70 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 70000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cắt tóc sau đó ăn kem"
+    }
+   ]
+  },
+  {
+   "text": "chi 50 nghìn cắt tóc",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 50000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Cắt tóc"
+    }
+   ]
+  },
+  {
+   "text": "tiền phòng ba triệu",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 3000000,
+     "cat": "cat_exp_housing",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "lương tháng mười hai ba mươi triệu",
+   "items": [
+    {
+     "type": "income",
+     "amount": 30000000,
+     "cat": "cat_inc_salary",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua laptop hai mươi mốt triệu chín trăm chín mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 21990000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua đất một tỷ hai",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 1200000000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "mua sáu quả trứng hai mươi nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 20000,
+     "src": "acc_bank",
+     "date": "2026-12-19",
+     "payee": "Mua sáu quả trứng"
+    }
+   ]
+  },
+  {
+   "text": "rút năm triệu từ quỹ dự phòng",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 5000000,
+     "src": "acc_sav",
+     "to": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "nạp ba triệu vào chứng khoán",
+   "items": [
+    {
+     "type": "transfer",
+     "amount": 3000000,
+     "src": "acc_bank",
+     "to": "acc_inv",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "Cà phê 30.000 đồng. Ăn sáng 40.000 đồng.",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 30000,
+     "cat": "cat_exp_cafe",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 40000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "hôm qua ăn tối 300 nghìn hôm nay ăn trưa 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 300000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-18"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "cà phê 25 nghìn, thẻ visa, ăn trưa 60 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 25000,
+     "cat": "cat_exp_cafe",
+     "src": "debt_card",
+     "date": "2026-12-19"
+    },
+    {
+     "type": "expense",
+     "amount": 60000,
+     "cat": "cat_exp_food",
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  },
+  {
+   "text": "năm mươi củ khoai 100 nghìn",
+   "items": [
+    {
+     "type": "expense",
+     "amount": 100000,
+     "src": "acc_bank",
+     "date": "2026-12-19"
+    }
+   ]
+  }
+ ],
+ "unsure": [
+  {
+   "text": "vay anh Tuấn 5 triệu",
+   "note": "vay"
+  },
+  {
+   "text": "gửi xe một trăm hai nghìn",
+   "note": "hai cách hiểu"
+  },
+  {
+   "text": "chuyển cho mẹ 2 triệu",
+   "note": "tài khoản nhận"
+  },
+  {
+   "text": "cho Nam mượn 2 triệu",
+   "note": "vay"
+  },
+  {
+   "text": "mùng 1 đi chợ 300 nghìn",
+   "note": "dương lịch"
+  },
+  {
+   "text": "ăn trưa 60 cà phê 25 nghìn",
+   "note": "60"
+  },
+  {
+   "text": "25 nghìn",
+   "note": "nội dung"
+  }
+ ],
+ "noAmount": [
+  "cà phê",
+  "mua 2 ly cà phê",
+  "ăn trưa 60 nghìn và gửi xe"
+ ]
+}

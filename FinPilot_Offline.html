@@ -909,7 +909,9 @@ body{background:var(--bg-glow),var(--bg);background-attachment:fixed}
 @media(max-width:560px){.split-row{grid-template-columns:1fr 120px 34px}}
 .ntf-types{display:grid;gap:6px;margin:10px 0 4px;padding-left:4px}
 .qa-row{display:flex;gap:6px;align-items:center}.qa-row .qa-input{flex:1}.qa-mic.on,.voice-mic.on{background:var(--red);color:#fff;animation:vpulse 1.2s infinite}.qa-save{margin-left:auto;padding:2px 12px}
-.voice-box{display:grid;gap:10px;justify-items:center;text-align:center}.voice-box .field{width:100%;text-align:left}.voice-mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--primary,#0b4f7a);color:#fff;display:grid;place-items:center;cursor:pointer}.voice-status{font-size:.9rem;color:var(--muted)}.voice-heard{font-size:1.1rem;font-weight:600;min-height:1.4em}.voice-prev{justify-self:stretch;text-align:left}
+.voice-box{display:grid;gap:10px;justify-items:center;text-align:center}.voice-box .field{width:100%;text-align:left}.voice-mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--primary,#0b4f7a);color:var(--on-primary,#fff);display:grid;place-items:center;cursor:pointer}.voice-status{font-size:.9rem;color:var(--muted)}.voice-heard{font-size:1.1rem;font-weight:600;min-height:1.4em}.voice-list{justify-self:stretch;display:grid;gap:10px;text-align:left}.voice-row{border:1px solid var(--border);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--surface-2)}.voice-row.unsure{border-color:var(--amber);background:var(--amber-50)}.vr-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center}.vr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.voice-row .money-input{font-weight:700}.qa-note{color:var(--amber);font-size:12.5px;line-height:1.4}.qa-item{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%;padding:4px 0;border-bottom:1px dashed var(--border)}
+@media (max-width:560px){.vr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vr-grid .date-input{grid-column:1/-1}}
+.voice-box textarea{resize:vertical}
 @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}70%{box-shadow:0 0 0 14px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
 .lock-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:linear-gradient(160deg,#072a44,#0b4f55);padding:20px}.lock-card{background:var(--surface,#fff);border-radius:18px;padding:28px 24px;width:min(360px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}.lock-card h2{margin:10px 0 4px;font-size:1.25rem}.lock-ico{width:60px;height:60px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--surface-3);color:var(--primary,#0b4f7a)}.lock-form{display:grid;gap:10px;margin:16px 0 8px}.lock-pin{font-size:1.4rem;letter-spacing:.4em;text-align:center;padding:10px;border:1px solid var(--border,#d4d8e1);border-radius:12px;background:var(--surface-2)}.lock-msg{min-height:1.3em;font-size:.88rem;color:var(--red)}.lock-forgot{text-align:left;display:grid;gap:6px;margin-top:8px}
 body.locked #app,body.lock-veil #app{visibility:hidden}
@@ -952,7 +954,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    FinPilot Offline — CORE: hằng số, tiện ích, tiền tệ, ngày tháng, DOM helpers
    ========================================================================== */
 const APP_NAME = 'FinPilot Offline';
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.43.0';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 16; // v16 (1.39): settings.retirement thêm gender / birthMonth / contribYears / avgSalary / contribOngoing (ước tính lương hưu BHXH); settings.bhxhRules (quy tắc lương hưu sửa được); settings.ips.returnVolPct (độ biến động lợi suất cho dải P10/P50/P90). v15 (1.38): settings.advisorState.outcomes (số đo trước/sau của việc cố vấn đã làm: chỉ số, giá trị lúc bấm "Đã làm", chốt số sau 30 và 60 ngày). v14 (1.37): settings.retirement (giả định nghỉ hưu & tự do tài chính — chuyển từ tùy chọn thiết bị prefs.retire vào dữ liệu: đồng bộ, sao lưu được; tuổi nghỉ không còn mặc định ngầm). v13 (1.36): settings.docs (bảo hiểm) thêm coverage / policyKind / insured; settings.ips thêm dependents / coverageYears / maxPremiumToIncomePct / swrPct; settings.taxRules (bộ quy tắc thuế TNCN theo ngày hiệu lực); settings.advisorState (việc cố vấn đã làm / tạm ẩn). v12 (1.35): khoản vay thêm rateType 'promo_then_floating', promoRate / promoEndDate / refRate / margin, prepayPenaltySteps, purpose; settings.ips.prepayRiskPremiumPct. v11 (1.34): settings.ips thêm benchmarkSavingsRate / benchmarkTargetReturn / maxSingleStockPct / maxSingleSectorPct / maxSingleStockPctNW (ngưỡng danh mục do người dùng ký). v10 (1.33): khoản nợ thêm minPaymentPct / includeInCardReserve / contractualPayment, giao dịch trả nợ thêm cờ prepay (trả trước hạn), settings.ips (ngưỡng do người dùng ký). v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -7935,22 +7937,28 @@ const QuickAdd = {
     return amt > 0 && amt <= MAX_AMOUNT ? { amount: amt, plus: sign === '+', minus: sign === '-' } : null;
   },
   STOP: new Set(['tien', 'an', 'mua', 'tra', 'chi', 'thu', 'cho', 'di', 've', 'nha', 'the le', 'lai', 'goc', 'no']),
-  findAccount(st, words) {
-    const accs = st.accounts.filter(a => a.active), cards = st.debts.filter(d => d.type === 'credit_card');
-    const nm = x => Util.norm(x.name);
+  /** Từ quá chung trong tên tài khoản: đứng một mình thì không đủ để chọn tài khoản ("tiền phòng" ≠ "Tiết kiệm dự phòng"). Tên trùng hẳn hoặc khớp 2 từ vẫn nhận. */
+  GENERIC: new Set(['tiet', 'kiem', 'du', 'phong', 'ngan', 'hang', 'tai', 'khoan', 'tien', 'mat', 'gui', 'chinh', 'phu', 'gia', 'dinh', 'mau', 'luong', 'tieu', 'dau', 'tu', 'xe', 'hoc', 'phi', 'quy', 'du', 'lich', 'thanh', 'toan', 'chung', 'rieng', 'con', 'vay', 'khoan', 'mo', 'moi', 'cu']),
+  /** types: cho phép gọi theo loại tài khoản ("ngân hàng", "tiết kiệm") — chỉ dùng khi hiểu câu chuyển tiền. */
+  findAccount(st, words, { types = false } = {}) {
+    const accs = st.accounts.filter(a => a.active), cards = st.debts.filter(d => d.type === 'credit_card' && d.active !== false);
+    const nm = x => Util.norm(x.name).replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
     for (let i = 0; i < words.length; i++) {
       const w = words[i], two = i + 1 < words.length ? w + ' ' + words[i + 1] : null;
-      if (w.length < 2 || this.STOP.has(w)) continue;
-      const isCard = /^(visa|master|mastercard|the|credit|jcb|amex)$/.test(w);
+      if (w.length < 2 || (this.STOP.has(w) && !(two && w === 'tien' && words[i + 1] === 'mat'))) continue;
+      if (w === 'the' && /^(cao|dien|game|xe|tap|gym|thanh|thao|kho|duc|nho|tu|bao|loai|cung)$/.test(words[i + 1] || '')) continue; // thẻ cào, thẻ điện thoại, thẻ xe…
+      const isCard = /^(visa|master|mastercard|credit|jcb|amex|the)$/.test(w);
       const al = Object.values(this.ALIAS).find(list => list.includes(w) || (two && list.includes(two)));
       const keys = [w].concat(al || []).concat(two ? [two] : []);
-      // từ ngắn (< 3 ký tự) chỉ khớp nguyên từ: tránh "mb"/"an" khớp nhầm vào giữa "Techcombank"
-      const hit = (x, k) => { const n = nm(x); return n === k || n.split(/\s+/).includes(k) || (k.length >= 3 && (` ${n}`).includes(' ' + k)); };
+      // từ đơn: phải là nguyên một từ trong tên và không quá chung; từ ≥ 4 chữ được khớp đầu từ ("tech" → "Techcombank")
+      const hit = (x, k) => { const n = nm(x); if (n === k) return true; if (k.includes(' ')) return (` ${n} `).includes(` ${k} `); if (this.GENERIC.has(k)) return false; return n.split(' ').includes(k) || (k.length >= 4 && (` ${n}`).includes(' ' + k)); };
       const twoHit = x => !!two && (` ${nm(x)} `).includes(` ${two} `);
       const card = cards.find(d => keys.some(k => hit(d, k))) || (isCard && cards.length === 1 ? cards[0] : null);
       if (card) return { debt: card, used: twoHit(card) ? 2 : 1, idx: i };
       const acc = accs.find(a => keys.some(k => hit(a, k)));
-      if (acc) return { acc, used: twoHit(acc) ? 2 : 1, idx: i };
+      if (acc) return { acc, used: twoHit(acc) || (two && al && al.includes(two)) ? 2 : 1, idx: i };
+      const ty = two === 'tien mat' ? 'cash' : types ? ({ 'tiet kiem': 'savings', 'ngan hang': 'bank', 'chung khoan': 'investment' })[two] : null;
+      const byType = ty && accs.find(a => a.type === ty); if (byType) return { acc: byType, used: 2, idx: i };
     }
     return null;
   },
@@ -7970,33 +7978,187 @@ const QuickAdd = {
     }
     return cat || cats.find(c => c.id === (income ? 'cat_inc_other' : 'cat_exp_other')) || cats[0] || null;
   },
-  parse(text, st, today = DateUtil.today()) {
-    const raw = String(text || '').trim(); if (!raw) return null;
-    const toks = raw.split(/\s+/); let amt = null, amtIdx = -1;
-    for (let i = 0; i < toks.length; i++) { const a = this.amount(toks[i]); if (a && (!amt || /[a-z]/i.test(toks[i]))) { amt = a; amtIdx = i; if (/[a-z]/i.test(toks[i])) break; } }
-    const rest = toks.filter((_, i) => i !== amtIdx);
-    let date = today;
-    const restN = rest.map(w => Util.norm(w));
-    const dropIdx = new Set();
-    restN.forEach((w, i) => {
-      if (w === 'hqua' || (w === 'hom' && restN[i + 1] === 'qua')) { date = DateUtil.addDays(today, -1); dropIdx.add(i); if (w === 'hom') dropIdx.add(i + 1); }
-      else if (w === 'homnay' || (w === 'hom' && restN[i + 1] === 'nay')) { dropIdx.add(i); if (w === 'hom') dropIdx.add(i + 1); }
-      const dm = /^(\d{1,2})\/(\d{1,2})$/.exec(w); if (dm) { const y = Number(today.slice(0, 4)); const iso = `${y}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`; if (DateUtil.isISO(iso)) { date = iso > today ? `${y - 1}${iso.slice(4)}` : iso; dropIdx.add(i); } }
+  /** v1.43 — Ngày trong câu nói/gõ. O: từ viết thường có dấu, W: không dấu. Trả { date, drop: vị trí các từ đã dùng, note }. */
+  takeDate(O, W, today, asc) {
+    const drop = new Set(); let date = null, note = ''; const D = Voice.DIG;
+    const is = (i, vn, a) => O[i] === vn || (asc && W[i] === a); const num = i => /^\d{1,2}$/.test(W[i] || '') ? Number(W[i]) : null;
+    const use = (iso, from, n) => { if (!date) { date = iso; for (let k = 0; k < n; k++) drop.add(from + k); } };
+    const mk = (y, m, d) => { const s = `${y}-${DateUtil.pad(m)}-${DateUtil.pad(d)}`; return DateUtil.isISO(s) ? s : null; };
+    const past = (m, d) => { const y = Number(today.slice(0, 4)); const a = mk(y, m, d); return a && a <= today ? a : mk(y - 1, m, d); };
+    for (let i = 0; i < O.length && !date; i++) {
+      const w = W[i], n1 = W[i + 1];
+      if (w === 'hqua') use(DateUtil.addDays(today, -1), i, 1);
+      else if (w === 'homnay') use(today, i, 1);
+      else if (w === 'hom' && n1 === 'qua') use(DateUtil.addDays(today, -1), i, 2);
+      else if (w === 'hom' && n1 === 'kia') use(DateUtil.addDays(today, O[i + 1] === 'kìa' ? -3 : -2), i, 2);
+      else if (w === 'hom' && n1 === 'nay') use(today, i, 2);
+      else if (/^(sáng|trưa|chiều|tối|đêm)$/.test(O[i]) && (O[i + 1] === 'qua' || O[i + 1] === 'nay')) { const eat = W[i - 1] === 'an'; use(O[i + 1] === 'qua' ? DateUtil.addDays(today, -1) : today, eat ? i + 1 : i, eat ? 1 : 2); }
+      else if (is(i + 1, 'ngày', 'ngay') && is(i + 2, 'trước', 'truoc')) { const c = Voice.code(O[i], asc); const n = num(i) || D[c] || (c === 'muoi' ? 10 : null); if (n) use(DateUtil.addDays(today, -n), i, 3); }
+      else if ((is(i, 'thứ', 'thu') || (is(i, 'chủ', 'chu') && n1 === 'nhat')) && !/^(lan|dot|con|cai|ky|nguoi|xe|chiec|thang|mon)$/.test(W[i - 1] || '')) {
+        const c = Voice.code(O[i + 1] || '', asc); const wd = n1 === 'nhat' ? 0 : ({ hai: 1, ba: 2, tu: 3, nam: 4, sau: 5, bay: 6 })[c] ?? (/^[2-7]$/.test(c) ? Number(c) - 1 : null);
+        if (wd !== null && wd !== undefined) {
+          const mon = DateUtil.startOfWeek(today), off = (wd + 6) % 7; const wk = is(i + 2, 'tuần', 'tuan') ? W[i + 3] : ''; const here = DateUtil.addDays(mon, off);
+          if (wk === 'truoc') use(DateUtil.addDays(here, -7), i, 4); else use(here <= today ? here : DateUtil.addDays(here, -7), i, wk === 'nay' ? 4 : 2);
+        }
+      }
+      else if (is(i, 'ngày', 'ngay') || O[i] === 'mùng' || O[i] === 'mồng') {
+        const d = num(i + 1); let lunar = O[i] !== 'ngày' && w !== 'ngay';
+        if (is(i, 'ngày', 'ngay') && /^\d{1,2}[\/-]\d{1,2}/.test(W[i + 1] || '')) { drop.add(i); continue; }
+        if (!d) continue;
+        if (is(i + 2, 'tháng', 'thang') && num(i + 3)) { const y = is(i + 4, 'năm', 'nam') && /^20\d\d$/.test(W[i + 5] || '') ? Number(W[i + 5]) : 0; const iso = y ? mk(y, num(i + 3), d) : past(num(i + 3), d); if (iso) use(iso, i, y ? 6 : 4); }
+        else {
+          const k = today.slice(0, 7), prevK = DateUtil.addDays(k + '-01', -1).slice(0, 7), rel = is(i + 2, 'tháng', 'thang') ? W[i + 3] : ''; const at = kk => mk(Number(kk.slice(0, 4)), Number(kk.slice(5)), d);
+          const iso = rel === 'truoc' ? at(prevK) : rel === 'nay' ? at(k) : (at(k) && at(k) <= today ? at(k) : at(prevK)); if (iso) use(iso, i, rel === 'truoc' || rel === 'nay' ? 4 : 2);
+        }
+        if (date && lunar) note = '“' + O[i] + ' ' + d + '” được hiểu là ngày dương lịch.';
+      }
+      else { const dm = /^(\d{1,2})[\/](\d{1,2})(?:\/(\d{4}))?$/.exec(w || ''); if (dm) { const iso = dm[3] ? mk(Number(dm[3]), Number(dm[2]), Number(dm[1])) : past(Number(dm[2]), Number(dm[1])); if (iso) use(iso, i, 1); } }
+    }
+    return { date, drop, note };
+  },
+  /** Vị trí các số tiền trong câu. Số trơn (không đơn vị) chỉ là tiền khi câu không còn số nào rõ hơn và nó không phải số đếm / số thứ tự. */
+  amountsAt(toks, O, skip) {
+    const strong = [], weak = [];
+    toks.forEach((t, i) => {
+      if (skip.has(i) || (O[i - 1] === 'năm' && /^20\d\d$/.test(t))) return; const s = t.replace(/\?$/, ''); const a = this.amount(s); if (!a) return;
+      if (/[a-zđ+]/i.test(s) || /\d{4}|\d[.,]\d{3}/.test(s)) { strong.push(i); return; }
+      if (Voice.COUNT.has(O[i + 1]) || /^(tháng|thang|năm|kỳ|lần|số|tầng|quận|đợt|lớp|phường|thứ|ngày)$/.test(O[i - 1] || '')) return;
+      weak.push(i);
     });
-    const words = restN.filter((_, i) => !dropIdx.has(i)); const orig = rest.filter((_, i) => !dropIdx.has(i));
-    const found = this.findAccount(st, words);
-    const descWords = orig.filter((_, i) => !found || i < found.idx || i >= found.idx + found.used);
-    const desc = descWords.join(' ').trim(); const descN = Util.norm(desc);
-    const income = !!(amt && amt.plus) || this.INCOME_WORDS.test(descN);
+    return strong.length ? strong : weak;
+  },
+  LEAD: new Set(['ờ', 'ơ', 'à', 'ừ', 'ừm', 'ờm', 'thì', 'là', 'ghi', 'nhập', 'tôi', 'mình', 'vừa', 'và', 'rồi', 'với', 'xong', 'còn', 'nữa', 'thêm', 'hết', 'tốn', 'chi']),
+  TAIL: new Set(['nhé', 'nha', 'nhá', 'ạ', 'à', 'thôi', 'hết', 'mất', 'tốn', 'khoảng', 'và', 'rồi', 'với', 'xong', 'còn', 'nữa', 'bằng', 'qua', 'từ', 'vào', 'quẹt', 'giá', 'là']),
+  has(s, re) { return new RegExp('(?:^|\\s)(?:' + re + ')(?=\\s|$)').test(s); },
+  isIncome(s, asc) {
+    if (asc) return this.INCOME_WORDS.test(s);
+    if (this.has(s, '(?:trả|phát) lương|thưởng (?:cho|thức)|lì xì (?:cho|cháu|con|em|bé)') && !this.has(s, 'được')) return false;
+    return this.has(s, 'lương|thưởng|cổ tức|hoàn tiền|cashback|thu nhập|lãi tiết kiệm|lãi tiền gửi|bán hàng|tiền về|được (?:\\S+ ){0,3}?(?:cho|tặng|biếu|lì xì|mừng|thưởng)|được lì xì|khách (?:trả|chuyển)|nhận (?:được )?(?:tiền|lãi|lì xì|chuyển khoản)|bán .*được') || /^(bán|thu tiền) /.test(s) || /^(mẹ|bố|ba|má|ông|bà|anh|chị|cô|chú|bác|vợ|chồng|sếp) cho$/.test(s);
+  },
+  /** Một khoản → bản nháp. Loại nhận ra được: chi, thu, chuyển tiền (kể cả rút/nạp/gửi tiết kiệm), trả nợ. */
+  parseOne(toks, st, today, asc, baseDate) {
+    const O = toks.map(w => Voice.low(w)), W = toks.map(w => Util.norm(w)); const notes = [];
+    const dt = this.takeDate(O, W, today, asc); if (dt.note) notes.push(dt.note); const date = dt.date || baseDate || today;
+    const at = this.amountsAt(toks, O, dt.drop); const ai = at.length ? at[0] : -1; const amt = ai >= 0 ? this.amount(toks[ai].replace(/\?$/, '')) : null;
+    if (ai >= 0 && /\?$/.test(toks[ai])) notes.push('Số tiền có hai cách hiểu — kiểm tra lại.');
+    const keep = toks.map((_, i) => i).filter(i => i !== ai && !dt.drop.has(i) && toks[i] !== ',');
+    const w2 = keep.map(i => W[i]), o2 = keep.map(i => O[i]); const S = o2.join(' ');
+    const left = keep.find((i, k) => /^\d+([.,]\d+)*(k|tr|đ)?\??$/.test(O[i]) && !Voice.COUNT.has(O[i + 1]) && !/^(tháng|thang|năm|kỳ|lần|số|tầng|quận|đợt|lớp|phường|thứ)$/.test(O[i - 1] || '')); if (amt && left !== undefined) notes.push('Còn số ' + toks[left].replace(/\?$/, '') + ' trong câu chưa dùng.');
+    const accs = st.accounts.filter(a => a.active);
+    const defAcc = accs.find(a => a.id === st.settings.defaultAccountId) || accs.find(a => a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet') || accs[0] || null;
+    const mkDraft = o => amt ? Model.transaction({ id: Util.uid('txn'), date, amount: amt.amount, note: '', payee: '', tags: [], createdAt: '', updatedAt: '', ...o }) : null;
+    const noAmt = 'Chưa thấy số tiền — VD "cf 20k", "1,5tr", "+5tr".';
+    /* --- Chuyển tiền --- */
+    const is = (k, vn, a) => o2[k] === vn || (asc && w2[k] === a);
+    const seg = (k, max = 2) => { const f = this.findAccount(st, w2.slice(k + 1, k + 5), { types: true }); return f && f.idx <= max ? f : null; };
+    const vi = [0, 1, 2].find(k => is(k, 'chuyển', 'chuyen') || is(k, 'rút', 'rut') || is(k, 'nạp', 'nap') || (is(k, 'gửi', 'gui')) || w2[k] === 'ck');
+    if (vi !== undefined) {
+      let from = null, to = null; const verb = w2[vi];
+      for (let k = vi + 1; k < w2.length; k++) {
+        if (is(k, 'từ', 'tu')) from = from || seg(k); else if (/^(sang|vào|qua|đến|tới|về)$/.test(o2[k]) || (asc && /^(sang|vao|qua|den|toi|ve)$/.test(w2[k]))) to = to || seg(k);
+      }
+      const direct = this.findAccount(st, w2.slice(vi + 1), { types: true }); const cash = accs.find(a => a.type === 'cash');
+      let guess = '';
+      if (verb === 'rut') {
+        const src = from || (direct && direct.acc && direct.acc.type !== 'cash' ? direct : null);
+        const nonCash = defAcc && defAcc.type !== 'cash' ? defAcc : accs.find(a => a.type === 'bank'); if (!src) guess = 'nguồn';
+        from = src || (nonCash ? { acc: nonCash } : null);
+        if (!to) { const sv = from && from.acc && from.acc.type === 'savings' && !/tien mat/.test(w2.join(' ')); to = sv && defAcc && defAcc.id !== from.acc.id ? { acc: defAcc } : cash ? { acc: cash } : null; }
+      } else if (!to && direct && direct.acc && direct.idx <= 2 && (verb === 'nap' || (verb === 'gui' && /^(savings|investment)$/.test(direct.acc.type)))) to = direct;
+      if (to && to.debt) { to = null; if (amt) return this.debtDraft(st, { O: o2, W: w2, amt, date, notes, debt: seg(o2.findIndex((x, k) => k > vi && /^(sang|vào|vao|qua|đến|den|tới|toi|về|ve)$/.test(x))).debt, defAcc, from }); }
+      if (to && to.acc) {
+        if (!from && defAcc && defAcc.id !== to.acc.id) { from = { acc: defAcc }; guess = 'nguồn'; }
+        if (guess && from && from.acc && amt) notes.push('Chưa nói chuyển từ đâu — đang lấy từ ' + from.acc.name + '.');
+        const src = from && from.acc && from.acc.id !== to.acc.id ? from.acc : null;
+        return { draft: src ? mkDraft({ type: 'transfer', accountId: src.id, toAccountId: to.acc.id }) : null, amount: amt ? amt.amount : null, type: 'transfer', cat: null, acc: src, to: to.acc, card: null, date, payee: '', notes, error: !amt ? noAmt : !src ? 'Chưa rõ chuyển từ tài khoản nào.' : null };
+      }
+      if (amt && vi === 0 && (is(vi, 'chuyển', 'chuyen') || verb === 'rut') && !(w2[vi + 1] === 'nha')) notes.push('Không thấy tài khoản nhận nên hiểu là khoản chi.');
+    }
+    /* --- Trả nợ --- */
+    const debtRe = asc ? 'tra (?:no|goc|lai vay|gop)|tat toan' : '(?:trả|đóng|thanh toán) (?:hết )?(?:nợ|gốc|lãi|góp|khoản vay|tiền vay)|tất toán'; const lead = o2.findIndex(x => !this.LEAD.has(x));
+    const dm = new RegExp('^(?:\\S+ ){0,2}?(?:' + debtRe + ')(?=\\s|$)').test(asc ? w2.join(' ') : S) || (lead >= 0 && /^(tra|dong|thanh toan) the( |$)/.test(w2.slice(lead).join(' '))); // "ăn trưa 60k trả thẻ visa" là chi bằng thẻ, không phải trả nợ thẻ
+    if (dm && amt && st.debts.some(d => d.active)) return this.debtDraft(st, { O: o2, W: w2, amt, date, notes, defAcc });
+    /* --- Thu / chi --- */
+    const income = !!(amt && amt.plus) || this.isIncome(asc ? w2.join(' ') : S, asc);
     const type = income ? 'income' : 'expense';
-    const cat = this.pickCat(st, income, descN);
-    const defAcc = st.accounts.find(a => a.active && a.id === st.settings.defaultAccountId) || st.accounts.find(a => a.active && (a.type === 'cash' || a.type === 'bank' || a.type === 'ewallet')) || st.accounts.find(a => a.active) || null;
+    const found = this.findAccount(st, w2.map((w, k) => (o2[k] === 'từ' ? '' : w)));
+    let idx = keep.map((_, k) => k);
+    if (found) {
+      let a = found.idx, b = found.idx + found.used; if (b < w2.length && w2[a] === 'the' && found.used === 1) b = a + 1;
+      const pre = a > 0 && (o2[a - 1] === 'khoản' && o2[a - 2] === 'tài' ? 2 : /^(ví|thẻ)$/.test(o2[a - 1]) ? 1 : 0); a -= pre;
+      if (a > 0 && /^(bằng|qua|từ|vào|quẹt)$/.test(o2[a - 1])) a--; if (a > 0 && /^(trả|quẹt)$/.test(o2[a - 1]) && (a > 1 || b < w2.length)) a--;
+      idx = idx.filter(k => k < a || k >= b);
+    }
+    while (idx.length && this.LEAD.has(o2[idx[0]])) idx.shift(); while (idx.length && this.TAIL.has(o2[idx[idx.length - 1]])) idx.pop();
+    const desc = idx.map(k => toks[keep[k]].replace(/\?$/, '')).join(' ').trim(); const descN = Util.norm(desc);
+    const cat = this.pickCat(st, income, idx.filter(k => o2[k] !== 'bé').map(k => w2[k]).join(' '));
     const card = found && found.debt && type === 'expense' ? found.debt : null;
     const acc = card ? null : (found && found.acc) || defAcc;
     const SHORT = { cf: 'Cà phê', ts: 'Trà sữa' };
     const payee = desc ? (SHORT[descN] || desc.charAt(0).toUpperCase() + desc.slice(1)) : '';
-    const draft = amt ? Model.transaction({ id: Util.uid('txn'), type, date, amount: amt.amount, accountId: acc ? acc.id : '', debtId: card ? card.id : '', categoryId: cat ? cat.id : '', payee, note: '', tags: [], createdAt: '', updatedAt: '' }) : null;
-    return { draft, amount: amt ? amt.amount : null, type, cat, acc, card, date, payee, error: !amt ? 'Chưa thấy số tiền — VD "cf 20k", "1,5tr", "+5tr".' : !cat ? 'Chưa có danh mục phù hợp.' : (!acc && !card) ? 'Chưa có tài khoản — tạo tài khoản trước.' : null };
+    if (amt && !desc) notes.push('Chưa có nội dung — thêm nội dung hoặc chọn danh mục.');
+    if (amt && (asc ? /\b(cho \S+ (vay|muon)|cho (vay|muon)|vay cua|di vay|muon cua)\b/.test(w2.join(' ')) : this.has(S, 'cho (?:\\S+ ){0,3}?(?:vay|mượn)|vay (?:của|tiền)|mượn') || /^(đi )?vay /.test(S))) notes.push('Có vẻ là khoản vay / cho mượn — app chỉ ghi được là ' + (income ? 'thu' : 'chi') + ' từ câu nói, nên dùng form đầy đủ.');
+    return { draft: mkDraft({ type, accountId: acc ? acc.id : '', debtId: card ? card.id : '', categoryId: cat ? cat.id : '', payee }), amount: amt ? amt.amount : null, type, cat, acc, card, date, payee, notes, error: !amt ? noAmt : !cat ? 'Chưa có danh mục phù hợp.' : (!acc && !card) ? 'Chưa có tài khoản — tạo tài khoản trước.' : null };
+  },
+  /** Trả nợ: chỉ điền sẵn, KHÔNG tự lưu — phần gốc/lãi phải do người dùng xác nhận trong form. */
+  debtDraft(st, { O, W, amt, date, notes, defAcc, debt = null, from = null }) {
+    const act = st.debts.filter(d => d.active); const said = new Set(W); const isCard = O.includes('thẻ') || W.includes('the') || W.includes('visa');
+    if (!debt) {
+      const score = d => Util.norm(d.name).split(/[^a-z0-9]+/).filter(x => x.length > 1 && !/^(vay|mua|khoan|no|tra)$/.test(x) && said.has(x)).length;
+      const pool = isCard ? act.filter(d => d.type === 'credit_card') : act; const best = pool.map(d => [score(d), d]).sort((a, b) => b[0] - a[0]); debt = best.length && (best[0][0] > 0 || best.length === 1) ? best[0][1] : null;
+    }
+    const k = O.findIndex((x, i) => i > 0 && /^(từ|bằng)$/.test(x)); const src = from || (k >= 0 ? this.findAccount(st, W.slice(k + 1, k + 5), { types: true }) : null);
+    const acc = src && src.acc ? src.acc : defAcc; const onlyInt = O.includes('lãi') && !O.includes('gốc'); const interest = onlyInt ? amt.amount : 0;
+    notes.push(debt ? 'Lưu xong sẽ mở form trả nợ để bạn xác nhận phần gốc và lãi.' : 'Chưa rõ khoản nợ nào — sẽ mở form trả nợ để bạn chọn.');
+    return { draft: null, preset: { type: 'debt_payment', debtId: debt ? debt.id : '', accountId: acc ? acc.id : '', date, amount: amt.amount, principal: amt.amount - interest, interest }, amount: amt.amount, interest, type: 'debt_payment', cat: null, acc, card: null, debt, date, payee: '', notes, error: null };
+  },
+  /** Từ đã đổi số sang dạng chuẩn. Câu gõ không dấu chỉ đổi khi có số tách khỏi đơn vị ("85 nghin", "2 trieu"). */
+  tokens(text) {
+    const raw = String(text || '').trim(); const asc = Voice.ascii(raw);
+    const t = !asc || /\d\s+(nghin|ngan|trieu|tr|ty|tram|chuc|k)\b/i.test(raw) ? Voice.normalize(raw, { mark: true }) : raw.replace(/\?/g, ' ');
+    return { asc, toks: t.replace(/\n/g, ' , ').replace(/([,;])(?=\s|$)/g, ' , ').split(/\s+/).filter(Boolean).map(w => (w === ';' ? ',' : w)) };
+  },
+  /** Một câu = một khoản (khoản đầu tiên nếu câu có nhiều). */
+  parse(text, st, today = DateUtil.today()) { return this.parseMany(text, st, today)[0] || null; },
+  /** v1.43 — Một câu có thể gồm nhiều khoản: tách theo dấu phẩy, "và/rồi/xong/sau đó", và theo từng số tiền. Ngày nói ở khoản trước áp cho các khoản sau nếu chúng không có ngày riêng. */
+  parseMany(text, st, today = DateUtil.today()) {
+    if (!String(text || '').trim()) return []; const { asc, toks } = this.tokens(text);
+    const low = toks.map(w => Voice.low(w)), W = toks.map(w => Util.norm(w));
+    const amts = ts => { const O = ts.map(w => Voice.low(w)); return this.amountsAt(ts, O, this.takeDate(O, ts.map(w => Util.norm(w)), today, asc).drop); };
+    // 1. cắt theo dấu nối
+    const parts = [{ sep: '', t: [] }];
+    for (let i = 0; i < toks.length; i++) {
+      const two = low[i] + ' ' + (low[i + 1] || ''); const n = two === 'sau đó' || two === 'tiếp theo' ? 2 : low[i] === ',' || /^(và|rồi|xong)$/.test(low[i]) || (asc && /^(va|roi)$/.test(W[i])) ? 1 : 0;
+      if (n) { parts.push({ sep: low[i] === ',' ? '' : toks.slice(i, i + n).join(' '), t: [] }); i += n - 1; } else parts[parts.length - 1].t.push(toks[i]);
+    }
+    // 2. phần không có số tiền: nhập vào khoản kế tiếp ("mua bánh và sữa 50 nghìn"); nếu chỉ là tên tài khoản thì thuộc khoản trước
+    const groups = []; let pend = null;
+    for (const p of parts) {
+      if (!p.t.length) continue;
+      if (amts(p.t).length) { groups.push(pend ? pend.concat(p.sep ? [p.sep] : [], p.t) : p.t); pend = null; continue; }
+      const w = p.t.map(x => Util.norm(x)); const f = this.findAccount(st, w); const filler = p.t.every(x => this.TAIL.has(Voice.low(x)) || this.LEAD.has(Voice.low(x)));
+      if (groups.length && !pend && (filler || (f && w.length - f.used <= 1))) { if (!filler) groups[groups.length - 1].push(...p.t); continue; }
+      pend = pend ? pend.concat(p.sep ? [p.sep] : [], p.t) : p.t;
+    }
+    if (pend) groups.push(pend);
+    // 3. nhiều số tiền trong một phần: "A 25k B 60k" cắt sau số tiền; "25k A 60k B" cắt trước số tiền
+    const items = [];
+    for (const g of groups) {
+      const at = amts(g); if (at.length < 2) { items.push(g); continue; }
+      const O = g.map(w => Voice.low(w)), dd = this.takeDate(O, g.map(w => Util.norm(w)), today, asc).drop;
+      const first = g.findIndex((x, i) => !dd.has(i) && !this.LEAD.has(O[i])) === at[0]; const cuts = [];
+      for (let k = 1; k < at.length; k++) {
+        if (first) { cuts.push(at[k]); continue; }
+        let c = at[k - 1] + 1; const mid = g.slice(c, at[k]).map(x => Util.norm(x)); const f = this.findAccount(st, mid);
+        if (f && f.idx <= 1 && (f.idx === 0 || /^(bằng|qua|từ|vào|quẹt|trả|thẻ|ví)$/.test(O[c]))) c += f.idx + f.used;
+        cuts.push(c);
+      }
+      let a = 0; for (const c of cuts.concat(g.length)) { if (c > a) items.push(g.slice(a, c)); a = c; }
+    }
+    let base = null; const out = [];
+    for (const t of items) { const P = this.parseOne(t, st, today, asc, base); if (this.takeDate(t.map(w => Voice.low(w)), t.map(w => Util.norm(w)), today, asc).date) base = P.date; out.push(P); }
+    if (out.length > 1 && (asc ? /\b(tong|moi|giam)\b/.test(W.join(' ')) : this.has(low.join(' '), 'tổng|mỗi|giảm|thối|tổng cộng'))) for (const P of out) P.notes.push('Câu có “tổng / mỗi / giảm” — kiểm tra xem có tính trùng không.');
+    return out;
   }
 };
 
@@ -8438,7 +8600,7 @@ const Forms = {
       const ve = Validation.transaction(t, App.state); if (Object.keys(ve).length) { err.textContent = Validation.first(ve); return; }
       btnSave.disabled = btnAgain.disabled = true;
       try {
-        const res = await App.commit('Thêm giao dịch', d => { d.transactions.push(t); });
+        const res = await App.commit('Thêm giao dịch', d => { d.transactions.push(t); }, { undoLabel: 'Đã thêm giao dịch' }); // v1.43: thiếu undoLabel thì nút Hoàn tác bên dưới không chạy
         const c = st.categories.find(x => x.id === catId);
         Toast.show(`Đã ghi ${type === 'expense' ? 'chi' : 'thu'} ${Money.format(a.value)} · ${c ? c.name : ''}` + (res.durable ? '' : ' (chưa lưu bền vững)'), { type: res.durable ? 'success' : 'warn', action: { label: 'Hoàn tác', fn: () => App.undo() }, detail: type === 'expense' ? Advisor.lines(App.state, t.categoryId, { forDate: t.date }) : null });
         Anomaly.warn(t);
@@ -9338,27 +9500,21 @@ Pages.transactions = function (view) {
 Pages.quickAddBar = function (onSaved) {
   const inp = h('input', { type: 'text', class: 'qa-input', autocomplete: 'off', placeholder: 'Nhập nhanh: "cf 20k", "ăn trưa 85k visa", "+5tr thưởng mb" rồi nhấn Enter...', 'aria-label': 'Nhập nhanh giao dịch' });
   const prev = h('div', { class: 'qa-prev small', 'aria-live': 'polite' });
-  let parsed = null;
+  let list = [];
   const draw = () => {
-    parsed = QuickAdd.parse(inp.value, App.state);
-    if (!parsed) return prev.replaceChildren(h('span', { class: 'muted tiny', text: 'Mẹo: "+" trước số tiền là khoản thu · thêm tên tài khoản/thẻ (vcb, mb, visa, tiền mặt) · "hôm qua" hoặc "12/11" để đổi ngày.' }));
-    const P = parsed;
-    prev.replaceChildren(
-      C.badge(TXN_TYPES[P.type].label, P.type === 'income' ? 'green' : 'red'),
-      P.amount ? h('b', { class: 'money ' + (P.type === 'income' ? 'pos' : 'neg'), text: (P.type === 'income' ? '+' : '−') + Money.format(P.amount) }) : null,
-      P.cat ? C.catChip(P.cat) : null,
-      h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name : '' }),
-      h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }),
-      P.payee ? h('span', { text: '“' + P.payee + '”' }) : null,
-      P.error ? h('span', { class: 'neg', text: P.error }) : h('span', { class: 'tiny muted', text: '↵ Enter để lưu' }), P.error ? null : h('button', { type: 'button', class: 'btn btn-sm btn-primary qa-save', onclick: () => save() }, 'Lưu'));
+    list = QuickAdd.parseMany(inp.value, App.state);
+    if (!list.length) return prev.replaceChildren(h('span', { class: 'muted tiny', text: 'Mẹo: "+" trước số tiền là khoản thu · thêm tên tài khoản/thẻ (vcb, mb, visa, tiền mặt) · "hôm qua", "thứ hai" hoặc "12/11" để đổi ngày · nhiều khoản cách nhau bằng dấu phẩy.' }));
+    const bad = list.some(P => P.error), debt = list.some(P => P.preset);
+    prev.replaceChildren(...(list.length === 1 ? Pages.quickChips(list[0]) : list.map(P => h('div', { class: 'qa-item' }, Pages.quickChips(P)))),
+      ...(bad ? [] : [h('span', { class: 'tiny muted', text: '↵ Enter để lưu' }), h('button', { type: 'button', class: 'btn btn-sm btn-primary qa-save', onclick: () => save() }, list.length > 1 ? `Lưu ${list.length} khoản` : debt ? 'Mở form trả nợ' : 'Lưu')]));
   };
   const save = async () => {
-    draw(); const P = parsed; if (!P || P.error || !P.draft) return Toast.show(P && P.error || 'Nhập nội dung và số tiền', { type: 'warn' });
-    const now = Util.nowISO(); const t = Model.transaction({ ...P.draft, createdAt: now, updatedAt: now });
+    draw(); const bad = list.find(P => P.error); if (!list.length || bad) return Toast.show(bad ? bad.error : 'Nhập nội dung và số tiền', { type: 'warn' });
+    const debts = list.filter(P => P.preset), direct = list.filter(P => P.draft);
+    if (debts.length > 1) return Toast.show('Mỗi lần chỉ ghi được một khoản trả nợ — tách ra từng câu.', { type: 'warn' });
     try {
-      await App.commit('Nhập nhanh', d => { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError(Validation.first(e)); d.transactions.push(t); });
-      Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${P.cat ? ' · ' + P.cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } } });
-      Anomaly.warn(t); inp.value = ''; draw(); inp.focus(); if (onSaved) onSaved();
+      if (direct.length) await Pages.commitQuick(direct.map(P => P.draft), 'Nhập nhanh');
+      inp.value = ''; draw(); inp.focus(); if (direct.length && onSaved) onSaved(); if (debts.length) Forms.openTxn({ preset: debts[0].preset });
     } catch (e) { Toast.show(e.message, { type: 'error' }); }
   };
   inp.addEventListener('input', draw);
@@ -9366,7 +9522,7 @@ Pages.quickAddBar = function (onSaved) {
   draw();
   // v1.29 — micro: đọc câu vào ô Nhập nhanh (số tiền nói bằng chữ được đổi sang số), xem trước rồi bấm Lưu.
   const mic = Voice.supported() ? h('button', { type: 'button', class: 'icon-btn qa-mic', title: 'Nói để nhập (VD: "ăn trưa tám mươi lăm nghìn")', 'aria-label': 'Nói để nhập' }, Icon('mic', 18)) : null;
-  if (mic) { let stop = null; mic.addEventListener('click', async () => { if (stop) { stop(); return; } if (!(await Voice.consent())) return; mic.classList.add('on'); inp.placeholder = 'Đang nghe…'; stop = Voice.listen({ onText: t => { inp.value = Voice.normalize(t); draw(); }, onError: msg => Toast.show(msg, { type: 'warn' }), onEnd: () => { stop = null; mic.classList.remove('on'); inp.placeholder = 'Nhập nhanh: "cf 20k", "ăn trưa 85k visa", "+5tr thưởng mb" rồi nhấn Enter...'; inp.focus(); } }); }); }
+  if (mic) { let stop = null; mic.addEventListener('click', async () => { if (stop) { stop(); return; } if (!(await Voice.consent())) return; mic.classList.add('on'); inp.placeholder = 'Đang nghe…'; stop = Voice.listen({ onText: t => { inp.value = t; draw(); }, onError: msg => Toast.show(msg, { type: 'warn' }), onEnd: () => { stop = null; mic.classList.remove('on'); inp.placeholder = 'Nhập nhanh: "cf 20k", "ăn trưa 85k visa", "+5tr thưởng mb" rồi nhấn Enter...'; inp.focus(); } }); }); }
   return h('div', { class: 'qa-bar' }, mic ? h('div', { class: 'qa-row' }, inp, mic) : inp, prev);
 };
 Pages.renderTxnResults = function (box) {
@@ -15434,14 +15590,20 @@ Pages.notifyCard = function () {
   return C.card('Nhắc nhở bằng thông báo', body, { cls: 'span-12', sub: 'Lưu riêng trên thiết bị này' });
 };
 /* ==========================================================================
-   v1.29 — GHI NHANH BẰNG GIỌNG NÓI. Dùng bộ nhận dạng giọng nói có sẵn của trình duyệt (Web Speech API, vi-VN).
+   v1.29 (viết lại v1.43: so khớp có dấu, nhiều khoản, nghe liên tục) — GHI NHANH BẰNG GIỌNG NÓI. Dùng bộ nhận dạng giọng nói có sẵn của trình duyệt (Web Speech API, vi-VN).
    Âm thanh do dịch vụ của trình duyệt xử lý (Chrome: Google; Safari: Apple) — FinPilot chỉ nhận lại chữ,
    rồi đổi cách nói số tiền tiếng Việt ("hai mươi lăm nghìn", "một triệu rưỡi", "1 triệu 2") sang dạng Nhập nhanh hiểu được.
    ========================================================================== */
 const Voice = {
-  DIG: { khong: 0, mot: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 },
+  DIG: { khong: 0, mot: 1, mots: 1, hai: 2, ba: 3, bon: 4, tu: 4, nam: 5, lam: 5, nham: 5, sau: 6, bay: 7, tam: 8, chin: 9 },
   SCALE: { nghin: 1e3, ngan: 1e3, k: 1e3, ca: 1e3, canh: 1e3, trieu: 1e6, cu: 1e6, ty: 1e9 },
-  AFTER_TENS: { lam: 5, mot: 1, tu: 4, nham: 5 }, // "hai lăm" = 25, "ba tư" = 34, "hai mốt" = 21
+  AFTER_TENS: { lam: 5, mots: 1, tu: 4, nham: 5 }, // "hai lăm" = 25, "ba tư" = 34, "hai mốt" = 21
+  /** v1.43 — so khớp CÓ DẤU: "từ" không phải "tư" (4), "sau" không phải "sáu", "đóng" không phải "đồng", "muối" không phải "mười". */
+  VN: { 'không': 'khong', 'một': 'mot', 'mốt': 'mots', 'hai': 'hai', 'ba': 'ba', 'bốn': 'bon', 'tư': 'tu', 'năm': 'nam', 'lăm': 'lam', 'nhăm': 'nham', 'sáu': 'sau', 'bảy': 'bay', 'bẩy': 'bay', 'tám': 'tam', 'chín': 'chin',
+    'mười': 'muoi', 'mươi': 'muoi', 'chục': 'chuc', 'trăm': 'tram', 'nghìn': 'nghin', 'ngìn': 'nghin', 'ngàn': 'ngan', 'k': 'k', 'cá': 'ca', 'cành': 'canh', 'củ': 'cu', 'triệu': 'trieu', 'tỷ': 'ty', 'tỉ': 'ty', 'rưỡi': 'ruoi', 'rưởi': 'ruoi', 'linh': 'linh', 'lẻ': 'le' },
+  ASCII_NUM: new Set(['khong', 'mot', 'hai', 'ba', 'bon', 'nam', 'lam', 'sau', 'bay', 'tam', 'chin', 'muoi', 'chuc', 'tram', 'nghin', 'ngan', 'k', 'trieu', 'ty', 'ruoi', 'tu', 'linh', 'le']),
+  /** Từ chỉ đơn vị đếm / mốc: số đứng ngay trước nó không phải là tiền ("2 ly", "3 người", "5 lít"). */
+  COUNT: new Set(['ly', 'cốc', 'cái', 'chiếc', 'người', 'phần', 'tô', 'bát', 'đĩa', 'kg', 'ký', 'kí', 'cân', 'lạng', 'lít', 'chai', 'lon', 'hộp', 'gói', 'vé', 'lần', 'ngày', 'tháng', 'tuần', 'giờ', 'tiếng', 'phút', 'con', 'quả', 'trái', 'đôi', 'suất', 'đêm', 'km', 'cây', 'quyển', 'cuốn', 'bó', 'túi', 'bịch', 'nải', 'mớ', 'món', 'số', 'chỗ', 'buổi', 'chuyến', 'cuộc', 'củ', 'cành']),
   supported() { return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   kind(n) {
     if (/^\d+([.,]\d+)*$/.test(n)) return 'num';
@@ -15450,100 +15612,209 @@ const Voice = {
     if (n === 'ruoi' || n === 'linh' || n === 'le') return 'aux';
     return '';
   },
-  /** Giá trị của một cụm số (mảng từ đã bỏ dấu). Trả null nếu cụm không thành số. */
+  low(w) { return String(w).normalize('NFC').toLowerCase(); },
+  /** Câu không có dấu nào (gõ tay "an trua 60k")? Khi đó mới cho so khớp không dấu. */
+  ascii(text) { const s = this.low(text); return Util.norm(s) === s.trim(); },
+  /** Tách từ; dấu phẩy/chấm phẩy/xuống dòng/chấm cuối câu thành từ riêng (không đụng "25.000", "1,5"). */
+  words(text) { return String(text || '').normalize('NFC').replace(/[“”"!?]/g, ' ').replace(/\n/g, ' , ').replace(/([,;.])(?=\s|$)/g, ' , ').split(/\s+/).filter(Boolean); },
+  code(w, asc) {
+    const s = this.low(w); const n = s.replace(/^(\d+(?:[.,]\d+)*)(đồng|vnđ|vnd|đ|₫|d)$/, '$1'); if (/^\d/.test(n)) return n;
+    if (s in this.VN) return this.VN[s];
+    return asc && this.ASCII_NUM.has(s) ? s : '';
+  },
+  /** Giá trị của một cụm số (mảng mã từ). Trả { v, amb } — amb: câu có hai cách hiểu; null nếu không thành số. */
   value(ws) {
-    let total = 0, group = 0, pend = null, lastScale = 0, prev = '', tens = false;
+    let total = 0, group = 0, pend = null, lastScale = 0, prev = '', tens = false, afterTram = false, short2 = false, amb = false;
     for (const w of ws) {
       const k = this.kind(w);
-      if (k === 'num') { const v = /^\d{1,3}([.,]\d{3})+$/.test(w) ? Number(w.replace(/[.,]/g, '')) : Number(w.replace(',', '.')); if (!Number.isFinite(v)) return null; pend = (pend || 0) + v; }
+      if (k === 'num') { const v = /^\d{1,3}([.,]\d{3})+$/.test(w) ? Number(w.replace(/[.,]/g, '')) : Number(w.replace(',', '.')); if (!Number.isFinite(v)) return null; afterTram = prev === 'tram' && v < 10; pend = (pend || 0) + v; tens = false; short2 = false; }
       else if (k === 'dig') {
-        if (!tens && pend !== null && pend >= 2 && pend <= 9 && this.kind(prev) === 'dig' && w in this.AFTER_TENS) pend = pend * 10 + this.AFTER_TENS[w]; // "hai lăm" = 25
-        else pend = (pend || 0) + this.DIG[w];
+        if (!tens && pend !== null && pend >= 2 && pend <= 9 && this.kind(prev) === 'dig' && w in this.AFTER_TENS) { pend = pend * 10 + this.AFTER_TENS[w]; afterTram = false; short2 = true; } // "hai lăm" = 25
+        else { afterTram = prev === 'tram'; short2 = false; pend = (pend || 0) + this.DIG[w]; }
         tens = false;
       }
-      else if (w === 'muoi' || w === 'chuc') { group += (pend === null ? 1 : pend) * 10; pend = null; tens = true; }
-      else if (w === 'tram') { group += (pend === null ? 1 : pend) * 100; pend = null; tens = false; }
-      else if (k === 'scale') { const sc = this.SCALE[w]; total += (group + (pend || 0) || 1) * sc; group = 0; pend = null; lastScale = sc; tens = false; }
-      else if (w === 'ruoi') { if (prev === 'tram') group += 50; else if (lastScale) total += lastScale / 2; }
+      else if (w === 'muoi' || w === 'chuc') { group += (pend === null ? 1 : pend) * 10; pend = null; tens = true; afterTram = false; }
+      else if (w === 'tram') { group += (pend === null ? 1 : pend) * 100; pend = null; tens = false; afterTram = false; }
+      else if (k === 'scale') {
+        const sc = this.SCALE[w]; if (afterTram) amb = true; // "một trăm hai nghìn": 102 hay 120 nghìn?
+        if (lastScale && this.kind(prev) === 'scale' && prev in this.SCALE) total *= sc; else total += (group + (pend || 0) || 1) * sc;
+        group = 0; pend = null; lastScale = sc; tens = false; afterTram = false;
+      }
+      else if (w === 'ruoi') { if (prev === 'tram') group += 50; else if (prev === 'chuc' || prev === 'muoi') group += 5; else if (lastScale) total += lastScale / 2; }
       prev = w;
     }
-    const rest = group + (pend || 0); const lastK = this.kind(ws[ws.length - 1]);
-    if (lastScale && rest) total += rest < 10 && (lastK === 'dig' || lastK === 'num') ? rest * lastScale / 10 : rest * (lastScale / 1000); // "1 triệu 2" = 1,2 tr · "1 triệu 200" = 1,2 tr
+    if (afterTram && pend) pend *= 10; // "trăm hai" = 120 (khác "trăm lẻ hai" = 102)
+    const rest = group + (pend || 0);
+    if (lastScale && rest) total += !group && rest < 10 ? rest * lastScale / 10 : !group && short2 ? rest * lastScale / 100 : rest * (lastScale / 1000); // "1 triệu 2" · "triệu hai lăm" · "1 triệu 200"
     else if (!lastScale) total = rest;
-    return total > 0 ? Math.round(total) : null;
+    return total > 0 ? { v: Math.round(total), amb } : null;
   },
-  /** Chữ nhận dạng được → câu cho Nhập nhanh: số tiền nói bằng chữ thành con số; giữ nguyên phần mô tả có dấu. */
-  normalize(text) {
-    const orig = String(text || '').replace(/[“”"!?]/g, ' ').split(/\s+/).filter(Boolean);
-    const toks = orig.map(w => { const n = Util.norm(w).replace(/[^a-z0-9.,+\-đ]/g, ''); return n.replace(/^(\d+(?:[.,]\d+)*)(d|đ|dong)$/, '$1'); });
-    const out = []; let i = 0;
-    while (i < toks.length) {
-      // gom cụm số liên tiếp; tách khi hai chữ số đơn đứng sát nhau không có hàng ở giữa ("tấm ba mươi" → "tấm" + "ba mươi")
-      let j = i; const run = [];
-      while (j < toks.length && this.kind(toks[j])) {
-        const k = this.kind(toks[j]), prev = run[run.length - 1];
-        if (prev && !run.some(x => this.kind(x) === 'scale') && (k === 'dig' || k === 'num') && (this.kind(prev) === 'dig' || this.kind(prev) === 'num') && !(k === 'dig' && this.kind(prev) === 'dig' && toks[j] in this.AFTER_TENS)) break;
-        if (prev && k === 'num' && this.kind(prev) === 'num') break;
-        run.push(toks[j]); j++;
+  /** Số nhỏ dùng cho ngày/tháng ("mười lăm" = 15) bắt đầu ở vị trí i, không vượt max và không phải phần đầu của một số tiền. */
+  small(codes, i, max) {
+    const D = this.DIG, c = k => codes[i + k], dig = k => c(k) in D && D[c(k)] > 0; const out = [];
+    if (dig(0) && c(1) === 'muoi') { if (dig(2)) out.push([3, D[c(0)] * 10 + D[c(2)]]); out.push([2, D[c(0)] * 10]); }
+    if (c(0) === 'muoi') { if (dig(1)) out.push([2, 10 + D[c(1)]]); out.push([1, 10]); }
+    if (dig(0)) out.push([1, D[c(0)]]);
+    if (/^\d{1,2}$/.test(c(0) || '')) out.push([1, Number(c(0))]);
+    return out.find(([n, v]) => v >= 1 && v <= max && this.kind(c(n) || '') !== 'scale' && c(n) !== 'ruoi') || null;
+  },
+  /** Chữ nhận dạng được → câu cho Nhập nhanh: số tiền nói bằng chữ thành con số; giữ nguyên phần mô tả có dấu.
+   *  mark: gắn "?" sau số tiền có hai cách hiểu để bước sau nhắc người dùng. */
+  normalize(text, { mark = false } = {}) {
+    const orig = this.words(text), asc = this.ascii(text), low = orig.map(w => this.low(w)), codes = orig.map(w => this.code(w, asc)); const out = []; let i = 0;
+    const is = (j, vn, a) => low[j] === vn || (asc && low[j] === a);
+    while (i < orig.length) {
+      // ngày/tháng/thứ: giữ riêng, không gộp vào số tiền
+      if (is(i, 'thứ', 'thu') && i + 1 < orig.length && /^([2-7]|hai|ba|tu|nam|sau|bay)$/.test(codes[i + 1]) && this.kind(codes[i + 2] || '') !== 'scale') { out.push(orig[i], orig[i + 1]); i += 2; continue; }
+      const cal = is(i, 'ngày', 'ngay') || low[i] === 'mùng' || low[i] === 'mồng' ? 31 : is(i, 'tháng', 'thang') ? 12 : 0;
+      if (cal) { const s = this.small(codes, i + 1, cal); if (s) { out.push(orig[i], String(s[1])); i += 1 + s[0]; continue; } }
+      if ((low[i] === 'nửa') && /^(tram|trieu|ty)$/.test(codes[i + 1] || '')) { out.push(({ tram: '50k', trieu: '500000đ', ty: '500000000đ' })[codes[i + 1]]); i += 2; continue; }
+      if (low[i - 1] === 'năm' && /^20\d\d$/.test(low[i])) { out.push(orig[i]); i++; continue; } // năm dương lịch
+      let run = [], j = i, big = 0, bigAt = -1;
+      const c0 = codes[i], startOk = !!this.kind(c0) && this.kind(c0) !== 'aux' && !/^(k|ca|canh|cu)$/.test(c0) && !(/^(ty|muoi|chuc)$/.test(c0) && this.kind(codes[i + 1] || '') === 'num');
+      while (startOk && j < orig.length && this.kind(codes[j])) {
+        const c = codes[j], k = this.kind(c), prev = run[run.length - 1], pk = prev ? this.kind(prev) : '';
+        // hai chữ số đứng sát nhau là hai số khác nhau ("ba | năm trăm"), trừ "hai lăm", "không năm"
+        if (k === 'dig' && (pk === 'num' || (pk === 'dig' && prev !== 'khong' && !(c in this.AFTER_TENS && this.DIG[prev] >= 2)))) break;
+        if (k === 'num' && (pk === 'num' || pk === 'dig')) break;
+        if (/^(ca|canh|cu)$/.test(c) && (!prev || prev in this.SCALE || pk === 'aux' || /^(khoai|cải|hành|tỏi|sắn|đậu|gừng|nghệ|sen|dền|đào|mai|hoa|cây)$/.test(low[j + 1] || ''))) break; // "một trăm nghìn | cá": cá là món hàng, không phải "nghìn"
+        if (/^(tram|chuc|muoi)$/.test(c) && pk === 'num' && !(Number(prev.replace(',', '.')) < 10)) break;
+        if (c in this.SCALE) { if (big && this.SCALE[c] >= big && j !== bigAt + 1) { run = run.slice(0, bigAt + 1 - i); j = bigAt + 1; break; } big = this.SCALE[c]; bigAt = j; } // "25 nghìn | năm chục nghìn"
+        run.push(c); j++;
       }
-      const numeric = run.length && run.some(x => this.kind(x) === 'num' || this.kind(x) === 'scale') && !(run.length === 1 && this.kind(run[0]) === 'scale');
-      if (numeric) {
-        const v = this.value(run);
-        if (v) { const plus = out.length && /^(cong|\+)$/.test(Util.norm(out[out.length - 1])); if (plus) out.pop(); out.push((plus ? '+' : '') + (run.some(x => x in this.SCALE) || v >= 1000 ? String(v) + 'đ' : String(v))); if (j < toks.length && /^(dong|vnd|d|đ)$/.test(toks[j])) j++; i = j; continue; }
+      // "50 nghìn | 2 ly", "3 triệu | năm nay": số lẻ cuối thuộc về từ phía sau
+      if (run.length > 2 && /^(dig|num)$/.test(this.kind(run[run.length - 1])) && run[run.length - 2] in this.SCALE && (this.COUNT.has(low[j]) || (run[run.length - 1] === 'nam' && /^(nay|ngoái|sau|trước|học|\d{4})$/.test(low[j] || '')))) { run.pop(); j--; }
+      const numeric = run.length && run.some(x => /num|scale/.test(this.kind(x))) && !(run.length === 1 && this.kind(run[0]) === 'scale' && !/^(muoi|chuc|tram)$/.test(run[0]));
+      const r = numeric && !(run.length === 1 && /^(muoi|chuc|tram)$/.test(run[0]) && !low[j]) ? this.value(run) : null;
+      if (r) {
+        const last = out.length ? this.low(out[out.length - 1]) : ''; const plus = last === 'cộng' || last === '+' || (asc && last === 'cong'); if (plus) out.pop();
+        const count = this.COUNT.has(low[j]), unit = run.some(x => x in this.SCALE) || r.v >= 1000 ? 'đ' : run.some(x => x === 'tram' || x === 'chuc') && !count ? 'k' : '';
+        out.push((plus ? '+' : '') + r.v + unit + (mark && r.amb ? '?' : ''));
+        if (j < orig.length && /^(đồng|vnđ|vnd|đ|₫)$/.test(low[j])) j++; else if (asc && low[j] === 'dong') j++;
+        i = j; continue;
       }
       out.push(orig[i]); i++;
     }
-    return out.join(' ').replace(/\s+([,.])/g, '$1').trim();
+    return out.join(' ').replace(/\s+,/g, ',').replace(/,+/g, ',').replace(/^[,\s]+|[,\s]+$/g, '');
   },
-  listen({ onText, onEnd, onError } = {}) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR();
-    r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
-    let final = '';
-    r.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) final += t + ' '; else interim += t; } if (onText) onText((final + interim).trim(), !interim); };
-    r.onerror = e => { if (onError) onError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Trình duyệt chưa được phép dùng micro — bấm biểu tượng ổ khóa cạnh thanh địa chỉ để cho phép.' : e.error === 'no-speech' ? 'Không nghe thấy gì — thử nói lại gần micro hơn.' : e.error === 'network' ? 'Nhận dạng giọng nói cần mạng (do trình duyệt xử lý).' : 'Không nhận dạng được: ' + e.error); };
-    r.onend = () => { if (onEnd) onEnd(final.trim()); };
-    r.start(); return () => { try { r.stop(); } catch (e) { /* đã dừng */ } };
+  /** Nghe micro. hands: nghe liên tục tới khi bấm dừng hoặc im lặng quá lâu (IDLE), tự nối lại khi trình duyệt tự ngắt sau mỗi câu.
+   *  Mỗi lần ngắt câu được nối bằng dấu phẩy: bộ phân tích tự gộp nếu phần đó chưa đủ một khoản. Trả hàm dừng. */
+  IDLE: 12000,
+  listen({ onText, onEnd, onError, hands = false } = {}) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const android = /android/i.test(navigator.userAgent || '');
+    let done = '', cur = '', stopped = false, r = null, last = Date.now(), quick = 0, timer = null, ended = false;
+    const join = (a, b) => (a && b ? a.replace(/[\s,]+$/, '') + (hands ? ', ' : ' ') + b.trim() : (a || b).trim());
+    const finish = () => { if (ended) return; ended = true; clearInterval(timer); if (onEnd) onEnd(join(done, cur)); };
+    const begin = () => {
+      const t0 = Date.now(); let fatal = false; r = new SR(); r.lang = 'vi-VN'; r.interimResults = true; r.maxAlternatives = 1;
+      r.continuous = hands && !android; // Chrome Android lặp chữ khi continuous = true → dùng từng câu rồi tự nối lại
+      r.onresult = e => {
+        const fin = []; let interim = '';
+        for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript.trim(); if (!t) continue; if (!e.results[i].isFinal) { interim += ' ' + t; continue; } const p = fin[fin.length - 1]; if (p && t.length > p.length && t.toLowerCase().startsWith(p.toLowerCase() + ' ')) fin[fin.length - 1] = t; else fin.push(t); }
+        cur = join(fin.join(hands ? ', ' : ' '), interim.trim()); last = Date.now(); if (onText && !ended) onText(join(done, cur), !interim);
+      };
+      r.onerror = e => {
+        if (e.error === 'aborted' || (e.error === 'no-speech' && hands)) return; fatal = true;
+        if (onError) onError(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Trình duyệt chưa được phép dùng micro — bấm biểu tượng ổ khóa cạnh thanh địa chỉ để cho phép.' : e.error === 'no-speech' ? 'Không nghe thấy gì — thử nói lại gần micro hơn.' : e.error === 'network' ? 'Nhận dạng giọng nói cần mạng (do trình duyệt xử lý).' : e.error === 'audio-capture' ? 'Không tìm thấy micro trên máy này.' : 'Không nhận dạng được: ' + e.error);
+      };
+      r.onend = () => {
+        quick = !cur && Date.now() - t0 < 400 ? quick + 1 : 0; done = join(done, cur); cur = '';
+        if (!hands || stopped || fatal || quick >= 3 || Date.now() - last > this.IDLE) return finish();
+        setTimeout(() => { if (stopped) return finish(); try { begin(); } catch (e) { finish(); } }, 150);
+      };
+      r.start();
+    };
+    begin();
+    const stop = () => { stopped = true; try { r.stop(); } catch (e) { /* đã dừng */ } };
+    if (hands) timer = setInterval(() => { if (Date.now() - last > this.IDLE) stop(); }, 1000);
+    return stop;
   },
   /** Lần đầu: nói rõ âm thanh đi đâu, rồi mới bật micro. */
   async consent() {
     if (App.prefs.voiceOk) return true;
-    const ok = await Modal.confirm({ title: 'Ghi bằng giọng nói', message: 'Trình duyệt sẽ dùng micro và gửi âm thanh tới dịch vụ nhận dạng giọng nói của chính trình duyệt (Chrome: Google · Safari: Apple) để đổi thành chữ. FinPilot chỉ nhận lại chữ, không lưu âm thanh. Nói ví dụ: "cà phê hai mươi lăm nghìn", "ăn trưa 85 nghìn thẻ visa", "cộng 5 triệu thưởng".', confirmText: 'Đồng ý, bật micro' });
+    const ok = await Modal.confirm({ title: 'Ghi bằng giọng nói', message: 'Trình duyệt sẽ dùng micro và gửi âm thanh tới dịch vụ nhận dạng giọng nói của chính trình duyệt (Chrome: Google · Safari: Apple) để đổi thành chữ. FinPilot chỉ nhận lại chữ, không lưu âm thanh. Ở hộp "Nói để ghi", micro bật tới khi bạn bấm dừng hoặc im lặng khoảng 12 giây. Nói ví dụ: "cà phê hai mươi lăm nghìn", "ăn trưa 85 nghìn thẻ visa", "cộng 5 triệu thưởng".', confirmText: 'Đồng ý, bật micro' });
     if (ok) App.setPref('voiceOk', true); return ok;
   }
 };
-/** Hộp thoại nói → xem trước → lưu. Dùng từ nút micro ở Ghi nhanh. */
+/** v1.43 — Kiểm tra và ghi nhiều khoản trong một lần (một bước hoàn tác). Sai một khoản thì không ghi khoản nào. */
+Pages.commitQuick = async function (drafts, label) {
+  const now = Util.nowISO(); const list = drafts.map(d => Model.transaction({ ...d, id: Util.uid('txn'), createdAt: now, updatedAt: now }));
+  await App.commit(label, d => { for (const t of list) { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError((list.length > 1 ? `Khoản ${list.indexOf(t) + 1}: ` : '') + Validation.first(e)); d.transactions.push(t); } }, { undoLabel: list.length > 1 ? `Đã ghi ${list.length} giao dịch` : 'Đã ghi giao dịch' });
+  const t = list[0]; const cat = t.categoryId && App.state.categories.find(c => c.id === t.categoryId);
+  if (list.length === 1) Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${cat ? ' · ' + cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } }, detail: t.type === 'expense' ? Advisor.lines(App.state, t.categoryId, { forDate: t.date }) : null });
+  else Toast.show(`Đã ghi ${list.length} giao dịch`, { type: 'success', action: { label: 'Hoàn tác', fn: () => App.undo() } });
+  list.slice(0, 3).forEach(x => Anomaly.warn(x)); return list;
+};
+/** Xem trước một khoản (dùng ở Nhập nhanh). */
+Pages.quickChips = function (P) {
+  const tone = P.type === 'income' ? 'pos' : P.type === 'expense' ? 'neg' : '';
+  return [C.badge(TXN_TYPES[P.type].label, P.type === 'income' ? 'green' : P.type === 'expense' ? 'red' : 'blue'),
+    P.amount ? h('b', { class: 'money ' + tone, text: (P.type === 'income' ? '+' : P.type === 'expense' ? '−' : '') + Money.format(P.amount) }) : null,
+    P.cat ? C.catChip(P.cat) : null,
+    h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name + (P.to ? ' → ' + P.to.name : '') + (P.debt ? ' → ' + DebtLabel.of(P.debt) : '') : '' }),
+    h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }), P.payee ? h('span', { text: '“' + P.payee + '”' }) : null,
+    P.error ? h('span', { class: 'neg', text: P.error }) : null, ...(P.notes || []).map(n => h('span', { class: 'qa-note', text: '⚠ ' + n }))].filter(Boolean);
+};
+/** Hộp thoại nói → danh sách khoản (sửa / bỏ từng dòng) → lưu một lần. Mở từ nút micro ở Ghi nhanh hoặc phím tắt "Nói để ghi". */
 Pages.voiceAdd = async function () {
   if (!Voice.supported()) return Toast.show('Trình duyệt này chưa hỗ trợ nhận dạng giọng nói. Dùng Chrome (Android/máy tính) hoặc Safari (iPhone), hoặc bấm biểu tượng micro trên bàn phím điện thoại để đọc vào ô Nhập nhanh.', { type: 'warn', timeout: 9000 });
   if (!App.state.accounts.some(a => a.active)) return Forms.openTxn();
   if (!(await Voice.consent())) return;
-  const heard = h('div', { class: 'voice-heard', 'aria-live': 'polite' }); const prev = h('div', { class: 'qa-prev small voice-prev' }); const status = h('div', { class: 'voice-status' });
-  const text = h('input', { type: 'text', class: 'qa-input', 'aria-label': 'Câu đã nhận dạng (sửa được)' });
-  let stop = null, P = null; const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Lưu');
-  const draw = () => {
-    P = QuickAdd.parse(text.value, App.state); saveBtn.disabled = !P || !!P.error || !P.draft;
-    if (!P) return prev.replaceChildren();
-    prev.replaceChildren(...[C.badge(TXN_TYPES[P.type].label, P.type === 'income' ? 'green' : 'red'), P.amount ? h('b', { class: 'money ' + (P.type === 'income' ? 'pos' : 'neg'), text: (P.type === 'income' ? '+' : '−') + Money.format(P.amount) }) : null, P.cat ? C.catChip(P.cat) : null,
-      h('span', { class: 'muted', text: P.card ? '💳 ' + DebtLabel.of(P.card) : P.acc ? '🏦 ' + P.acc.name : '' }), h('span', { class: 'muted', text: '📅 ' + DateUtil.toVN(P.date) }), P.payee ? h('span', { text: '“' + P.payee + '”' }) : null, P.error ? h('span', { class: 'neg', text: P.error }) : null].filter(Boolean));
+  const st = App.state; const status = h('div', { class: 'voice-status', role: 'status' }); const box = h('div', { class: 'voice-list' });
+  const text = h('textarea', { rows: 2, class: 'qa-input', name: 'voice_text', 'aria-label': 'Câu đã nghe (sửa được)', placeholder: 'VD: cà phê 25 nghìn, đổ xăng 100 nghìn thẻ visa' });
+  const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Lưu');
+  let stop = null, closed = false, busy = false, frozen = false, kept = [], live = []; // kept: các lượt nói trước (giữ nguyên phần đã sửa) · live: lượt hiện tại, tính lại theo ô chữ
+  const all = () => kept.concat(live);
+  const toRow = P => ({ type: P.type, amount: P.amount, payee: P.payee, catId: P.cat ? P.cat.id : '', src: P.card ? 'debt:' + P.card.id : P.acc ? 'acc:' + P.acc.id : '', to: P.to ? P.to.id : '', debtId: P.debt ? P.debt.id : '', interest: P.interest || 0, date: P.date, notes: P.notes || [] });
+  const draftOf = r => { const debt = r.src.startsWith('debt:'); const id = r.src.replace(/^(acc|debt):/, ''); return { type: r.type, date: r.date, amount: r.amount, payee: r.payee.trim(), note: '', tags: [], accountId: debt ? '' : id, debtId: debt ? id : '', toAccountId: r.type === 'transfer' ? r.to : '', categoryId: r.type === 'transfer' ? '' : r.catId }; };
+  const errOf = r => { if (!r.amount) return 'Chưa có số tiền — nhập số tiền hoặc bỏ dòng này.'; if (!r.date) return 'Ngày không hợp lệ (DD/MM/YYYY).'; if (r.type === 'debt_payment') return ''; const e = Validation.transaction(Model.transaction({ ...draftOf(r), id: 'x' }), st); return Object.keys(e).length ? Validation.first(e) : ''; };
+  const sync = () => {
+    const rows = all(); let bad = 0; rows.forEach(r => { r.err = errOf(r); if (r.err) bad++; if (r.errEl) r.errEl.textContent = r.err; });
+    const debts = rows.filter(r => r.type === 'debt_payment').length, n = rows.length - debts;
+    saveBtn.disabled = busy || !rows.length || bad > 0; saveBtn.textContent = !rows.length ? 'Lưu' : n && debts ? `Lưu ${n} khoản & mở form trả nợ` : debts ? 'Mở form trả nợ' : n > 1 ? `Lưu ${n} khoản` : 'Lưu';
   };
-  text.addEventListener('input', draw);
-  const micBtn = h('button', { type: 'button', class: 'voice-mic', 'aria-label': 'Nói lại' }, Icon('mic', 30));
+  const accOpts = () => st.accounts.filter(a => a.active).map(a => ({ value: 'acc:' + a.id, label: a.name }));
+  const rowEl = r => {
+    const typeS = F.select('v_type', ['expense', 'income', 'transfer', 'debt_payment'].map(k => ({ value: k, label: TXN_TYPES[k].label })), r.type, { 'aria-label': 'Loại' });
+    typeS.addEventListener('change', () => { r.type = typeS.value; r.notes = []; if (r.type === 'expense' || r.type === 'income') { const c = QuickAdd.pickCat(st, r.type === 'income', Util.norm(r.payee)); r.catId = c ? c.id : ''; } if (r.type !== 'expense' && r.src.startsWith('debt:')) r.src = (accOpts()[0] || { value: '' }).value; draw(); });
+    const amt = F.money('v_amount', r.amount, { 'aria-label': 'Số tiền' }); amt.addEventListener('input', () => { const m = Money.parse(amt.value); r.amount = m.ok ? m.value : null; sync(); });
+    const del = h('button', { type: 'button', class: 'icon-btn', title: 'Bỏ khoản này', 'aria-label': 'Bỏ khoản này', onclick: () => { kept = kept.filter(x => x !== r); live = live.filter(x => x !== r); draw(); } }, Icon('x', 16));
+    const srcS = F.select('v_src', r.type === 'expense' ? [{ group: 'Tài khoản', options: accOpts() }, { group: 'Thẻ tín dụng', options: st.debts.filter(d => d.active && d.type === 'credit_card').map(d => ({ value: 'debt:' + d.id, label: DebtLabel.of(d) })) }] : accOpts(), r.src, { 'aria-label': r.type === 'income' ? 'Vào tài khoản' : 'Từ tài khoản' });
+    srcS.addEventListener('change', () => { r.src = srcS.value; sync(); });
+    const date = F.date('v_date', r.date, { 'aria-label': 'Ngày' }); const dt = date.querySelector('input'); const onDate = () => { r.date = DateUtil.parseVN(dt.value) || ''; sync(); }; dt.addEventListener('input', onDate); dt.addEventListener('change', onDate);
+    let mid = null;
+    if (r.type === 'transfer') { mid = F.select('v_to', [{ value: '', label: 'Chuyển tới…' }].concat(accOpts().map(o => ({ value: o.value.slice(4), label: '→ ' + o.label }))), r.to, { 'aria-label': 'Tới tài khoản' }); mid.addEventListener('change', () => { r.to = mid.value; sync(); }); }
+    else if (r.type === 'debt_payment') { mid = F.select('v_debt', [{ value: '', label: 'Khoản nợ…' }].concat(st.debts.filter(d => d.active).map(d => ({ value: d.id, label: DebtLabel.of(d) }))), r.debtId, { 'aria-label': 'Khoản nợ' }); mid.addEventListener('change', () => { r.debtId = mid.value; }); }
+    else { mid = F.select('v_cat', st.categories.filter(c => c.active && c.kind === r.type).map(c => ({ value: c.id, label: (c.icon ? c.icon + ' ' : '') + c.name })), r.catId, { 'aria-label': 'Danh mục' }); mid.addEventListener('change', () => { r.catId = mid.value; sync(); }); }
+    const pay = r.type === 'expense' || r.type === 'income' ? F.input('v_payee', r.payee, { placeholder: 'Nội dung', 'aria-label': 'Nội dung', maxlength: 120 }) : null; if (pay) pay.addEventListener('input', () => { r.payee = pay.value; });
+    r.errEl = h('div', { class: 'neg tiny' });
+    return h('div', { class: 'voice-row' + (r.notes.length ? ' unsure' : ''), role: 'group', 'aria-label': 'Khoản đã nghe' }, h('div', { class: 'vr-top' }, typeS, amt, del), pay, h('div', { class: 'vr-grid' }, r.type === 'transfer' ? [srcS, mid] : [mid, srcS], date), r.notes.map(n => h('div', { class: 'qa-note', text: '⚠ ' + n })), r.errEl);
+  };
+  const draw = () => { box.replaceChildren(...all().map(rowEl)); sync(); };
+  const reparse = () => { live = QuickAdd.parseMany(text.value, st).map(toRow); draw(); };
+  const hold = () => { if (stop) { frozen = true; stop(); } }; // chạm vào để sửa thì ngừng nghe, chữ đến muộn không ghi đè phần đang sửa
+  box.addEventListener('focusin', hold); box.addEventListener('pointerdown', hold); text.addEventListener('pointerdown', hold); text.addEventListener('keydown', hold);
+  text.addEventListener('input', reparse);
+  const micBtn = h('button', { type: 'button', class: 'voice-mic', autofocus: true, 'aria-label': 'Bắt đầu nói' }, Icon('mic', 30));
   const start = () => {
-    if (stop) { stop(); return; }
-    micBtn.classList.add('on'); status.textContent = 'Đang nghe… nói số tiền và nội dung'; heard.textContent = '';
-    stop = Voice.listen({ onText: t => { heard.textContent = t; text.value = Voice.normalize(t); draw(); }, onError: msg => { status.textContent = msg; }, onEnd: () => { stop = null; micBtn.classList.remove('on'); if (status.textContent.startsWith('Đang nghe')) status.textContent = text.value ? 'Kiểm tra lại rồi bấm Lưu (sửa được ở ô dưới). Bấm micro để nói lại.' : 'Bấm micro để nói.'; } });
+    if (stop) { status.textContent = 'Đang dừng…'; stop(); return; }
+    kept = all(); live = []; text.value = ''; frozen = false; let failed = '';
+    micBtn.classList.add('on'); micBtn.setAttribute('aria-label', 'Dừng nghe'); status.textContent = kept.length ? 'Đang nghe thêm… bấm micro khi nói xong.' : 'Đang nghe… nói một hoặc nhiều khoản, bấm micro khi nói xong.';
+    const onEnd = () => { stop = null; if (closed) return; micBtn.classList.remove('on'); micBtn.setAttribute('aria-label', 'Nói thêm'); status.textContent = failed || (all().length ? 'Kiểm tra lại rồi bấm Lưu. Bấm micro để nói thêm khoản khác.' : 'Chưa nghe được gì. Bấm micro để nói lại.'); };
+    try { stop = Voice.listen({ hands: true, onText: t => { if (closed || frozen) return; text.value = t; reparse(); }, onError: msg => { failed = msg; }, onEnd }); } catch (e) { failed = 'Không bật được micro.'; onEnd(); }
   };
   micBtn.addEventListener('click', start);
-  const body = h('div', { class: 'voice-box' }, micBtn, status, heard, F.field('Câu sẽ ghi (sửa được)', text, { full: true }), prev,
-    h('p', { class: 'tiny muted', text: 'Mẹo: "cộng" hoặc "lương/thưởng" để ghi khoản thu · nói tên tài khoản/thẻ (vcb, mb, visa, tiền mặt) · "hôm qua" để đổi ngày.' }));
+  const body = h('div', { class: 'voice-box' }, micBtn, status, F.field('Câu đã nghe (sửa được)', text, { full: true }), box,
+    h('p', { class: 'tiny muted', text: 'Ví dụ: "cà phê 25 nghìn, đổ xăng 100 nghìn thẻ visa" · "hôm kia mua thuốc 80 nghìn" · "được mẹ cho 500 nghìn" · "chuyển 2 triệu từ ngân hàng sang tiền mặt" · "trả nợ thẻ visa 2 triệu".' }));
   saveBtn.addEventListener('click', async () => {
-    draw(); if (!P || P.error || !P.draft) return;
-    const now = Util.nowISO(); const t = Model.transaction({ ...P.draft, createdAt: now, updatedAt: now });
-    try {
-      await App.commit('Ghi bằng giọng nói', d => { const e = Validation.transaction(t, d); if (Object.keys(e).length) throw new AppError(Validation.first(e)); d.transactions.push(t); });
-      m.close(); Toast.show(`Đã ghi ${TXN_TYPES[t.type].label.toLowerCase()} ${Money.format(t.amount)}${P.cat ? ' · ' + P.cat.name : ''}`, { type: 'success', action: { label: 'Sửa', fn: () => { const x = App.state.transactions.find(y => y.id === t.id); if (x) Forms.openTxn({ txn: x }); } }, detail: t.type === 'expense' ? Advisor.lines(App.state, t.categoryId, { forDate: t.date }) : null });
-    } catch (e) { status.textContent = e.message; }
+    hold(); sync(); if (saveBtn.disabled) return; busy = true; sync();
+    const direct = all().filter(r => r.type !== 'debt_payment');
+    try { if (direct.length) await Pages.commitQuick(direct.map(draftOf), 'Ghi bằng giọng nói'); } catch (e) { busy = false; sync(); status.textContent = e.message; return; }
+    busy = false; const debts = all().filter(r => r.type === 'debt_payment'); const d = debts.shift(); kept = debts; live = []; text.value = '';
+    if (kept.length) { draw(); status.textContent = 'Còn khoản trả nợ chưa ghi — bấm nút bên dưới để mở form tiếp theo.'; } else m.close();
+    if (d) Forms.openTxn({ preset: { type: 'debt_payment', debtId: d.debtId, accountId: d.src.replace(/^acc:/, ''), date: d.date, principal: d.interest ? 0 : d.amount, interest: d.interest ? d.amount : 0 } });
   });
-  const m = Modal.open({ title: 'Nói để ghi giao dịch', body, size: 'md', onClose: () => { if (stop) stop(); }, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), h('button', { class: 'btn', type: 'button', onclick: () => { m.close(); Forms.openTxn({ preset: P && P.draft ? { ...P.draft } : {} }); } }, 'Mở form đầy đủ'), saveBtn] });
+  const m = Modal.open({ title: 'Nói để ghi giao dịch', body, size: 'md', onClose: () => { closed = true; if (stop) stop(); }, footer: [h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => m.close() }, 'Hủy'), saveBtn] });
   start();
 };
 Pages.installCard = function () {
