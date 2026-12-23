@@ -33,6 +33,11 @@ Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Ki
   - `SmsParse` đo bằng `tools/fixtures/sms_samples.json` (mẫu tổng hợp, ẩn danh). Test P8-T1 đòi đúng mọi mẫu dương và không nhận nhầm mẫu âm. Gặp định dạng mới thì thêm mẫu vào file này trước, rồi mới sửa parser.
   - Hộp duyệt: `StmtImport.review(items, st, target)` gọi `FinEngine.batchDupes` và `FinEngine.matchRecurring`. Dòng khớp được gắn `recurringId` và `recurringDate`.
   - Xem chung hộ gia đình: `Pages.householdCard`. Dữ liệu người kia nằm ở `Pages.household`, chỉ trong bộ nhớ. Số liệu từng người lấy qua `FinInputs.member(st, today)`, cộng bằng `FinEngine.householdSum`.
+- Giọng nói & Nhập nhanh (v1.43):
+  - `Voice.normalize` đổi số nói bằng chữ thành con số, so khớp **có dấu** ("từ" khác "tư"). `QuickAdd.parseMany(text, st, today)` tách một câu thành nhiều khoản; mỗi khoản có `type` (chi, thu, chuyển tiền, trả nợ), `notes` (điều cần người dùng kiểm tra) và `error`. `QuickAdd.parse` trả khoản đầu tiên.
+  - Khoản trả nợ không có `draft`, chỉ có `preset` để mở form: gốc/lãi phải do người dùng xác nhận.
+  - Đo bằng `tools/fixtures/voice_samples.json` (test P9-T1). Gặp câu đọc sai thì thêm câu đó vào file này trước, rồi mới sửa bộ đọc.
+  - `Voice.listen({ hands: true })` nghe liên tục, tự nối lại khi trình duyệt ngắt câu, dừng sau 12 giây im lặng. Test P9-T2 dùng `SpeechRecognition` giả; micro thật phải thử tay trên điện thoại.
 - CI: `.github/workflows/test.yml` chạy `check_release` và toàn bộ test (Chromium) trên mọi PR và mọi lần push lên `main`. Cờ `FINPILOT_REQUIRE_APP_TESTS=1` buộc test mức app phải chạy.
 - Thêm trường dữ liệu: mở rộng `Model.*()` với mặc định an toàn, tăng `SCHEMA_VERSION` (kèm ghi chú), thêm test migration trong `test_app.mjs`.
 - Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`, `docs/FinPilot_PRD_v1.37_to_v1.40_rev1.md`.
