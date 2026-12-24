@@ -510,7 +510,7 @@ test('P5-T5: Trợ lý AI dùng chung nền với Gói cho Claude — IPS ở đ
   }, raw);
   for (const md of [r.off, r.on]) {
     assert.ok(md.split('\n').slice(0, 4).includes('## Kế hoạch tài chính của tôi (IPS)'), 'IPS ở đầu');
-    assert.ok(md.includes('## Hàng đợi việc FinPilot xếp hạng'));
+    assert.ok(md.includes('## Hàng đợi việc MaiGenie xếp hạng'));
   }
   assert.ok(r.top.length > 0);
   const MONEY = /\d{1,3}(\.\d{3})+\s?(đ|₫)|\d+([,.]\d+)?\s?(tr|triệu|tỷ)(?![a-zà-ỹ])/i;
@@ -887,4 +887,18 @@ test('v1.43: nút Hoàn tác sau Ghi nhanh thật sự bỏ giao dịch vừa gh
   await p.click('.modal-foot .btn-primary'); await p.waitForFunction(() => FinPilot._internal.App.state.transactions.length - window.__n0 === 1);
   await p.locator('.toast-action:has-text("Hoàn tác")').last().click(); await p.waitForFunction(() => FinPilot._internal.App.state.transactions.length === window.__n0);
   assert.equal(await n(), 0); assert.deepEqual(app.errors.slice(errs0), []);
+});
+
+test('v1.44: đổi tên thành MaiGenie — file sao lưu cũ vẫn mở được, nơi lưu dữ liệu không đổi', { skip }, async () => {
+  const p = app.page;
+  const r = await p.evaluate(raw => {
+    const I = FinPilot._internal; const b = I.ImportExport.buildBackup(I.App.normalizeLoaded(raw));
+    const old = { ...b, app: 'FinPilot Offline' }; delete old.format; const other = { ...old, app: 'App khác' };
+    return { app: b.app, format: b.format, cur: I.ImportExport.parse(JSON.stringify(b)).ok, old: I.ImportExport.parse(JSON.stringify(old)).ok, other: I.ImportExport.parse(JSON.stringify(other)).ok,
+      lock: I.Lock.lsKey(), title: document.title, brand: document.querySelector('.brand').textContent };
+  }, raw);
+  assert.deepEqual([r.app, r.format, r.cur, r.old, r.other], ['MaiGenie', 'finpilot-backup', true, true, false]);
+  assert.ok(r.lock.startsWith('finpilot.lock.v1')); assert.ok(r.title.endsWith('MaiGenie')); assert.equal(r.brand, 'MaiGenieCố vấn tài chính AI');
+  assert.ok((await p.evaluate(() => indexedDB.databases())).some(d => d.name === 'FinPilotOffline'), 'giữ nguyên tên cơ sở dữ liệu');
+  assert.ok(await p.evaluate(async () => { const i = document.querySelector('.brand img'); await i.decode(); return i.naturalWidth > 0; }), 'logo hiển thị được');
 });

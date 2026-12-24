@@ -1,7 +1,7 @@
 {
-  "name": "FinPilot — Tài chính cá nhân",
-  "short_name": "FinPilot",
-  "description": "Quản lý tài chính cá nhân chạy trên thiết bị, đồng bộ tùy chọn qua Google Drive.",
+  "name": "MaiGenie — Cố vấn tài chính AI",
+  "short_name": "MaiGenie",
+  "description": "Cố vấn tài chính AI: quản lý tài chính cá nhân chạy trên thiết bị, đồng bộ tùy chọn qua Google Drive.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
