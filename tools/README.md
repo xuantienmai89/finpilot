@@ -1,4 +1,4 @@
-# Công cụ phát triển FinPilot
+# Công cụ phát triển MaiGenie (trước v1.44 là FinPilot)
 
 Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Kiểm thử mức app cần thêm Playwright + Chromium; máy không có thì phần đó tự bỏ qua.
 
@@ -38,6 +38,8 @@ Không cần cài gói nào: chỉ cần Node ≥ 18 (Node 22 khuyên dùng). Ki
   - Khoản trả nợ không có `draft`, chỉ có `preset` để mở form: gốc/lãi phải do người dùng xác nhận.
   - Đo bằng `tools/fixtures/voice_samples.json` (test P9-T1). Gặp câu đọc sai thì thêm câu đó vào file này trước, rồi mới sửa bộ đọc.
   - `Voice.listen({ hands: true })` nghe liên tục, tự nối lại khi trình duyệt ngắt câu, dừng sau 12 giây im lặng. Test P9-T2 dùng `SpeechRecognition` giả; micro thật phải thử tay trên điện thoại.
+- Tên app (v1.44): tên hiển thị là MaiGenie. **Không đổi** các tên cũ sau, vì đổi là mất dữ liệu hoặc hỏng kết nối: khóa `finpilot.*`, CSDL `FinPilotOffline`, định dạng `finpilot-backup`/`finpilot-sync`, tiền tố cache `finpilot-`, khối `FINPILOT-…`, file `FinPilot-danh-muc-co-phieu.json`, `window.FinPilot`, và nhãn nút của artifact cổ tức ("Chép định giá & cổ tức cho FinPilot", "Dán từ FinPilot").
+- Icon (v1.44): bản gốc là `icons/icon.svg`, bốn file PNG xuất từ đó (`maskable-512.png` thu hình còn 80%). Logo trong app và tab trình duyệt dùng bản rút gọn ở thẻ `<link rel="icon">` đầu `index.html`.
 - CI: `.github/workflows/test.yml` chạy `check_release` và toàn bộ test (Chromium) trên mọi PR và mọi lần push lên `main`. Cờ `FINPILOT_REQUIRE_APP_TESTS=1` buộc test mức app phải chạy.
 - Thêm trường dữ liệu: mở rộng `Model.*()` với mặc định an toàn, tăng `SCHEMA_VERSION` (kèm ghi chú), thêm test migration trong `test_app.mjs`.
 - Đặc tả nâng cấp: `docs/FinPilot_PRD_v1.33_to_v1.36_rev2.md`, `docs/FinPilot_PRD_v1.37_to_v1.40_rev1.md`.
