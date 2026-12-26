@@ -956,7 +956,7 @@ body.locked #app,body.lock-veil #app{visibility:hidden}
    ========================================================================== */
 const APP_NAME = 'MaiGenie';
 const APP_NAME_OLD = 'FinPilot Offline'; // tên trước v1.44: file sao lưu cũ còn ghi tên này. Khóa lưu trữ finpilot.*, CSDL FinPilotOffline và khối FINPILOT-… giữ nguyên để không mất dữ liệu.
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.45.1';
 const CAFE_CAT_ID = 'cat_exp_cafe'; // v1.24 — danh mục con mặc định của Ăn uống, ghim sẵn vào Ghi nhanh.
 const SCHEMA_VERSION = 16; // v16 (1.39): settings.retirement thêm gender / birthMonth / contribYears / avgSalary / contribOngoing (ước tính lương hưu BHXH); settings.bhxhRules (quy tắc lương hưu sửa được); settings.ips.returnVolPct (độ biến động lợi suất cho dải P10/P50/P90). v15 (1.38): settings.advisorState.outcomes (số đo trước/sau của việc cố vấn đã làm: chỉ số, giá trị lúc bấm "Đã làm", chốt số sau 30 và 60 ngày). v14 (1.37): settings.retirement (giả định nghỉ hưu & tự do tài chính — chuyển từ tùy chọn thiết bị prefs.retire vào dữ liệu: đồng bộ, sao lưu được; tuổi nghỉ không còn mặc định ngầm). v13 (1.36): settings.docs (bảo hiểm) thêm coverage / policyKind / insured; settings.ips thêm dependents / coverageYears / maxPremiumToIncomePct / swrPct; settings.taxRules (bộ quy tắc thuế TNCN theo ngày hiệu lực); settings.advisorState (việc cố vấn đã làm / tạm ẩn). v12 (1.35): khoản vay thêm rateType 'promo_then_floating', promoRate / promoEndDate / refRate / margin, prepayPenaltySteps, purpose; settings.ips.prepayRiskPremiumPct. v11 (1.34): settings.ips thêm benchmarkSavingsRate / benchmarkTargetReturn / maxSingleStockPct / maxSingleSectorPct / maxSingleStockPctNW (ngưỡng danh mục do người dùng ký). v10 (1.33): khoản nợ thêm minPaymentPct / includeInCardReserve / contractualPayment, giao dịch trả nợ thêm cờ prepay (trả trước hạn), settings.ips (ngưỡng do người dùng ký). v9 (1.24): danh mục con (parentId) + ghim vào Ghi nhanh (pinned). v8 (1.22): v8 (1.22): loại giao dịch "investment" (Đầu tư / Chứng khoán). Bản cũ gặp dữ liệu v8 sẽ chuyển sang chỉ đọc thay vì báo lỗi.
 // v7 (1.9): lịch sử P/B, P/E theo quý (metrics), hồ sơ ngành (sectors), mã gắn ngành. v6 v6 (1.8): nhật ký quyết định (decisions), nguyên tắc viết tay, trần sinh dòng tiền/lỗ, mốc lợi suất, lịch dòng tiền (lãi suất · kỳ trả · đáo hạn), EPS. v5 (1.6): ngân sách tổng có danh sách loại trừ (exclude). v4 v4 (1.5): ngân sách "Tất cả chi tiêu" (categoryId __all__). v3 v3 (FinPilot 1.4): lớp tài sản trên tài khoản/tài sản/mã, cờ thu nhập thụ động, loại lãi suất nợ, nhóm ngoại tệ, kế hoạch lớp
@@ -3656,7 +3656,7 @@ const Ledger = {
     while (k <= toKey && g++ < 1300) { out.push({ month: k, ...this.totals(st, DateUtil.monthStart(k), DateUtil.monthEnd(k)) }); k = DateUtil.addMonthKey(k, 1); }
     return out;
   },
-  /** v1.45 — Kỳ ngắn (2–31 ngày) xem theo tháng chỉ có 1 cột, nên mở rộng thành 6 tháng trọn đến tháng cuối của kỳ. */
+  /** v1.45 — Kỳ ngắn (2–31 ngày) xem theo tháng chỉ có 1 cột, nên mở rộng thành 12 tháng trọn đến tháng cuối của kỳ. */
   monthWiden(from, to) { const days = DateUtil.diffDays(from, to) + 1; return days >= 2 && days <= 31; },
   /** Các khung thời gian hợp lý cho một khoảng ngày (đủ ≥ 2 cột, không quá dày). */
   bucketModes(from, to) {
@@ -3668,7 +3668,7 @@ const Ledger = {
     const auto = days <= 14 ? 'day' : days <= 120 ? 'week' : days <= 1100 ? 'month' : 'year';
     const mode = want && this.bucketModes(from, to).includes(want) ? want : auto;
     const widened = mode === 'month' && this.monthWiden(from, to);
-    if (widened) { const end = DateUtil.monthKey(to); from = DateUtil.monthStart(DateUtil.addMonthKey(end, -5)); to = DateUtil.monthEnd(end); }
+    if (widened) { const end = DateUtil.monthKey(to); from = DateUtil.monthStart(DateUtil.addMonthKey(end, -11)); to = DateUtil.monthEnd(end); }
     const ranges = [];
     if (mode === 'day') { for (let d = from; d <= to; d = DateUtil.addDays(d, 1)) ranges.push({ from: d, to: d, label: DateUtil.shortVN(d) }); }
     else if (mode === 'week') {
@@ -10714,7 +10714,7 @@ const Reports = {
 };
 /** Dòng phụ của biểu đồ thu chi: khoảng ngày đang vẽ và cách gom. */
 Pages.bucketSub = function (p, bk) {
-  if (bk.widened) return `6 tháng đến ${DateUtil.monthLabel(DateUtil.monthKey(p.to)).toLowerCase()} · theo tháng`;
+  if (bk.widened) return `12 tháng đến ${DateUtil.monthLabel(DateUtil.monthKey(p.to)).toLowerCase()} · theo tháng`;
   return `${p.range} · theo ${({ day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' })[bk.mode]}`;
 };
 /** v1.14.5 — nút chọn khung thời gian (Ngày/Tuần/Tháng/Năm) cho biểu đồ thu chi. */
