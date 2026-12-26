@@ -903,20 +903,20 @@ test('v1.44: đổi tên thành MaiGenie — file sao lưu cũ vẫn mở đư�
   assert.ok(await p.evaluate(async () => { const i = document.querySelector('.brand img'); await i.decode(); return i.naturalWidth > 0; }), 'logo hiển thị được');
 });
 
-test('v1.45: biểu đồ thu chi có tab Tháng khi xem kỳ một tháng — hiện 6 tháng đến tháng đang xem', { skip }, async () => {
+test('v1.45: biểu đồ thu chi có tab Tháng khi xem kỳ một tháng — hiện 12 tháng đến tháng đang xem', { skip }, async () => {
   const p = app.page; const errs0 = app.errors.length;
   await p.evaluate(async raw => { const I = FinPilot._internal; I.Modal.closeAll(); I.App.state = I.App.normalizeLoaded(raw); await I.App.commit('seed', () => {}); I.App.setPref('period', { key: 'month', custom: null }); I.App.ui.bucketMode = null; I.App.ui.reportTab = 'income-expense'; location.hash = '#/reports'; I.App.render(); }, raw);
   const card = p.locator('.card', { hasText: 'Diễn biến thu chi' }).last();
   assert.deepEqual(await card.locator('.seg-btn').allInnerTexts(), ['Ngày', 'Tuần', 'Tháng']);
   await card.locator('.seg-btn', { hasText: 'Tháng' }).click();
-  assert.match(await card.innerText(), /6 tháng đến tháng 12\/2026 · theo tháng/i);
+  assert.match(await card.innerText(), /12 tháng đến tháng 12\/2026 · theo tháng/i);
   const r = await p.evaluate(() => {
     const { Ledger: L, App } = FinPilot._internal; const st = App.state; const b = L.buckets(st, '2026-12-01', '2026-12-31', 'month'); const t = L.totals(st, '2026-12-01', '2026-12-31');
-    return { labels: b.items.map(i => i.label), last: [b.items[5].income, b.items[5].expense], tot: [t.income, t.expense], auto: L.buckets(st, '2026-12-01', '2026-12-31').mode,
+    return { labels: b.items.map(i => i.label), last: [b.items[11].income, b.items[11].expense], tot: [t.income, t.expense], auto: L.buckets(st, '2026-12-01', '2026-12-31').mode,
       today: L.bucketModes('2026-12-19', '2026-12-19'), crossWeek: L.buckets(st, '2026-12-28', '2027-01-03', 'month').items.map(i => i.from + i.to).slice(-1),
       quarter: L.buckets(st, '2026-10-01', '2026-12-31', 'month').items.map(i => i.label) };
   });
-  assert.deepEqual(r.labels, ['T7/26', 'T8/26', 'T9/26', 'T10/26', 'T11/26', 'T12/26']);
+  assert.deepEqual(r.labels, Array.from({ length: 12 }, (_, i) => `T${i + 1}/26`));
   assert.deepEqual(r.last, r.tot); assert.equal(r.auto, 'week'); assert.deepEqual(r.today, []);
   assert.deepEqual(r.crossWeek, ['2027-01-012027-01-31']); assert.deepEqual(r.quarter, ['T10/26', 'T11/26', 'T12/26']);
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500); await card.scrollIntoViewIfNeeded();
