@@ -920,6 +920,8 @@ test('v1.45: biểu đồ thu chi có tab Tháng khi xem kỳ một tháng — h
   assert.deepEqual(r.last, r.tot); assert.equal(r.auto, 'week'); assert.deepEqual(r.today, []);
   assert.deepEqual(r.crossWeek, ['2027-01-012027-01-31']); assert.deepEqual(r.quarter, ['T10/26', 'T11/26', 'T12/26']);
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(500); await card.scrollIntoViewIfNeeded();
+  const tops = await card.locator('.seg-btn').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+  assert.equal(new Set(tops).size, 1, 'các tab nằm trên một dòng ở màn hình điện thoại');
   await p.evaluate(() => { FinPilot._internal.App.ui.bucketMode = null; });
   assert.deepEqual(app.errors.slice(errs0), []);
 });

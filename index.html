@@ -525,6 +525,7 @@ body.privacy .money:hover{filter:none}
   .table.responsive td.actions::before{display:none}
   .table.responsive tfoot tr{background:var(--surface-2)}
   .segmented .seg-btn{flex:1 1 30%}
+  .segmented.seg-inline{flex-wrap:nowrap}.segmented.seg-inline .seg-btn{flex:1 1 auto;padding:7px 10px}
   .page-head .btn-group{width:100%}
   .page-head p{font-size:13px}
   .hide-mobile{display:none!important}
@@ -10720,7 +10721,7 @@ Pages.bucketSub = function (p, bk) {
 Pages.bucketSeg = function (p, current) {
   const modes = Ledger.bucketModes(p.from, p.to); if (modes.length < 2) return null;
   const L = { day: 'Ngày', week: 'Tuần', month: 'Tháng', year: 'Năm' };
-  return h('div', { class: 'segmented', role: 'tablist', 'aria-label': 'Khung thời gian', style: { marginBottom: '0', display: 'inline-flex' } }, modes.map(k => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === current ? ' active' : ''), role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k === current) return; App.ui.bucketMode = k; App.render(); } }, L[k])));
+  return h('div', { class: 'segmented seg-inline', role: 'tablist', 'aria-label': 'Khung thời gian', style: { marginBottom: '0', display: 'inline-flex' } }, modes.map(k => h('button', { type: 'button', class: 'seg-btn btn-sm' + (k === current ? ' active' : ''), role: 'tab', 'aria-selected': String(k === current), onclick: () => { if (k === current) return; App.ui.bucketMode = k; App.render(); } }, L[k])));
 };
 /** v1.16 — Thẻ "Trả nợ" đầu Tổng quan: còn bao nhiêu, tháng này giảm bao nhiêu, bao giờ hết. */
 Pages.debtCard = function (st) {
